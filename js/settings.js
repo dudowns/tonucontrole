@@ -1447,9 +1447,9 @@ function showEmailSettings() {
                         <strong style="font-size:13px;color:#0f172a;">Ativar envio</strong>
                         <div style="font-size:11px;color:#64748b;">Receber resumo semanal por e-mail</div>
                     </div>
-                    <label style="position:relative;display:inline-block;width:44px;height:24px;">
-                        <input type="checkbox" id="emailEnabled" ${settings.enabled ? 'checked' : ''} style="opacity:0;width:0;height:0;">
-                        <span class="email-enabled-toggle-track" style="position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#cbd5e1;transition:0.25s;border-radius:24px;"></span>
+                    <label class="custom-toggle">
+                        <input type="checkbox" id="emailEnabled" ${settings.enabled ? 'checked' : ''} aria-label="Ativar envio semanal por e-mail">
+                        <span class="toggle-slider"></span>
                     </label>
                 </div>
                 <div style="margin-top:12px;">
@@ -1484,14 +1484,6 @@ function showEmailSettings() {
         emailForm.addEventListener('submit', (e) => {
             e.preventDefault();
             saveEmailSettings();
-        });
-    }
-
-    const toggleTrack = modal.querySelector('.email-enabled-toggle-track');
-    const input = modal.querySelector('#emailEnabled');
-    if (toggleTrack && input) {
-        toggleTrack.addEventListener('click', () => {
-            input.checked = !input.checked;
         });
     }
 
@@ -2215,10 +2207,10 @@ function setupSettingsUIListeners() {
     const currencySelect = document.getElementById('currencySelect');
     if (currencySelect) {
         currencySelect.addEventListener('change', async () => {
-            await changeCurrency();
             if (typeof window.updateCurrencyBadge === 'function') {
                 window.updateCurrencyBadge();
             }
+            await changeCurrency();
         });
     }
 
