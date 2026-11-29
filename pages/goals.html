@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="../css/sync.css?v=3.2.1">
     <link rel="stylesheet" href="../css/sync-status.css?v=3.2.1">
     <link rel="stylesheet" href="../css/dark-theme.css?v=3.2.37">
+    <link rel="stylesheet" href="../css/goals-redesign.css?v=1.0.0">
     <link rel="stylesheet" href="../css/post-login-transition.css?v=3.2.9">
 
     <!-- Device Router & Anti-flicker Theme Init -->
@@ -169,8 +170,8 @@
                     <i class="fas fa-bars" aria-hidden="true"></i>
                 </button>
                 <div class="topbar-title">
-                    <div class="sub">Objetivos</div>
-                    <h1>🎯 Metas Financeiras</h1>
+                    <h1>Metas</h1>
+                    <p class="sub goals-subtitle">Acompanhe seus planos e faça seu patrimônio avançar</p>
                 </div>
                 <div class="topbar-actions">
                     <button class="theme-toggle-btn" onclick="toggleTheme()" title="Alternar Modo Escuro / Claro"
@@ -287,47 +288,47 @@
                 <!-- ==========================================
                 ITEM 12: CDI & RENDIMENTOS AUTOMÁTICOS DAS METAS
                 ========================================== -->
-                <section class="cdi-yield-banner" id="cdiYieldBanner" style="background:var(--color-surface, #ffffff); border:1px solid var(--color-border, #e2e8f0); border-radius:16px; padding:16px 20px; margin-bottom:18px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px; border-bottom:1px solid var(--color-border, #f1f5f9); padding-bottom:10px;">
-                        <div style="display:flex; align-items:center; gap:10px;">
-                            <div style="width:34px; height:34px; border-radius:10px; background:rgba(0,184,148,0.12); color:#00b894; display:flex; align-items:center; justify-content:center; font-size:16px;">
+                <section class="cdi-yield-banner" id="cdiYieldBanner">
+                    <div class="cdi-yield-head">
+                        <div class="cdi-yield-brand">
+                            <div class="cdi-yield-icon">
                                 <i class="fas fa-chart-line"></i>
                             </div>
                             <div>
-                                <h3 style="font-size:14px; font-weight:700; margin:0; color:var(--color-text, #2d3436);">
+                                <h3 class="cdi-yield-title">
                                     Rendimento Automático CDI das Metas
                                 </h3>
-                                <span style="font-size:11px; color:var(--color-text-muted, #64748b);" id="cdiStatusText">
+                                <span class="cdi-yield-status" id="cdiStatusText">
                                     Taxa CDI Atual: ~10,65% a.a. (BCB SGS 12) • 100% CDI
                                 </span>
                             </div>
                         </div>
-                        <div style="font-size:11px; color:var(--color-text-muted, #64748b); text-align:right;">
-                            <div><i class="fas fa-shield-alt" style="color:#00B894; margin-right:4px;"></i> IOF e IR regressivo por tempo de aporte</div>
-                            <div style="font-size:10px; margin-top:2px; opacity:0.85;"><i class="fas fa-calendar-day" style="color:#4338CA; margin-right:4px;"></i> Rendimento acumulado dia a dia útil</div>
+                        <div class="cdi-yield-notes">
+                            <div><i class="fas fa-shield-alt cdi-note-icon-green"></i> IOF e IR regressivo por tempo de aporte</div>
+                            <div class="cdi-yield-notes-sub"><i class="fas fa-calendar-day cdi-note-icon-blue"></i> Rendimento acumulado dia a dia útil</div>
                         </div>
                     </div>
 
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px;">
-                        <div style="background:var(--color-bg, #f8fafc); border-radius:10px; padding:10px 12px; border:1px solid var(--color-border, #f1f5f9);">
-                            <span style="font-size:10.5px; color:var(--color-text-muted, #64748b); font-weight:600; text-transform:uppercase;">Aportado</span>
-                            <div style="font-size:14px; font-weight:700; color:var(--color-text, #2d3436); margin-top:2px;" id="cdiStatAportado">R$ 0,00</div>
+                    <div class="cdi-yield-grid">
+                        <div class="cdi-stat-card">
+                            <span class="cdi-stat-label">Aportado</span>
+                            <div class="cdi-stat-val" id="cdiStatAportado">R$ 0,00</div>
                         </div>
-                        <div style="background:var(--color-bg, #f8fafc); border-radius:10px; padding:10px 12px; border:1px solid var(--color-border, #f1f5f9);">
-                            <span style="font-size:10.5px; color:#00b894; font-weight:600; text-transform:uppercase;">Rend. Bruto</span>
-                            <div style="font-size:14px; font-weight:700; color:#00b894; margin-top:2px;" id="cdiStatBruto">+ R$ 0,00</div>
+                        <div class="cdi-stat-card">
+                            <span class="cdi-stat-label cdi-stat-label--green">Rend. Bruto</span>
+                            <div class="cdi-stat-val cdi-stat-val--green" id="cdiStatBruto">+ R$ 0,00</div>
                         </div>
-                        <div style="background:var(--color-bg, #f8fafc); border-radius:10px; padding:10px 12px; border:1px solid var(--color-border, #f1f5f9);">
-                            <span style="font-size:10.5px; color:#ef4444; font-weight:600; text-transform:uppercase;">IOF Estimado</span>
-                            <div style="font-size:14px; font-weight:700; color:#ef4444; margin-top:2px;" id="cdiStatIOF">- R$ 0,00</div>
+                        <div class="cdi-stat-card">
+                            <span class="cdi-stat-label cdi-stat-label--red">IOF Estimado</span>
+                            <div class="cdi-stat-val cdi-stat-val--red" id="cdiStatIOF">- R$ 0,00</div>
                         </div>
-                        <div style="background:var(--color-bg, #f8fafc); border-radius:10px; padding:10px 12px; border:1px solid var(--color-border, #f1f5f9);">
-                            <span style="font-size:10.5px; color:#f59e0b; font-weight:600; text-transform:uppercase;">IR Estimado</span>
-                            <div style="font-size:14px; font-weight:700; color:#f59e0b; margin-top:2px;" id="cdiStatIR">- R$ 0,00</div>
+                        <div class="cdi-stat-card">
+                            <span class="cdi-stat-label cdi-stat-label--amber">IR Estimado</span>
+                            <div class="cdi-stat-val cdi-stat-val--amber" id="cdiStatIR">- R$ 0,00</div>
                         </div>
-                        <div style="background:rgba(0,184,148,0.08); border-radius:10px; padding:10px 12px; border:1px solid rgba(0,184,148,0.2);">
-                            <span style="font-size:10.5px; color:#00b894; font-weight:700; text-transform:uppercase;">Saldo Líquido</span>
-                            <div style="font-size:15px; font-weight:800; color:#00b894; margin-top:2px;" id="cdiStatLiquido">R$ 0,00</div>
+                        <div class="cdi-stat-card cdi-stat-card--net">
+                            <span class="cdi-stat-label cdi-stat-label--blue">Saldo Líquido</span>
+                            <div class="cdi-stat-val cdi-stat-val--blue" id="cdiStatLiquido">R$ 0,00</div>
                         </div>
                     </div>
                 </section>
@@ -598,7 +599,7 @@
     ========================================== -->
     <div class="modal-overlay" id="goalYieldOverlay" onclick="if(event.target === this) closeGoalYieldModal()" role="dialog"
         aria-modal="true" aria-labelledby="goalYieldTitle">
-        <div class="modal hidden" id="goalYieldModal" style="max-width: 760px; width: 95%;">
+        <div class="modal hidden" id="goalYieldModal">
             <div class="modal-header">
                 <div>
                     <div class="sub"><i class="fas fa-chart-line" style="margin-right:4px;"></i> Rentabilidade da Meta</div>
@@ -608,59 +609,59 @@
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="modal-body" style="padding: 16px 20px;">
+            <div class="modal-body yield-modal-body">
                 <!-- Header informativo da meta -->
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; background:linear-gradient(135deg, rgba(37,99,235,0.08) 0%, rgba(16,185,129,0.08) 100%); border-radius:12px; border:1px solid rgba(37,99,235,0.22); margin-bottom:14px;">
+                <div class="yield-modal-banner">
                     <div>
-                        <span style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--color-text-muted); letter-spacing:0.04em;">Meta</span>
-                        <h4 id="yieldGoalTitle" style="margin:2px 0 0; font-size:15px; font-weight:700; color:var(--color-text);">Reserva</h4>
+                        <span class="yield-modal-eyebrow">Meta</span>
+                        <h4 id="yieldGoalTitle" class="yield-modal-goal-title">Reserva</h4>
                     </div>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <span style="font-size:12px; font-weight:600; color:var(--color-text-muted);">Rentabilidade:</span>
-                        <input type="number" id="yieldModalCdiPercentInput" value="100" min="1" max="500" style="width:70px; padding:4px 8px; font-size:12px; font-weight:700; border-radius:6px; border:1px solid var(--color-border); text-align:center;">
-                        <span style="font-size:12px; font-weight:700; color:var(--color-text);">% do CDI</span>
-                        <button type="button" class="btn btn-outline btn-sm" onclick="saveGoalCdiPercentDirect()" style="padding:4px 10px; font-size:11px;">Salvar %</button>
+                    <div class="yield-modal-rate-box">
+                        <span class="yield-rate-label">Rentabilidade:</span>
+                        <input type="number" id="yieldModalCdiPercentInput" class="yield-rate-input" value="100" min="1" max="500">
+                        <span class="yield-rate-unit">% do CDI</span>
+                        <button type="button" class="btn btn-outline btn-sm yield-rate-save-btn" onclick="saveGoalCdiPercentDirect()">Salvar %</button>
                     </div>
                 </div>
 
                 <!-- Grid com os 6 cards de métricas solicitados -->
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap:10px; margin-bottom:16px;">
-                    <div style="background:var(--color-bg); padding:10px 12px; border-radius:10px; border:1px solid var(--color-border); text-align:center;">
-                        <div style="font-size:10px; color:var(--color-text-muted); font-weight:600; text-transform:uppercase;">Aportado</div>
-                        <div id="yieldStatDeposited" style="font-size:13.5px; font-weight:700; color:var(--color-text); margin-top:3px;">R$ 0,00</div>
+                <div class="yield-metrics-grid">
+                    <div class="yield-metric-card">
+                        <div class="yield-metric-label">Aportado</div>
+                        <div id="yieldStatDeposited" class="yield-metric-value">R$ 0,00</div>
                     </div>
-                    <div style="background:rgba(0,184,148,0.06); padding:10px 12px; border-radius:10px; border:1px solid rgba(0,184,148,0.25); text-align:center;">
-                        <div style="font-size:10px; color:#00B894; font-weight:700; text-transform:uppercase;">Rendimento</div>
-                        <div id="yieldStatGrossYield" style="font-size:13.5px; font-weight:800; color:#00B894; margin-top:3px;">+R$ 0,00</div>
+                    <div class="yield-metric-card yield-metric-card--green">
+                        <div class="yield-metric-label">Rendimento</div>
+                        <div id="yieldStatGrossYield" class="yield-metric-value">+R$ 0,00</div>
                     </div>
-                    <div style="background:var(--color-bg); padding:10px 12px; border-radius:10px; border:1px solid var(--color-border); text-align:center;">
-                        <div style="font-size:10px; color:var(--color-text-muted); font-weight:600; text-transform:uppercase;">Saldo Bruto</div>
-                        <div id="yieldStatGrossTotal" style="font-size:13.5px; font-weight:700; color:var(--color-text); margin-top:3px;">R$ 0,00</div>
+                    <div class="yield-metric-card">
+                        <div class="yield-metric-label">Saldo Bruto</div>
+                        <div id="yieldStatGrossTotal" class="yield-metric-value">R$ 0,00</div>
                     </div>
-                    <div style="background:rgba(239,68,68,0.05); padding:10px 12px; border-radius:10px; border:1px solid rgba(239,68,68,0.2); text-align:center;">
-                        <div style="font-size:10px; color:#ef4444; font-weight:600; text-transform:uppercase;">IOF Estimado</div>
-                        <div id="yieldStatIOF" style="font-size:13.5px; font-weight:700; color:#ef4444; margin-top:3px;">-R$ 0,00</div>
+                    <div class="yield-metric-card yield-metric-card--red">
+                        <div class="yield-metric-label">IOF Estimado</div>
+                        <div id="yieldStatIOF" class="yield-metric-value">-R$ 0,00</div>
                     </div>
-                    <div style="background:rgba(239,68,68,0.05); padding:10px 12px; border-radius:10px; border:1px solid rgba(239,68,68,0.2); text-align:center;">
-                        <div style="font-size:10px; color:#ef4444; font-weight:600; text-transform:uppercase;">IR Estimado</div>
-                        <div id="yieldStatIR" style="font-size:13.5px; font-weight:700; color:#ef4444; margin-top:3px;">-R$ 0,00</div>
+                    <div class="yield-metric-card yield-metric-card--red">
+                        <div class="yield-metric-label">IR Estimado</div>
+                        <div id="yieldStatIR" class="yield-metric-value">-R$ 0,00</div>
                     </div>
-                    <div style="background:rgba(37,99,235,0.08); padding:10px 12px; border-radius:10px; border:1px solid rgba(37,99,235,0.28); text-align:center;">
-                        <div style="font-size:10px; color:#2563EB; font-weight:800; text-transform:uppercase;">Saldo Líquido</div>
-                        <div id="yieldStatNetTotal" style="font-size:13.5px; font-weight:800; color:#2563EB; margin-top:3px;">R$ 0,00</div>
+                    <div class="yield-metric-card yield-metric-card--blue">
+                        <div class="yield-metric-label">Saldo Líquido</div>
+                        <div id="yieldStatNetTotal" class="yield-metric-value">R$ 0,00</div>
                     </div>
                 </div>
 
                 <!-- Formulário para Registrar Novo Aporte -->
-                <div style="background:var(--color-bg); padding:12px 14px; border-radius:10px; border:1px solid var(--color-border); margin-bottom:16px;">
-                    <span style="font-size:11px; font-weight:700; color:var(--color-text); display:block; margin-bottom:8px;">
-                        <i class="fas fa-plus-circle" style="color:#00B894; margin-right:4px;"></i> Registrar Novo Aporte na Meta
+                <div class="yield-deposit-card">
+                    <span class="yield-deposit-title">
+                        <i class="fas fa-plus-circle cdi-note-icon-green"></i> Registrar Novo Aporte na Meta
                     </span>
-                    <form id="goalDepositForm" onsubmit="submitQuickDeposit(event)" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <form id="goalDepositForm" class="yield-deposit-form" onsubmit="submitQuickDeposit(event)">
                         <input type="hidden" id="quickDepositGoalId">
-                        <input type="text" id="quickDepositAmount" placeholder="Valor (ex: 250,00)" required style="flex:1; min-width:130px; padding:6px 10px; font-size:12.5px; border-radius:6px; border:1px solid var(--color-border);">
-                        <input type="date" id="quickDepositDate" required style="width:140px; padding:6px 10px; font-size:12.5px; border-radius:6px; border:1px solid var(--color-border);">
-                        <button type="submit" class="btn btn-primary btn-sm" style="padding:6px 14px; font-size:12px;">
+                        <input type="text" id="quickDepositAmount" class="yield-deposit-input" placeholder="Valor (ex: 250,00)" required>
+                        <input type="date" id="quickDepositDate" class="yield-deposit-date" required>
+                        <button type="submit" class="btn btn-primary btn-sm yield-deposit-submit">
                             <i class="fas fa-check"></i> Adicionar Aporte
                         </button>
                     </form>
@@ -668,23 +669,23 @@
 
                 <!-- Histórico de Aportes -->
                 <div>
-                    <h5 style="font-size:12px; font-weight:700; color:var(--color-text-muted); text-transform:uppercase; margin:0 0 8px; letter-spacing:0.04em;">Histórico de Aportes & Rendimento</h5>
-                    <div style="max-height: 220px; overflow-y:auto; border:1px solid var(--color-border); border-radius:8px;">
-                        <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+                    <h5 class="yield-history-title">Histórico de Aportes & Rendimento</h5>
+                    <div class="yield-table-wrap">
+                        <table class="yield-table">
                             <thead>
-                                <tr style="background:var(--color-bg); border-bottom:1px solid var(--color-border); text-align:left; color:var(--color-text-muted);">
-                                    <th style="padding:8px 10px;">Data</th>
-                                    <th style="padding:8px 10px;">Aporte</th>
-                                    <th style="padding:8px 10px;">Tempo</th>
-                                    <th style="padding:8px 10px;">Bruto</th>
-                                    <th style="padding:8px 10px;">IOF / IR</th>
-                                    <th style="padding:8px 10px;">Líquido</th>
-                                    <th style="padding:8px 10px; text-align:right;">Ação</th>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Aporte</th>
+                                    <th>Tempo</th>
+                                    <th>Bruto</th>
+                                    <th>IOF / IR</th>
+                                    <th>Líquido</th>
+                                    <th>Ação</th>
                                 </tr>
                             </thead>
                             <tbody id="goalDepositsTableBody">
                                 <tr>
-                                    <td colspan="7" style="text-align:center; padding:16px; color:var(--color-text-muted);">Nenhum aporte registrado ainda.</td>
+                                    <td colspan="7" class="yield-table-empty">Nenhum aporte registrado ainda.</td>
                                 </tr>
                             </tbody>
                         </table>
