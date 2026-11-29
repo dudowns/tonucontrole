@@ -37,6 +37,8 @@ DECLARE
   v_orphan_count integer := 0;
   v_yield_cross integer := 0;
   v_yield_orphan integer := 0;
+  v_yield_rows integer := 0;
+  v_bad_yields integer := 0;
   v_neg_balance_count integer := 0;
   v_incomplete_goals_count integer := 0;
   v_nonfin_mov_count integer := 0;
@@ -64,6 +66,16 @@ BEGIN
       INTO v_yield_cross;
     EXECUTE 'SELECT COUNT(*) FROM public.goal_yields y LEFT JOIN public.goals g ON g.id = y.goal_id WHERE g.id IS NULL'
       INTO v_yield_orphan;
+    EXECUTE 'SELECT COUNT(*) FROM public.goal_yields'
+      INTO v_yield_rows;
+    EXECUTE 'SELECT COUNT(*) FROM public.goal_yields WHERE COALESCE(gross_yield, 0) < 0 OR COALESCE(net_yield, 0) < 0'
+      INTO v_bad_yields;
+    IF v_bad_yields > 0 THEN
+      RAISE EXCEPTION 'Existem % registros em public.goal_yields com gross_yield ou net_yield negativo. Saneie antes de aplicar V3.', v_bad_yields;
+    END IF;
+    IF v_yield_rows > 0 THEN
+      RAISE NOTICE 'Diagnóstico V3: existem % registro(s) em public.goal_yields. Desktop e Mobile não somam goal_yields em current_amount; confirme que nenhum script externo capitalizou esses valores em goals.current_amount antes do backfill FIFO.', v_yield_rows;
+    END IF;
   END IF;
 
   SELECT
@@ -589,7 +601,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_rpc_active boolean := current_setting('tonu.goal_rpc_active', true) = 'on';
+  v_rpc_active boolean := COALESCE(current_setting('tonu.goal_rpc_active', true), 'off') = 'on';
   v_has_movements boolean := false;
 BEGIN
   IF COALESCE(NEW.current_amount, 0) < 0 THEN
@@ -681,13 +693,14 @@ ALTER TABLE public.goal_withdrawals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.goal_withdrawal_allocations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.goal_history_archive ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON TABLE public.goals FROM anon, PUBLIC;
+REVOKE ALL ON TABLE public.goals FROM anon, PUBLIC, authenticated;
 REVOKE ALL ON TABLE public.goal_deposits FROM anon, PUBLIC, authenticated;
 REVOKE ALL ON TABLE public.goal_withdrawals FROM anon, PUBLIC, authenticated;
 REVOKE ALL ON TABLE public.goal_withdrawal_allocations FROM anon, PUBLIC, authenticated;
 REVOKE ALL ON TABLE public.goal_history_archive FROM anon, PUBLIC, authenticated;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.goals TO authenticated;
+-- Exclusão física direta via cliente removida na V3: todo arquivamento passa por archive_goal(uuid).
+GRANT SELECT, INSERT, UPDATE ON TABLE public.goals TO authenticated;
 
 -- goal_deposits, goal_withdrawals, goal_withdrawal_allocations e goal_history_archive:
 -- SOMENTE LEITURA para o cliente (escrita 100% centralizada nas RPCs SECURITY DEFINER).
@@ -710,10 +723,6 @@ CREATE POLICY goals_update_own ON public.goals
   USING (auth.uid() = user_id AND deleted_at IS NULL)
   WITH CHECK (auth.uid() = user_id AND deleted_at IS NULL);
 
-CREATE POLICY goals_delete_own ON public.goals
-  FOR DELETE TO authenticated
-  USING (auth.uid() = user_id AND deleted_at IS NULL);
-
 -- Políticas somente leitura em goal_deposits, goal_withdrawals, goal_withdrawal_allocations e goal_history_archive
 CREATE POLICY goal_deposits_select_own ON public.goal_deposits
   FOR SELECT TO authenticated
@@ -731,18 +740,15 @@ CREATE POLICY goal_history_archive_select_own ON public.goal_history_archive
   FOR SELECT TO authenticated
   USING (auth.uid() = user_id);
 
--- Políticas de public.goal_yields (RLS explicitamente habilitado e restrito a TO authenticated)
+-- Políticas de public.goal_yields (RLS estrito TO authenticated; somente leitura pelo cliente na V3)
 DO $$
 BEGIN
   IF to_regclass('public.goal_yields') IS NOT NULL THEN
     EXECUTE 'ALTER TABLE public.goal_yields ENABLE ROW LEVEL SECURITY';
-    EXECUTE 'REVOKE ALL ON TABLE public.goal_yields FROM anon, PUBLIC';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.goal_yields TO authenticated';
+    EXECUTE 'REVOKE ALL ON TABLE public.goal_yields FROM anon, PUBLIC, authenticated';
+    EXECUTE 'GRANT SELECT ON TABLE public.goal_yields TO authenticated';
 
     EXECUTE 'CREATE POLICY goal_yields_select_own ON public.goal_yields FOR SELECT TO authenticated USING (auth.uid() = user_id)';
-    EXECUTE 'CREATE POLICY goal_yields_insert_own ON public.goal_yields FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id AND EXISTS (SELECT 1 FROM public.goals g WHERE g.id = goal_id AND g.user_id = auth.uid() AND g.deleted_at IS NULL))';
-    EXECUTE 'CREATE POLICY goal_yields_update_own ON public.goal_yields FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id AND EXISTS (SELECT 1 FROM public.goals g WHERE g.id = goal_id AND g.user_id = auth.uid() AND g.deleted_at IS NULL))';
-    EXECUTE 'CREATE POLICY goal_yields_delete_own ON public.goal_yields FOR DELETE TO authenticated USING (auth.uid() = user_id)';
   END IF;
 END $$;
 

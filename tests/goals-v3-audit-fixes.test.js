@@ -589,6 +589,32 @@ async function runAuditFixTests() {
         assert.strictEqual(h.state.goals[0].current_amount, 1200);
     });
 
+    await test('7. SQL V3 corrige bypass NULL em v_rpc_active, revoga DELETE direto em goals e restringe goal_yields a SELECT', async () => {
+        const sql = loadFile('migrations/goals_v3_hardening.sql');
+        assert.ok(
+            sql.includes("COALESCE(current_setting('tonu.goal_rpc_active', true), 'off') = 'on'"),
+            'enforce_goal_write_integrity deve tratar current_setting NULL com COALESCE(..., off)'
+        );
+        assert.ok(!sql.includes("v_rpc_active boolean := current_setting('tonu.goal_rpc_active', true) = 'on';"));
+        assert.ok(sql.includes('GRANT SELECT, INSERT, UPDATE ON TABLE public.goals TO authenticated;'));
+        assert.ok(!sql.includes('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.goals TO authenticated;'));
+        assert.ok(!sql.includes('CREATE POLICY goals_delete_own'));
+        assert.ok(sql.includes('GRANT SELECT ON TABLE public.goal_yields TO authenticated'));
+        assert.ok(!sql.includes('CREATE POLICY goal_yields_insert_own'));
+    });
+
+    await test('8. Desktop pages/goals.html não possui atributo id duplicado em <main> e preserva #main-content único para skip-link', async () => {
+        const html = loadFile('pages/goals.html');
+        const mainTag = html.match(/<main\b[^>]*>/i);
+        assert.ok(mainTag, 'Tag <main> deve existir em pages/goals.html');
+        const idAttrsInMain = mainTag[0].match(/\bid\s*=/gi) || [];
+        assert.strictEqual(idAttrsInMain.length, 1, 'Tag <main> não pode ter dois atributos id');
+        assert.ok(/\bid="mainContent"/.test(mainTag[0]));
+        assert.ok(html.includes('<a href="#main-content" class="skip-link">'));
+        const mainContentCount = (html.match(/\bid="main-content"/g) || []).length;
+        assert.strictEqual(mainContentCount, 1, 'Deve existir exatamente um elemento com id="main-content"');
+    });
+
     console.log('\n======================================================');
     console.log('🧪 TESTES DE AUDITORIA E CORREÇÕES V3 (SQL + MOBILE)');
     console.log('======================================================\n');
