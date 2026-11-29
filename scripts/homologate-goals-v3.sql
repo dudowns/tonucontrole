@@ -112,6 +112,7 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
   v_has_deleted_at boolean := false;
+  v_uncovered_cols text;
 BEGIN
   DELETE FROM _homolog_row_snapshots WHERE phase = p_phase;
 
@@ -120,31 +121,52 @@ BEGIN
     WHERE table_schema = 'public' AND table_name = 'goals' AND column_name = 'deleted_at'
   ) INTO v_has_deleted_at;
 
-  -- goals: campos comuns V2 + deleted_at (quando presente na V3/rollback)
+  -- Verifica dinamicamente em information_schema.columns que nenhuma coluna real das tabelas V2/V3 ficou fora do snapshot
+  SELECT string_agg(table_name || '.' || column_name, ', ' ORDER BY table_name, ordinal_position)
+    INTO v_uncovered_cols
+  FROM information_schema.columns
+  WHERE table_schema = 'public'
+    AND (
+      (table_name = 'goals' AND column_name <> ALL(ARRAY[
+        'id', 'user_id', 'type', 'title', 'category', 'target_amount', 'current_amount',
+        'target_year', 'postponed_to', 'deadline', 'color', 'completed', 'completed_at',
+        'cdi_percent', 'milestones_fired', 'created_at', 'updated_at', 'deleted_at'
+      ]))
+      OR (table_name = 'goal_deposits' AND column_name <> ALL(ARRAY[
+        'id', 'goal_id', 'user_id', 'amount', 'deposit_date', 'source', 'note',
+        'client_request_id', 'created_at'
+      ]))
+      OR (table_name = 'goal_withdrawals' AND column_name <> ALL(ARRAY[
+        'id', 'goal_id', 'user_id', 'amount', 'withdrawal_date', 'reason',
+        'client_request_id', 'created_at'
+      ]))
+      OR (table_name = 'goal_yields' AND column_name <> ALL(ARRAY[
+        'id', 'goal_id', 'user_id', 'deposit_id', 'gross_yield', 'iof_tax',
+        'ir_tax', 'net_yield', 'reference_date', 'created_at'
+      ]))
+      OR (p_include_v3_tables AND table_name = 'goal_withdrawal_allocations' AND column_name <> ALL(ARRAY[
+        'id', 'user_id', 'goal_id', 'withdrawal_id', 'deposit_id', 'allocation_source',
+        'allocation_order', 'consumed_principal', 'deposit_date_snapshot',
+        'withdrawal_date_snapshot', 'days_held', 'created_at'
+      ]))
+      OR (p_include_v3_tables AND table_name = 'goal_history_archive' AND column_name <> ALL(ARRAY[
+        'archive_id', 'original_goal_id', 'user_id', 'goal_snapshot', 'deposits_snapshot',
+        'withdrawals_snapshot', 'allocations_snapshot', 'yields_snapshot',
+        'archived_reason', 'archived_at'
+      ]))
+    );
+
+  IF v_uncovered_cols IS NOT NULL THEN
+    RAISE EXCEPTION 'FALHA DE COBERTURA DO SNAPSHOT (%): coluna(s) fora do mapa esperado: %', p_phase, v_uncovered_cols;
+  END IF;
+
+  -- Hash integral via to_jsonb() cobre 100% das colunas reais da linha na tabela
   INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
   SELECT
     p_phase,
     'goals_core',
     g.id::text,
-    md5(jsonb_build_object(
-      'id', g.id,
-      'user_id', g.user_id,
-      'type', g.type,
-      'title', g.title,
-      'category', g.category,
-      'target_amount', g.target_amount,
-      'current_amount', g.current_amount,
-      'target_year', g.target_year,
-      'postponed_to', g.postponed_to,
-      'deadline', g.deadline,
-      'color', g.color,
-      'completed', g.completed,
-      'completed_at', g.completed_at,
-      'cdi_percent', g.cdi_percent,
-      'milestones_fired', g.milestones_fired,
-      'created_at', g.created_at,
-      'updated_at', g.updated_at
-    )::text),
+    md5((to_jsonb(g) - 'deleted_at')::text),
     format('goal=%s user=%s amount=%s type=%s completed=%s', g.id, g.user_id, g.current_amount, COALESCE(g.type, '<NULL>'), g.completed)
   FROM public.goals g;
 
@@ -166,17 +188,7 @@ BEGIN
     p_phase,
     'goal_deposits',
     d.id::text,
-    md5(jsonb_build_object(
-      'id', d.id,
-      'goal_id', d.goal_id,
-      'user_id', d.user_id,
-      'amount', d.amount,
-      'deposit_date', d.deposit_date,
-      'source', d.source,
-      'note', d.note,
-      'client_request_id', d.client_request_id,
-      'created_at', d.created_at
-    )::text),
+    md5(to_jsonb(d)::text),
     format('dep=%s goal=%s user=%s amount=%s date=%s', d.id, d.goal_id, d.user_id, d.amount, d.deposit_date)
   FROM public.goal_deposits d;
 
@@ -185,16 +197,7 @@ BEGIN
     p_phase,
     'goal_withdrawals',
     w.id::text,
-    md5(jsonb_build_object(
-      'id', w.id,
-      'goal_id', w.goal_id,
-      'user_id', w.user_id,
-      'amount', w.amount,
-      'withdrawal_date', w.withdrawal_date,
-      'reason', w.reason,
-      'client_request_id', w.client_request_id,
-      'created_at', w.created_at
-    )::text),
+    md5(to_jsonb(w)::text),
     format('wd=%s goal=%s user=%s amount=%s date=%s', w.id, w.goal_id, w.user_id, w.amount, w.withdrawal_date)
   FROM public.goal_withdrawals w;
 
@@ -203,62 +206,34 @@ BEGIN
     p_phase,
     'goal_yields',
     y.id::text,
-    md5(jsonb_build_object(
-      'id', y.id,
-      'goal_id', y.goal_id,
-      'user_id', y.user_id,
-      'deposit_id', y.deposit_id,
-      'gross_yield', y.gross_yield,
-      'iof_tax', y.iof_tax,
-      'ir_tax', y.ir_tax,
-      'net_yield', y.net_yield,
-      'reference_date', y.reference_date,
-      'created_at', y.created_at
-    )::text),
+    md5(to_jsonb(y)::text),
     format('yield=%s goal=%s dep=%s net=%s date=%s', y.id, y.goal_id, COALESCE(y.deposit_id::text, '<NULL>'), y.net_yield, y.reference_date)
   FROM public.goal_yields y;
 
   IF p_include_v3_tables THEN
-    -- Comparação FIFO semântica (distingue reconstrução legítima da Seção 9 que gera novos id/created_at de perda/corrupção)
-    INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
-    SELECT
-      p_phase,
-      'goal_withdrawal_allocations_semantic',
-      a.withdrawal_id::text || ':' || a.allocation_order::text,
-      md5(jsonb_build_object(
-        'user_id', a.user_id,
-        'goal_id', a.goal_id,
-        'withdrawal_id', a.withdrawal_id,
-        'deposit_id', a.deposit_id,
-        'allocation_source', a.allocation_source,
-        'allocation_order', a.allocation_order,
-        'consumed_principal', a.consumed_principal,
-        'deposit_date_snapshot', a.deposit_date_snapshot,
-        'withdrawal_date_snapshot', a.withdrawal_date_snapshot,
-        'days_held', a.days_held
-      )::text),
-      format('wd=%s ord=%s dep=%s src=%s amt=%s days=%s', a.withdrawal_id, a.allocation_order, COALESCE(a.deposit_id::text, '<NULL>'), a.allocation_source, a.consumed_principal, COALESCE(a.days_held::text, '<NULL>'))
-    FROM public.goal_withdrawal_allocations a;
+    -- EXECUTE evita qualquer dependência estática de tabelas V3 antes da migration V3
+    -- Comparação FIFO semântica (exclui apenas id/created_at regenerados na reconstrução da Seção 9)
+    EXECUTE $sql$
+      INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+      SELECT
+        $1,
+        'goal_withdrawal_allocations_semantic',
+        a.withdrawal_id::text || ':' || a.allocation_order::text,
+        md5((to_jsonb(a) - 'id' - 'created_at')::text),
+        format('wd=%s ord=%s dep=%s src=%s amt=%s days=%s', a.withdrawal_id, a.allocation_order, COALESCE(a.deposit_id::text, '<NULL>'), a.allocation_source, a.consumed_principal, COALESCE(a.days_held::text, '<NULL>'))
+      FROM public.goal_withdrawal_allocations a
+    $sql$ USING p_phase;
 
-    INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
-    SELECT
-      p_phase,
-      'goal_history_archive',
-      h.archive_id::text,
-      md5(jsonb_build_object(
-        'archive_id', h.archive_id,
-        'original_goal_id', h.original_goal_id,
-        'user_id', h.user_id,
-        'goal_snapshot', h.goal_snapshot,
-        'deposits_snapshot', h.deposits_snapshot,
-        'withdrawals_snapshot', h.withdrawals_snapshot,
-        'allocations_snapshot', h.allocations_snapshot,
-        'yields_snapshot', h.yields_snapshot,
-        'archived_reason', h.archived_reason,
-        'archived_at', h.archived_at
-      )::text),
-      format('arch=%s orig_goal=%s user=%s reason=%s', h.archive_id, h.original_goal_id, h.user_id, h.archived_reason)
-    FROM public.goal_history_archive h;
+    EXECUTE $sql$
+      INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+      SELECT
+        $1,
+        'goal_history_archive',
+        h.archive_id::text,
+        md5(to_jsonb(h)::text),
+        format('arch=%s orig_goal=%s user=%s reason=%s', h.archive_id, h.original_goal_id, h.user_id, h.archived_reason)
+      FROM public.goal_history_archive h
+    $sql$ USING p_phase;
   END IF;
 END;
 $$;
@@ -327,6 +302,7 @@ DECLARE
   v_cnt integer := 0;
   v_dup_fk integer := 0;
   v_allocated_dep_id uuid;
+  v_blocked boolean := false;
 BEGIN
   SELECT COUNT(*) INTO v_cnt
   FROM pg_constraint c
@@ -385,12 +361,15 @@ BEGIN
     RAISE EXCEPTION 'Etapa 3 falhou: nenhuma alocação com deposit_id encontrada para testar ON DELETE RESTRICT.';
   END IF;
 
+  v_blocked := false;
   BEGIN
     DELETE FROM public.goal_deposits WHERE id = v_allocated_dep_id;
-    RAISE EXCEPTION 'Etapa 3 falhou: DELETE em aporte alocado deveria falhar com 23503 (ON DELETE RESTRICT).';
   EXCEPTION WHEN sqlstate '23503' THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Etapa 3 falhou: DELETE em aporte alocado deveria falhar com 23503 (ON DELETE RESTRICT).';
+  END IF;
 
   PERFORM pg_temp.capture_phase_snapshot('v3_initial', true);
   PERFORM pg_temp.assert_phase_preserved(
@@ -425,6 +404,8 @@ DECLARE
   v_cnt integer;
   v_sum numeric(12, 2);
   v_res jsonb;
+  v_blocked boolean := false;
+  v_err_msg text;
 BEGIN
   -- 4.1 Backfill FIFO histórico da Seção 9 (250 legacy_untracked + 100 de dddd0001)
   SELECT COALESCE(SUM(consumed_principal), 0) INTO v_sum
@@ -447,36 +428,48 @@ BEGIN
   SET LOCAL ROLE authenticated;
 
   -- 4.2 Criação de metas e trigger enforce_goal_write_integrity (COALESCE quando GUC é NULL)
+  v_blocked := false;
   BEGIN
     INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount)
     VALUES (gen_random_uuid(), v_user_a, NULL, 'Sem Tipo', 100, 0);
-    RAISE EXCEPTION 'Deveria ter bloqueado INSERT com type NULL';
   EXCEPTION WHEN sqlstate '23514' THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado INSERT com type NULL';
+  END IF;
 
+  v_blocked := false;
   BEGIN
     INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount)
     VALUES (gen_random_uuid(), v_user_a, 'financial', 'Saldo Negativo', 1000, -10);
-    RAISE EXCEPTION 'Deveria ter bloqueado current_amount negativo';
   EXCEPTION WHEN sqlstate '23514' THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado current_amount negativo';
+  END IF;
 
+  v_blocked := false;
   BEGIN
     INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount)
     VALUES (gen_random_uuid(), v_user_a, 'financial', 'Saldo Fraudulento', 1000, 500);
-    RAISE EXCEPTION 'FALHA CRÍTICA: INSERT financial com current_amount > 0 não foi bloqueado quando GUC está NULL!';
   EXCEPTION WHEN sqlstate '42501' THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'FALHA CRÍTICA: INSERT financial com current_amount > 0 não foi bloqueado quando GUC está NULL!';
+  END IF;
 
+  v_blocked := false;
   BEGIN
     UPDATE public.goals SET current_amount = 999999 WHERE id = v_goal_a1 AND user_id = v_user_a;
-    RAISE EXCEPTION 'FALHA CRÍTICA: UPDATE direto de current_amount não foi bloqueado quando GUC está NULL!';
   EXCEPTION WHEN sqlstate '42501' THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'FALHA CRÍTICA: UPDATE direto de current_amount não foi bloqueado quando GUC está NULL!';
+  END IF;
 
   INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount, target_year)
   VALUES (v_goal_new, v_user_a, 'financial', 'Meta Homologação', 1000.00, 0.00, 2026);
@@ -489,55 +482,78 @@ BEGIN
   RAISE NOTICE '✅ PASS [PG]: Proteção COALESCE(current_setting), bloqueio de negativo e legado type IS NULL validados.';
 
   -- 4.3 Permissões: escrita direta bloqueada em tabelas financeiras/yields, sem DELETE físico, helper FIFO privado
+  v_blocked := false;
   BEGIN
     INSERT INTO public.goal_deposits (id, goal_id, user_id, amount, deposit_date)
     VALUES (gen_random_uuid(), v_goal_new, v_user_a, 100, current_date);
-    RAISE EXCEPTION 'Deveria ter bloqueado INSERT direto em goal_deposits';
   EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado INSERT direto em goal_deposits';
+  END IF;
 
+  v_blocked := false;
   BEGIN
     INSERT INTO public.goal_withdrawals (id, goal_id, user_id, amount, withdrawal_date)
     VALUES (gen_random_uuid(), v_goal_a1, v_user_a, 10, current_date);
-    RAISE EXCEPTION 'Deveria ter bloqueado INSERT direto em goal_withdrawals';
   EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado INSERT direto em goal_withdrawals';
+  END IF;
 
+  v_blocked := false;
   BEGIN
     INSERT INTO public.goal_yields (id, goal_id, user_id, gross_yield, net_yield, reference_date)
     VALUES (gen_random_uuid(), v_goal_a1, v_user_a, 10, 8, current_date);
-    RAISE EXCEPTION 'Deveria ter bloqueado INSERT direto em goal_yields';
   EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado INSERT direto em goal_yields';
+  END IF;
 
+  v_blocked := false;
   BEGIN
     DELETE FROM public.goals WHERE id = v_goal_new;
-    RAISE EXCEPTION 'Deveria ter bloqueado DELETE físico direto em public.goals';
   EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado DELETE físico direto em public.goals';
+  END IF;
 
+  v_blocked := false;
   BEGIN
     PERFORM public._rebuild_goal_fifo_allocations(v_goal_a1, v_user_a);
-    RAISE EXCEPTION 'Deveria ter bloqueado execução direta de _rebuild_goal_fifo_allocations pelo cliente';
   EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado execução direta de _rebuild_goal_fifo_allocations pelo cliente';
+  END IF;
 
   SELECT COUNT(*) INTO v_cnt FROM public.goals WHERE id = v_goal_b1;
   IF v_cnt <> 0 THEN
     RAISE EXCEPTION 'RLS falhou: User A visualizou meta de User B';
   END IF;
 
+  v_blocked := false;
+  v_err_msg := NULL;
   BEGIN
     PERFORM public.register_goal_deposit(gen_random_uuid(), v_goal_b1, 50.00, '2026-05-01', 'manual', NULL);
-    RAISE EXCEPTION 'Deveria ter bloqueado aporte de User A na meta de User B';
-  EXCEPTION WHEN OTHERS THEN
-    NULL;
+  EXCEPTION WHEN sqlstate 'P0001' THEN
+    GET STACKED DIAGNOSTICS v_err_msg = MESSAGE_TEXT;
+    IF v_err_msg NOT LIKE '%Meta não encontrada, arquivada ou sem permissão de acesso%' THEN
+      RAISE EXCEPTION 'Bloqueio cross-tenant retornou mensagem inesperada: %', v_err_msg;
+    END IF;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado aporte de User A na meta de User B';
+  END IF;
   RAISE NOTICE '✅ PASS [PG]: ACLs, bloqueio de DELETE físico, bloqueio de escrita em goal_yields e RLS multi-tenant validados.';
 
   -- 4.4 Aportes, FIFO retroativo e Idempotência A5
@@ -566,21 +582,32 @@ BEGIN
     RAISE EXCEPTION 'Retry idempotente sem data deveria retornar already_processed=true';
   END IF;
 
+  v_blocked := false;
   BEGIN
     PERFORM public.register_goal_deposit(v_dep_retro, v_goal_a1, 150.00, '2026-01-05', 'manual', NULL);
-    RAISE EXCEPTION 'Deveria ter lançado 23505 no conflito de idempotência';
   EXCEPTION WHEN sqlstate '23505' THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter lançado 23505 no conflito de idempotência';
+  END IF;
   RAISE NOTICE '✅ PASS [PG]: Aportes, reconstrução FIFO retroativa e idempotência A5 validados.';
 
   -- 4.5 Resgates, bloqueio de saldo insuficiente e idempotência de resgate
+  v_blocked := false;
+  v_err_msg := NULL;
   BEGIN
     PERFORM public.register_goal_withdrawal(gen_random_uuid(), v_goal_new, 999.00, '2026-05-01', 'Excede');
-    RAISE EXCEPTION 'Resgate acima do saldo deveria falhar';
-  EXCEPTION WHEN OTHERS THEN
-    NULL;
+  EXCEPTION WHEN sqlstate 'P0001' THEN
+    GET STACKED DIAGNOSTICS v_err_msg = MESSAGE_TEXT;
+    IF v_err_msg NOT LIKE 'Saldo insuficiente na meta%' THEN
+      RAISE EXCEPTION 'Resgate acima do saldo retornou mensagem inesperada: %', v_err_msg;
+    END IF;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Resgate acima do saldo deveria falhar';
+  END IF;
 
   v_res := public.register_goal_withdrawal(v_wd_new, v_goal_new, 120.00, '2026-05-10', 'Uso parcial');
   IF (v_res->'goal'->>'current_amount')::numeric <> 80.00 THEN
@@ -595,12 +622,20 @@ BEGIN
   RAISE NOTICE '✅ PASS [PG]: Resgates FIFO e bloqueio de saldo insuficiente validados.';
 
   -- 4.6 Remoção de aporte e resgate
+  v_blocked := false;
+  v_err_msg := NULL;
   BEGIN
     PERFORM public.remove_goal_deposit(v_dep_nodate);
-    RAISE EXCEPTION 'remove_goal_deposit deveria bloquear lote já consumido pelo FIFO';
-  EXCEPTION WHEN OTHERS THEN
-    NULL;
+  EXCEPTION WHEN sqlstate 'P0001' THEN
+    GET STACKED DIAGNOSTICS v_err_msg = MESSAGE_TEXT;
+    IF v_err_msg NOT LIKE '%já consumido(s) por resgates FIFO%' THEN
+      RAISE EXCEPTION 'remove_goal_deposit retornou mensagem inesperada: %', v_err_msg;
+    END IF;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'remove_goal_deposit deveria bloquear lote já consumido pelo FIFO';
+  END IF;
 
   PERFORM public.remove_goal_withdrawal(v_wd_new);
   v_res := public.remove_goal_withdrawal(v_wd_nodate);
@@ -633,12 +668,20 @@ BEGIN
     RAISE EXCEPTION 'Meta arquivada não deveria aparecer no SELECT via RLS';
   END IF;
 
+  v_blocked := false;
+  v_err_msg := NULL;
   BEGIN
     PERFORM public.register_goal_deposit(gen_random_uuid(), v_goal_new, 50.00, '2026-06-01', 'manual', NULL);
-    RAISE EXCEPTION 'Meta arquivada não pode aceitar novos aportes';
-  EXCEPTION WHEN OTHERS THEN
-    NULL;
+  EXCEPTION WHEN sqlstate 'P0001' THEN
+    GET STACKED DIAGNOSTICS v_err_msg = MESSAGE_TEXT;
+    IF v_err_msg NOT LIKE '%Meta não encontrada, arquivada ou sem permissão de acesso%' THEN
+      RAISE EXCEPTION 'Aporte em meta arquivada retornou mensagem inesperada: %', v_err_msg;
+    END IF;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Meta arquivada não pode aceitar novos aportes';
+  END IF;
   RAISE NOTICE '✅ PASS [PG]: Arquivamento lógico e snapshot em goal_history_archive validados.';
 
   RESET ROLE;
@@ -766,16 +809,20 @@ DECLARE
   v_cnt integer := 0;
   v_dup_fk integer := 0;
   v_allocated_dep_id uuid;
+  v_blocked boolean := false;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
   SET LOCAL ROLE authenticated;
 
+  v_blocked := false;
   BEGIN
     UPDATE public.goals SET current_amount = 77777 WHERE id = 'aaaa0004-0000-4000-8000-000000000004';
-    RAISE EXCEPTION 'Trigger V3 deveria voltar a bloquear após reaplicação';
   EXCEPTION WHEN sqlstate '42501' THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Trigger V3 deveria voltar a bloquear após reaplicação';
+  END IF;
 
   RESET ROLE;
 
@@ -845,12 +892,15 @@ BEGIN
     RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): nenhuma alocação preservada para validar ON DELETE RESTRICT.';
   END IF;
 
+  v_blocked := false;
   BEGIN
     DELETE FROM public.goal_deposits WHERE id = v_allocated_dep_id;
-    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): DELETE em aporte alocado deveria falhar com 23503 (ON DELETE RESTRICT).';
   EXCEPTION WHEN sqlstate '23503' THEN
-    NULL;
+    v_blocked := true;
   END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): DELETE em aporte alocado deveria falhar com 23503 (ON DELETE RESTRICT).';
+  END IF;
 
   PERFORM pg_temp.capture_phase_snapshot('post_reapply', true);
   PERFORM pg_temp.assert_phase_preserved(
