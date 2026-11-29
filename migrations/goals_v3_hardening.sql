@@ -440,6 +440,178 @@ CREATE TABLE IF NOT EXISTS public.goal_withdrawal_allocations (
     )
 );
 
+-- Reconciliação idempotente de FKs na reaplicação pós-rollback:
+--   - Inspeciona pg_constraint (tabela referenciada, colunas locais/remotas e confdeltype)
+--   - Garante as 3 FKs compostas (com ON DELETE RESTRICT em gwa_deposit_goal_user_fkey)
+--   - Remove somente as FKs simples criadas pelo rollback após confirmar sua definição real
+--   - Impede duplicação de constraints, não remove dados e preserva demais constraints
+DO $$
+DECLARE
+  v_rel regclass := 'public.goal_withdrawal_allocations'::regclass;
+  v_fk record;
+  v_has_goal_user boolean := false;
+  v_has_wd_goal_user boolean := false;
+  v_has_dep_goal_user boolean := false;
+  v_dup_count integer := 0;
+BEGIN
+  FOR v_fk IN
+    SELECT
+      c.conname,
+      c.confrelid,
+      c.confdeltype,
+      (
+        SELECT array_agg(att.attname::text ORDER BY k.ord)
+        FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+        JOIN pg_attribute att
+          ON att.attrelid = c.conrelid AND att.attnum = k.attnum
+      ) AS local_cols,
+      (
+        SELECT array_agg(att.attname::text ORDER BY k.ord)
+        FROM unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+        JOIN pg_attribute att
+          ON att.attrelid = c.confrelid AND att.attnum = k.attnum
+      ) AS ref_cols
+    FROM pg_constraint c
+    WHERE c.conrelid = v_rel
+      AND c.contype = 'f'
+  LOOP
+    IF v_fk.conname = 'gwa_goal_user_fkey' THEN
+      IF v_fk.confrelid = 'public.goals'::regclass
+         AND v_fk.local_cols = ARRAY['goal_id', 'user_id']::text[]
+         AND v_fk.ref_cols = ARRAY['id', 'user_id']::text[]
+         AND v_fk.confdeltype = 'c' THEN
+        v_has_goal_user := true;
+      ELSE
+        EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+      END IF;
+    ELSIF v_fk.confrelid = 'public.goals'::regclass
+          AND v_fk.local_cols = ARRAY['goal_id', 'user_id']::text[]
+          AND v_fk.ref_cols = ARRAY['id', 'user_id']::text[]
+          AND v_fk.confdeltype = 'c' THEN
+      EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+    END IF;
+
+    IF v_fk.conname = 'gwa_withdrawal_goal_user_fkey' THEN
+      IF v_fk.confrelid = 'public.goal_withdrawals'::regclass
+         AND v_fk.local_cols = ARRAY['withdrawal_id', 'goal_id', 'user_id']::text[]
+         AND v_fk.ref_cols = ARRAY['id', 'goal_id', 'user_id']::text[]
+         AND v_fk.confdeltype = 'c' THEN
+        v_has_wd_goal_user := true;
+      ELSE
+        EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+      END IF;
+    ELSIF v_fk.confrelid = 'public.goal_withdrawals'::regclass
+          AND v_fk.local_cols = ARRAY['withdrawal_id', 'goal_id', 'user_id']::text[]
+          AND v_fk.ref_cols = ARRAY['id', 'goal_id', 'user_id']::text[]
+          AND v_fk.confdeltype = 'c' THEN
+      EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+    END IF;
+
+    IF v_fk.conname = 'gwa_deposit_goal_user_fkey' THEN
+      IF v_fk.confrelid = 'public.goal_deposits'::regclass
+         AND v_fk.local_cols = ARRAY['deposit_id', 'goal_id', 'user_id']::text[]
+         AND v_fk.ref_cols = ARRAY['id', 'goal_id', 'user_id']::text[]
+         AND v_fk.confdeltype = 'r' THEN
+        v_has_dep_goal_user := true;
+      ELSE
+        EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+      END IF;
+    ELSIF v_fk.confrelid = 'public.goal_deposits'::regclass
+          AND v_fk.local_cols = ARRAY['deposit_id', 'goal_id', 'user_id']::text[]
+          AND v_fk.ref_cols = ARRAY['id', 'goal_id', 'user_id']::text[]
+          AND v_fk.confdeltype = 'r' THEN
+      EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+    END IF;
+  END LOOP;
+
+  IF NOT v_has_goal_user THEN
+    ALTER TABLE public.goal_withdrawal_allocations
+      ADD CONSTRAINT gwa_goal_user_fkey
+      FOREIGN KEY (goal_id, user_id)
+      REFERENCES public.goals(id, user_id)
+      ON DELETE CASCADE;
+  END IF;
+
+  IF NOT v_has_wd_goal_user THEN
+    ALTER TABLE public.goal_withdrawal_allocations
+      ADD CONSTRAINT gwa_withdrawal_goal_user_fkey
+      FOREIGN KEY (withdrawal_id, goal_id, user_id)
+      REFERENCES public.goal_withdrawals(id, goal_id, user_id)
+      ON DELETE CASCADE;
+  END IF;
+
+  IF NOT v_has_dep_goal_user THEN
+    ALTER TABLE public.goal_withdrawal_allocations
+      ADD CONSTRAINT gwa_deposit_goal_user_fkey
+      FOREIGN KEY (deposit_id, goal_id, user_id)
+      REFERENCES public.goal_deposits(id, goal_id, user_id)
+      ON DELETE RESTRICT;
+  END IF;
+
+  FOR v_fk IN
+    SELECT
+      c.conname,
+      c.confrelid,
+      c.confdeltype,
+      (
+        SELECT array_agg(att.attname::text ORDER BY k.ord)
+        FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+        JOIN pg_attribute att
+          ON att.attrelid = c.conrelid AND att.attnum = k.attnum
+      ) AS local_cols,
+      (
+        SELECT array_agg(att.attname::text ORDER BY k.ord)
+        FROM unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+        JOIN pg_attribute att
+          ON att.attrelid = c.confrelid AND att.attnum = k.attnum
+      ) AS ref_cols
+    FROM pg_constraint c
+    WHERE c.conrelid = v_rel
+      AND c.contype = 'f'
+      AND c.conname IN ('gwa_goal_id_fkey', 'gwa_withdrawal_id_fkey', 'gwa_deposit_id_fkey')
+  LOOP
+    IF (
+         v_fk.conname = 'gwa_goal_id_fkey'
+         AND v_fk.confrelid = 'public.goals'::regclass
+         AND v_fk.local_cols = ARRAY['goal_id']::text[]
+         AND v_fk.ref_cols = ARRAY['id']::text[]
+         AND v_fk.confdeltype = 'c'
+       )
+       OR (
+         v_fk.conname = 'gwa_withdrawal_id_fkey'
+         AND v_fk.confrelid = 'public.goal_withdrawals'::regclass
+         AND v_fk.local_cols = ARRAY['withdrawal_id']::text[]
+         AND v_fk.ref_cols = ARRAY['id']::text[]
+         AND v_fk.confdeltype = 'c'
+       )
+       OR (
+         v_fk.conname = 'gwa_deposit_id_fkey'
+         AND v_fk.confrelid = 'public.goal_deposits'::regclass
+         AND v_fk.local_cols = ARRAY['deposit_id']::text[]
+         AND v_fk.ref_cols = ARRAY['id']::text[]
+         AND v_fk.confdeltype = 'c'
+       ) THEN
+      EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+    ELSE
+      RAISE EXCEPTION 'FK % encontrada em public.goal_withdrawal_allocations com definição inesperada (confrelid=%, local_cols=%, ref_cols=%, confdeltype=%). Remoção abortada.',
+        v_fk.conname, v_fk.confrelid, v_fk.local_cols, v_fk.ref_cols, v_fk.confdeltype;
+    END IF;
+  END LOOP;
+
+  SELECT COUNT(*) INTO v_dup_count
+  FROM (
+    SELECT confrelid, conkey, confkey
+    FROM pg_constraint
+    WHERE conrelid = v_rel AND contype = 'f'
+    GROUP BY confrelid, conkey, confkey
+    HAVING COUNT(*) > 1
+  ) dup;
+
+  IF v_dup_count > 0 THEN
+    RAISE EXCEPTION 'Foram detectadas % definição(ões) de FK duplicada(s) em public.goal_withdrawal_allocations.', v_dup_count;
+  END IF;
+END $$;
+
 CREATE INDEX IF NOT EXISTS idx_gwa_withdrawal ON public.goal_withdrawal_allocations (withdrawal_id, allocation_order);
 CREATE INDEX IF NOT EXISTS idx_gwa_deposit ON public.goal_withdrawal_allocations (deposit_id) WHERE deposit_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_gwa_goal_user ON public.goal_withdrawal_allocations (goal_id, user_id);

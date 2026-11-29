@@ -1,31 +1,29 @@
 -- ============================================================================
 -- TONUCONTROLE V3 — ROTEIRO AUTOMATIZADO DE HOMOLOGAÇÃO EM POSTGRESQL REAL
--- Uso (ambiente 100% isolado / descartável):
+-- Uso (ambiente 100% isolado / vazio):
 --   psql -v ON_ERROR_STOP=1 -f scripts/homologate-goals-v3.sql
 --
--- Cobre em PostgreSQL real:
---   1. Bootstrap isolado (auth/roles) + schema V2 + dados legados/históricos
---   2. Aplicação da migration migrations/goals_v3_hardening.sql
---   3. Criação de metas, proteção contra alteração direta (COALESCE NULL fix)
---   4. Permissões ACL/RLS multi-tenant (goals, deposits, withdrawals, yields, GWA)
---   5. Aportes (inclusive retroativo), resgates FIFO, idempotência A5
---   6. Remoção de aportes (bloqueio FIFO + liberação após estorno de resgate)
---   7. Arquivamento lógico via archive_goal(uuid)
---   8. Rollback via migrations/goals_v3_rollback.sql (preservação + ON DELETE CASCADE)
---   9. Reaplicação limpa de migrations/goals_v3_hardening.sql
+-- Trava absoluta de segurança:
+--   Aborta imediatamente se existir QUALQUER tabela no schema public.
 -- ============================================================================
 
 \set ON_ERROR_STOP on
 
--- Trava de segurança: nunca executar sobre banco que já tenha tabelas existentes
+-- Trava de segurança: nunca executar sobre banco não vazio
 DO $$
+DECLARE
+  v_table_count integer := 0;
 BEGIN
-  IF to_regclass('public.goals') IS NOT NULL THEN
-    RAISE EXCEPTION 'ABORTADO: public.goals já existe neste banco. Execute esta homologação apenas em banco isolado/vazio!';
+  SELECT COUNT(*) INTO v_table_count
+  FROM information_schema.tables
+  WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
+
+  IF v_table_count > 0 OR to_regclass('public.goals') IS NOT NULL THEN
+    RAISE EXCEPTION 'ABORTADO: schema public não está vazio (% tabela(s) encontrada(s)). Execute apenas em banco isolado/descartável!', v_table_count;
   END IF;
 END $$;
 
--- 0. Bootstrap mínimo compatível com Supabase (somente para Postgres isolado)
+-- 0. Bootstrap mínimo compatível com Supabase (somente se auth.uid() ainda não existir)
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
@@ -37,21 +35,30 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
     CREATE ROLE service_role NOLOGIN;
   END IF;
+
+  IF to_regnamespace('auth') IS NULL THEN
+    CREATE SCHEMA auth;
+  END IF;
+
+  IF to_regclass('auth.users') IS NULL THEN
+    CREATE TABLE auth.users (
+      id uuid PRIMARY KEY,
+      email text
+    );
+  END IF;
+
+  IF to_regprocedure('auth.uid()') IS NULL THEN
+    EXECUTE $fn$
+      CREATE FUNCTION auth.uid()
+      RETURNS uuid
+      LANGUAGE sql
+      STABLE
+      AS $body$
+        SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid;
+      $body$;
+    $fn$;
+  END IF;
 END $$;
-
-CREATE SCHEMA IF NOT EXISTS auth;
-CREATE TABLE IF NOT EXISTS auth.users (
-  id uuid PRIMARY KEY,
-  email text
-);
-
-CREATE OR REPLACE FUNCTION auth.uid()
-RETURNS uuid
-LANGUAGE sql
-STABLE
-AS $$
-  SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid;
-$$;
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
@@ -63,9 +70,9 @@ VALUES
   ('22222222-2222-4222-8222-222222222222', 'user_b@homolog.tonu')
 ON CONFLICT (id) DO NOTHING;
 
--- 1. Instalar estado base V2
-\i 'pages/Tabelas sql/goals.sql'
-\i 'migrations/goals_v2_additive.sql'
+-- 1. Instalar estado base V2 (caminhos relativos ao script via \ir)
+\ir '../pages/Tabelas sql/goals.sql'
+\ir '../migrations/goals_v2_additive.sql'
 
 -- 2. Semear cenário V2 realista antes da V3 (saldo legado + histórico + type NULL + goal_yields)
 INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount, target_year, cdi_percent)
@@ -89,20 +96,92 @@ INSERT INTO public.goal_yields (id, goal_id, user_id, deposit_id, gross_yield, i
 VALUES
   ('eeee0001-0000-4000-8000-000000000001', 'aaaa0001-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'dddd0001-0000-4000-8000-000000000001', 12.00, 0.00, 2.70, 9.30, '2026-02-01');
 
--- 3. Aplicar Migration V3
-\i 'migrations/goals_v3_hardening.sql'
+-- 3. Aplicar Migration V3 e conferir FKs compostas + ON DELETE RESTRICT (Etapas 2 e 3)
+\ir '../migrations/goals_v3_hardening.sql'
 
--- 4. Verificações completas em PostgreSQL real (usando ROLE authenticated + JWT sub)
+DO $$
+DECLARE
+  v_rel regclass := 'public.goal_withdrawal_allocations'::regclass;
+  v_cnt integer := 0;
+  v_dup_fk integer := 0;
+  v_allocated_dep_id uuid;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt
+  FROM pg_constraint c
+  WHERE c.conrelid = v_rel AND c.contype = 'f'
+    AND (
+      (c.conname = 'gwa_goal_user_fkey'
+       AND c.confrelid = 'public.goals'::regclass
+       AND c.confdeltype = 'c'
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = k.attnum) = ARRAY['goal_id', 'user_id']::text[]
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.confrelid AND att.attnum = k.attnum) = ARRAY['id', 'user_id']::text[])
+      OR
+      (c.conname = 'gwa_withdrawal_goal_user_fkey'
+       AND c.confrelid = 'public.goal_withdrawals'::regclass
+       AND c.confdeltype = 'c'
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = k.attnum) = ARRAY['withdrawal_id', 'goal_id', 'user_id']::text[]
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.confrelid AND att.attnum = k.attnum) = ARRAY['id', 'goal_id', 'user_id']::text[])
+      OR
+      (c.conname = 'gwa_deposit_goal_user_fkey'
+       AND c.confrelid = 'public.goal_deposits'::regclass
+       AND c.confdeltype = 'r'
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = k.attnum) = ARRAY['deposit_id', 'goal_id', 'user_id']::text[]
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.confrelid AND att.attnum = k.attnum) = ARRAY['id', 'goal_id', 'user_id']::text[])
+    );
+
+  IF v_cnt <> 3 THEN
+    RAISE EXCEPTION 'Etapa 3 falhou: esperadas 3 FKs compostas válidas em goal_withdrawal_allocations na instalação inicial V3, encontradas %.', v_cnt;
+  END IF;
+
+  SELECT COUNT(*) INTO v_cnt
+  FROM pg_constraint
+  WHERE conrelid = v_rel AND contype = 'f'
+    AND conname IN ('gwa_goal_id_fkey', 'gwa_withdrawal_id_fkey', 'gwa_deposit_id_fkey');
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'Etapa 3 falhou: FKs simples de rollback não devem existir na instalação V3.';
+  END IF;
+
+  SELECT COUNT(*) INTO v_dup_fk
+  FROM (
+    SELECT confrelid, conkey, confkey
+    FROM pg_constraint
+    WHERE conrelid = v_rel AND contype = 'f'
+    GROUP BY confrelid, conkey, confkey
+    HAVING COUNT(*) > 1
+  ) dup;
+  IF v_dup_fk > 0 THEN
+    RAISE EXCEPTION 'Etapa 3 falhou: FKs duplicadas detectadas na instalação inicial V3.';
+  END IF;
+
+  SELECT deposit_id INTO v_allocated_dep_id
+  FROM public.goal_withdrawal_allocations
+  WHERE deposit_id IS NOT NULL
+  ORDER BY created_at ASC
+  LIMIT 1;
+
+  IF v_allocated_dep_id IS NULL THEN
+    RAISE EXCEPTION 'Etapa 3 falhou: nenhuma alocação com deposit_id encontrada para testar ON DELETE RESTRICT.';
+  END IF;
+
+  BEGIN
+    DELETE FROM public.goal_deposits WHERE id = v_allocated_dep_id;
+    RAISE EXCEPTION 'Etapa 3 falhou: DELETE em aporte alocado deveria falhar com 23503 (ON DELETE RESTRICT).';
+  EXCEPTION WHEN sqlstate '23503' THEN
+    NULL;
+  END;
+
+  RAISE NOTICE '✅ PASS [PG Etapa 3]: Instalação inicial V3 com 3 FKs compostas, ON DELETE RESTRICT ativo e zero duplicidades.';
+END $$;
+
+-- 4. Verificações completas em PostgreSQL real (ROLE authenticated + JWT sub)
 DO $$
 DECLARE
   v_user_a uuid := '11111111-1111-4111-8111-111111111111';
-  v_user_b uuid := '22222222-2222-4222-8222-222222222222';
   v_goal_a1 uuid := 'aaaa0001-0000-4000-8000-000000000001';
   v_goal_a2 uuid := 'aaaa0002-0000-4000-8000-000000000002';
   v_goal_b1 uuid := 'bbbb0001-0000-4000-8000-000000000001';
   v_goal_new uuid := 'aaaa0003-0000-4000-8000-000000000003';
   v_dep1 uuid := 'dddd0001-0000-4000-8000-000000000001';
-  v_dep2 uuid := 'dddd0002-0000-4000-8000-000000000002';
   v_wd1 uuid := 'wwww0001-0000-4000-8000-000000000001';
   v_dep_retro uuid := 'dddd0003-0000-4000-8000-000000000003';
   v_dep_nodate uuid := 'dddd0004-0000-4000-8000-000000000004';
@@ -111,9 +190,8 @@ DECLARE
   v_cnt integer;
   v_sum numeric(12, 2);
   v_res jsonb;
-  v_sqlstate text;
 BEGIN
-  -- 4.1 Verificar Backfill FIFO histórico da Seção 9 (250 legacy_untracked + 100 de dddd0001)
+  -- 4.1 Backfill FIFO histórico da Seção 9 (250 legacy_untracked + 100 de dddd0001)
   SELECT COALESCE(SUM(consumed_principal), 0) INTO v_sum
   FROM public.goal_withdrawal_allocations
   WHERE withdrawal_id = v_wd1;
@@ -133,11 +211,19 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
   SET LOCAL ROLE authenticated;
 
-  -- 4.2 Criação de metas e trigger enforce_goal_write_integrity (COALESCE quando GUC é NULL!)
+  -- 4.2 Criação de metas e trigger enforce_goal_write_integrity (COALESCE quando GUC é NULL)
   BEGIN
     INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount)
     VALUES (gen_random_uuid(), v_user_a, NULL, 'Sem Tipo', 100, 0);
     RAISE EXCEPTION 'Deveria ter bloqueado INSERT com type NULL';
+  EXCEPTION WHEN sqlstate '23514' THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount)
+    VALUES (gen_random_uuid(), v_user_a, 'financial', 'Saldo Negativo', 1000, -10);
+    RAISE EXCEPTION 'Deveria ter bloqueado current_amount negativo';
   EXCEPTION WHEN sqlstate '23514' THEN
     NULL;
   END;
@@ -157,7 +243,6 @@ BEGIN
     NULL;
   END;
 
-  -- INSERT válido com saldo 0 e UPDATE legítimo em meta legada type IS NULL
   INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount, target_year)
   VALUES (v_goal_new, v_user_a, 'financial', 'Meta Homologação', 1000.00, 0.00, 2026);
 
@@ -166,9 +251,9 @@ BEGIN
   IF v_cnt <> 1 THEN
     RAISE EXCEPTION 'Meta legada type IS NULL deveria permitir UPDATE mantendo type IS NULL';
   END IF;
-  RAISE NOTICE '✅ PASS [PG]: Proteção COALESCE(current_setting) bloqueia INSERT/UPDATE direto e preserva legado type IS NULL.';
+  RAISE NOTICE '✅ PASS [PG]: Proteção COALESCE(current_setting), bloqueio de negativo e legado type IS NULL validados.';
 
-  -- 4.3 Permissões: escrita direta bloqueada em tabelas financeiras/yields, sem DELETE físico em goals, helper FIFO privado
+  -- 4.3 Permissões: escrita direta bloqueada em tabelas financeiras/yields, sem DELETE físico, helper FIFO privado
   BEGIN
     INSERT INTO public.goal_deposits (id, goal_id, user_id, amount, deposit_date)
     VALUES (gen_random_uuid(), v_goal_new, v_user_a, 100, current_date);
@@ -207,7 +292,6 @@ BEGIN
     NULL;
   END;
 
-  -- Multi-tenant: User A não lê nem movimenta meta de User B
   SELECT COUNT(*) INTO v_cnt FROM public.goals WHERE id = v_goal_b1;
   IF v_cnt <> 0 THEN
     RAISE EXCEPTION 'RLS falhou: User A visualizou meta de User B';
@@ -221,26 +305,23 @@ BEGIN
   END;
   RAISE NOTICE '✅ PASS [PG]: ACLs, bloqueio de DELETE físico, bloqueio de escrita em goal_yields e RLS multi-tenant validados.';
 
-  -- 4.4 Aportes, FIFO retroativo e Idempotência (incluindo omissão de data A5)
+  -- 4.4 Aportes, FIFO retroativo e Idempotência A5
   v_res := public.register_goal_deposit(v_dep_retro, v_goal_a1, 100.00, '2026-01-05', 'yield_modal', 'Retroativo');
   IF COALESCE((v_res->>'fifo_rebuilt')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'Aporte retroativo deveria acionar fifo_rebuilt=true';
   END IF;
 
-  -- Após aporte retroativo de 100 em 2026-01-05, resgate wwww0001 (350) consome 250 legado + 100 dep_retro => dep1 fica 0 consumido!
   SELECT COALESCE(SUM(consumed_principal), 0) INTO v_sum
   FROM public.goal_withdrawal_allocations WHERE deposit_id = v_dep1;
   IF v_sum <> 0 THEN
     RAISE EXCEPTION 'FIFO retroativo falhou: dep1 deveria voltar a 0 consumido, obtido %', v_sum;
   END IF;
 
-  -- Repetição idempotente do mesmo aporte
   v_res := public.register_goal_deposit(v_dep_retro, v_goal_a1, 100.00, '2026-01-05', 'yield_modal', 'Retroativo');
   IF COALESCE((v_res->>'already_processed')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'Repetição idempotente de aporte deveria retornar already_processed=true';
   END IF;
 
-  -- Aporte sem data explícita (DEFAULT NULL) e retry idempotente também sem data explícita
   v_res := public.register_goal_deposit(v_dep_nodate, v_goal_new, 200.00);
   IF COALESCE((v_res->>'already_processed')::boolean, false) IS NOT FALSE THEN
     RAISE EXCEPTION 'Primeiro aporte sem data deveria retornar already_processed=false';
@@ -250,7 +331,6 @@ BEGIN
     RAISE EXCEPTION 'Retry idempotente sem data deveria retornar already_processed=true';
   END IF;
 
-  -- Conflito 23505 ao reutilizar mesmo p_movement_id com valor/data diferente
   BEGIN
     PERFORM public.register_goal_deposit(v_dep_retro, v_goal_a1, 150.00, '2026-01-05', 'manual', NULL);
     RAISE EXCEPTION 'Deveria ter lançado 23505 no conflito de idempotência';
@@ -279,7 +359,7 @@ BEGIN
   END IF;
   RAISE NOTICE '✅ PASS [PG]: Resgates FIFO e bloqueio de saldo insuficiente validados.';
 
-  -- 4.6 Remoção de aporte (bloqueio quando consumido -> remoção de resgates -> liberação -> idempotência)
+  -- 4.6 Remoção de aporte e resgate
   BEGIN
     PERFORM public.remove_goal_deposit(v_dep_nodate);
     RAISE EXCEPTION 'remove_goal_deposit deveria bloquear lote já consumido pelo FIFO';
@@ -287,14 +367,12 @@ BEGIN
     NULL;
   END;
 
-  -- Remove os 2 resgates da meta nova -> saldo volta a 200 e libera v_dep_nodate
   PERFORM public.remove_goal_withdrawal(v_wd_new);
   v_res := public.remove_goal_withdrawal(v_wd_nodate);
   IF (v_res->'goal'->>'current_amount')::numeric <> 200.00 THEN
     RAISE EXCEPTION 'Saldo após estorno dos resgates esperado 200.00, obtido %', v_res->'goal'->>'current_amount';
   END IF;
 
-  -- Agora o estorno do aporte é permitido e repetição é idempotente
   v_res := public.remove_goal_deposit(v_dep_nodate);
   IF COALESCE((v_res->>'already_removed')::boolean, false) IS NOT FALSE OR (v_res->'goal'->>'current_amount')::numeric <> 0.00 THEN
     RAISE EXCEPTION 'Estorno de aporte livre falhou';
@@ -332,22 +410,65 @@ BEGIN
 END $$;
 
 -- 5. Executar Rollback V3
-\i 'migrations/goals_v3_rollback.sql'
+\ir '../migrations/goals_v3_rollback.sql'
 
--- 6. Validar comportamento após Rollback e preparar cenário consistente para reaplicação
+-- 5. Validar comportamento, permissões, FKs simples (ON DELETE CASCADE) e integridade após Rollback
 DO $$
 DECLARE
   v_user_a uuid := '11111111-1111-4111-8111-111111111111';
   v_goal_rb uuid := 'aaaa0004-0000-4000-8000-000000000004';
   v_dep_rb uuid := 'dddd0005-0000-4000-8000-000000000005';
+  v_wd_rb uuid := 'wwww0005-0000-4000-8000-000000000005';
+  v_rel regclass := 'public.goal_withdrawal_allocations'::regclass;
   v_cnt integer;
   v_res jsonb;
 BEGIN
-  -- Preservação de objetos V3 e índice
   IF to_regclass('public.goal_history_archive') IS NULL
      OR to_regclass('public.goal_withdrawal_allocations') IS NULL
      OR to_regclass('public.idx_goals_user_active') IS NULL THEN
     RAISE EXCEPTION 'Rollback não preservou goal_history_archive, goal_withdrawal_allocations ou idx_goals_user_active';
+  END IF;
+
+  IF to_regprocedure('public.enforce_goal_write_integrity()') IS NOT NULL
+     OR to_regprocedure('public._rebuild_goal_fifo_allocations(uuid, uuid)') IS NOT NULL
+     OR to_regprocedure('public.archive_goal_before_delete()') IS NOT NULL THEN
+    RAISE EXCEPTION 'Rollback deixou funções exclusivas V3 órfãs no catálogo';
+  END IF;
+
+  -- Etapa 5: Conferir FKs simples e ON DELETE CASCADE após rollback
+  SELECT COUNT(*) INTO v_cnt
+  FROM pg_constraint c
+  WHERE c.conrelid = v_rel AND c.contype = 'f'
+    AND (
+      (c.conname = 'gwa_goal_id_fkey'
+       AND c.confrelid = 'public.goals'::regclass
+       AND c.confdeltype = 'c'
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = k.attnum) = ARRAY['goal_id']::text[]
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.confrelid AND att.attnum = k.attnum) = ARRAY['id']::text[])
+      OR
+      (c.conname = 'gwa_withdrawal_id_fkey'
+       AND c.confrelid = 'public.goal_withdrawals'::regclass
+       AND c.confdeltype = 'c'
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = k.attnum) = ARRAY['withdrawal_id']::text[]
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.confrelid AND att.attnum = k.attnum) = ARRAY['id']::text[])
+      OR
+      (c.conname = 'gwa_deposit_id_fkey'
+       AND c.confrelid = 'public.goal_deposits'::regclass
+       AND c.confdeltype = 'c'
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = k.attnum) = ARRAY['deposit_id']::text[]
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.confrelid AND att.attnum = k.attnum) = ARRAY['id']::text[])
+    );
+
+  IF v_cnt <> 3 THEN
+    RAISE EXCEPTION 'Etapa 5 falhou: esperadas 3 FKs simples ON DELETE CASCADE após rollback, encontradas %.', v_cnt;
+  END IF;
+
+  SELECT COUNT(*) INTO v_cnt
+  FROM pg_constraint
+  WHERE conrelid = v_rel AND contype = 'f'
+    AND conname IN ('gwa_goal_user_fkey', 'gwa_withdrawal_goal_user_fkey', 'gwa_deposit_goal_user_fkey');
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'Etapa 5 falhou: FKs compostas V3 ainda existem após rollback.';
   END IF;
 
   PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
@@ -359,28 +480,58 @@ BEGIN
     RAISE EXCEPTION 'Ponte archive_goal no rollback falhou para meta já arquivada';
   END IF;
 
-  -- Testa que no rollback V2 o DELETE em goal_deposits cascateia sem 23503 caso haja alocação pendente
+  -- Testa modo V2 pós-rollback + cascata ON DELETE CASCADE em gwa_deposit_id_fkey sem erro 23503
   INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount)
-  VALUES (v_goal_rb, v_user_a, 'financial', 'Meta Teste Rollback', 500, 100);
-  INSERT INTO public.goal_deposits (id, goal_id, user_id, amount, deposit_date)
-  VALUES (v_dep_rb, v_goal_rb, v_user_a, 100, '2026-04-01');
+  VALUES (v_goal_rb, v_user_a, 'financial', 'Meta Teste Rollback', 500, 0);
+  PERFORM public.register_goal_deposit(v_dep_rb, v_goal_rb, 100, '2026-04-01', 'manual', NULL);
+  PERFORM public.register_goal_withdrawal(v_wd_rb, v_goal_rb, 40, '2026-04-02', 'Teste V2');
+  RESET ROLE;
+
+  -- Simula existência de alocação vinculada a v_dep_rb para comprovar que DELETE na V2 não toma 23503
+  INSERT INTO public.goal_withdrawal_allocations (
+    user_id, goal_id, withdrawal_id, deposit_id, allocation_source, allocation_order, consumed_principal, deposit_date_snapshot, withdrawal_date_snapshot, days_held
+  )
+  VALUES (v_user_a, v_goal_rb, v_wd_rb, v_dep_rb, 'deposit', 1, 40, '2026-04-01', '2026-04-02', 1);
+
+  PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
+  SET LOCAL ROLE authenticated;
   DELETE FROM public.goal_deposits WHERE id = v_dep_rb;
+  DELETE FROM public.goal_withdrawals WHERE id = v_wd_rb;
   UPDATE public.goals SET current_amount = 0 WHERE id = v_goal_rb;
-  SELECT COUNT(*) INTO v_cnt FROM public.goal_deposits WHERE id = v_dep_rb;
+  SELECT COUNT(*) INTO v_cnt FROM public.goal_withdrawal_allocations WHERE deposit_id = v_dep_rb;
   IF v_cnt <> 0 THEN
-    RAISE EXCEPTION 'Rollback V2 deveria permitir DELETE em goal_deposits';
+    RAISE EXCEPTION 'ON DELETE CASCADE em gwa_deposit_id_fkey deveria limpar alocação no modo V2';
   END IF;
 
   RESET ROLE;
-  RAISE NOTICE '✅ PASS [PG]: Rollback V3 validado (preservação de histórico, ponte archive_goal e modo V2).';
+  RAISE NOTICE '✅ PASS [PG Etapa 5]: Rollback V3 validado (FKs simples ON DELETE CASCADE, sem objetos V3 órfãos e modo V2 íntegro).';
 END $$;
 
--- 7. Reaplicação limpa da Migration V3 após o Rollback
-\i 'migrations/goals_v3_hardening.sql'
+-- Snapshot de preservação de dados antes da Reaplicação V3 (Etapas 6 a 9)
+CREATE TEMP TABLE _homolog_data_baseline AS
+SELECT
+  (SELECT COUNT(*) FROM public.goals) AS goals_cnt,
+  (SELECT COALESCE(SUM(current_amount), 0)::numeric(12,2) FROM public.goals) AS goals_sum,
+  (SELECT COUNT(*) FROM public.goal_deposits) AS dep_cnt,
+  (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_deposits) AS dep_sum,
+  (SELECT COUNT(*) FROM public.goal_withdrawals) AS wd_cnt,
+  (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_withdrawals) AS wd_sum,
+  (SELECT COUNT(*) FROM public.goal_withdrawal_allocations) AS gwa_cnt,
+  (SELECT COALESCE(SUM(consumed_principal), 0)::numeric(12,2) FROM public.goal_withdrawal_allocations) AS gwa_sum,
+  (SELECT COUNT(*) FROM public.goal_history_archive) AS arch_cnt;
 
+-- 6. Reaplicação da Migration V3 após o Rollback
+\ir '../migrations/goals_v3_hardening.sql'
+
+-- 7. Validação bloqueante pós-reaplicação: FKs compostas, ON DELETE RESTRICT e preservação de dados
 DO $$
 DECLARE
   v_user_a uuid := '11111111-1111-4111-8111-111111111111';
+  v_rel regclass := 'public.goal_withdrawal_allocations'::regclass;
+  v_cnt integer := 0;
+  v_dup_fk integer := 0;
+  v_allocated_dep_id uuid;
+  v_base record;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
   SET LOCAL ROLE authenticated;
@@ -393,5 +544,195 @@ BEGIN
   END;
 
   RESET ROLE;
-  RAISE NOTICE '✅ PASS [PG]: Reaplicação da migration V3 após rollback concluída e validada!';
+
+  -- Validação BLOQUEANTE das 3 FKs compostas e ON DELETE RESTRICT em gwa_deposit_goal_user_fkey
+  SELECT COUNT(*) INTO v_cnt
+  FROM pg_constraint c
+  WHERE c.conrelid = v_rel AND c.contype = 'f'
+    AND (
+      (c.conname = 'gwa_goal_user_fkey'
+       AND c.confrelid = 'public.goals'::regclass
+       AND c.confdeltype = 'c'
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = k.attnum) = ARRAY['goal_id', 'user_id']::text[]
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.confrelid AND att.attnum = k.attnum) = ARRAY['id', 'user_id']::text[])
+      OR
+      (c.conname = 'gwa_withdrawal_goal_user_fkey'
+       AND c.confrelid = 'public.goal_withdrawals'::regclass
+       AND c.confdeltype = 'c'
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = k.attnum) = ARRAY['withdrawal_id', 'goal_id', 'user_id']::text[]
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.confrelid AND att.attnum = k.attnum) = ARRAY['id', 'goal_id', 'user_id']::text[])
+      OR
+      (c.conname = 'gwa_deposit_goal_user_fkey'
+       AND c.confrelid = 'public.goal_deposits'::regclass
+       AND c.confdeltype = 'r'
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = k.attnum) = ARRAY['deposit_id', 'goal_id', 'user_id']::text[]
+       AND (SELECT array_agg(att.attname::text ORDER BY k.ord) FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute att ON att.attrelid = c.confrelid AND att.attnum = k.attnum) = ARRAY['id', 'goal_id', 'user_id']::text[])
+    );
+
+  IF v_cnt <> 3 THEN
+    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): esperadas 3 FKs compostas válidas após reaplicar V3 (incluindo ON DELETE RESTRICT em gwa_deposit_goal_user_fkey), encontradas %.', v_cnt;
+  END IF;
+
+  SELECT COUNT(*) INTO v_cnt
+  FROM pg_constraint
+  WHERE conrelid = v_rel AND contype = 'f'
+    AND conname IN ('gwa_goal_id_fkey', 'gwa_withdrawal_id_fkey', 'gwa_deposit_id_fkey');
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): % FK(s) simples do rollback permaneceram ativas após reaplicação V3.', v_cnt;
+  END IF;
+
+  SELECT COUNT(*) INTO v_cnt
+  FROM pg_constraint c
+  WHERE c.conrelid = v_rel AND c.contype = 'f'
+    AND c.confrelid = 'auth.users'::regclass;
+  IF v_cnt <> 1 THEN
+    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): vínculo user_id -> auth.users(id) não foi preservado (encontradas %).', v_cnt;
+  END IF;
+
+  SELECT COUNT(*) INTO v_dup_fk
+  FROM (
+    SELECT confrelid, conkey, confkey
+    FROM pg_constraint
+    WHERE conrelid = v_rel AND contype = 'f'
+    GROUP BY confrelid, conkey, confkey
+    HAVING COUNT(*) > 1
+  ) dup;
+  IF v_dup_fk > 0 THEN
+    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): FKs duplicadas detectadas em goal_withdrawal_allocations.';
+  END IF;
+
+  SELECT deposit_id INTO v_allocated_dep_id
+  FROM public.goal_withdrawal_allocations
+  WHERE deposit_id IS NOT NULL
+  ORDER BY created_at ASC
+  LIMIT 1;
+
+  IF v_allocated_dep_id IS NULL THEN
+    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): nenhuma alocação preservada para validar ON DELETE RESTRICT.';
+  END IF;
+
+  BEGIN
+    DELETE FROM public.goal_deposits WHERE id = v_allocated_dep_id;
+    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): DELETE em aporte alocado deveria falhar com 23503 (ON DELETE RESTRICT).';
+  EXCEPTION WHEN sqlstate '23503' THEN
+    NULL;
+  END;
+
+  SELECT * INTO v_base FROM _homolog_data_baseline;
+  IF (SELECT COUNT(*) FROM public.goals) <> v_base.goals_cnt
+     OR (SELECT COALESCE(SUM(current_amount), 0)::numeric(12,2) FROM public.goals) <> v_base.goals_sum
+     OR (SELECT COUNT(*) FROM public.goal_deposits) <> v_base.dep_cnt
+     OR (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_deposits) <> v_base.dep_sum
+     OR (SELECT COUNT(*) FROM public.goal_withdrawals) <> v_base.wd_cnt
+     OR (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_withdrawals) <> v_base.wd_sum
+     OR (SELECT COUNT(*) FROM public.goal_withdrawal_allocations) <> v_base.gwa_cnt
+     OR (SELECT COALESCE(SUM(consumed_principal), 0)::numeric(12,2) FROM public.goal_withdrawal_allocations) <> v_base.gwa_sum
+     OR (SELECT COUNT(*) FROM public.goal_history_archive) <> v_base.arch_cnt THEN
+    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): divergência na preservação de dados após reaplicar V3.';
+  END IF;
+
+  RAISE NOTICE '✅ PASS [PG Etapa 7]: Reaplicação V3 restaurou todas as FKs compostas com ON DELETE RESTRICT e preservou 100%% dos dados!';
 END $$;
+
+-- 8. Executar a Migration V3 pela segunda vez consecutiva (teste estrito de idempotência)
+\ir '../migrations/goals_v3_hardening.sql'
+
+-- 9. Confirmar idempotência, ausência de constraints duplicadas e preservação integral dos dados
+DO $$
+DECLARE
+  v_rel regclass := 'public.goal_withdrawal_allocations'::regclass;
+  v_cnt integer := 0;
+  v_dup_constraints integer := 0;
+  v_dup_fk_defs integer := 0;
+  v_dup_unique_defs integer := 0;
+  v_base record;
+BEGIN
+  SELECT COUNT(*) INTO v_cnt
+  FROM pg_constraint c
+  WHERE c.conrelid = v_rel AND c.contype = 'f'
+    AND (
+      (c.conname = 'gwa_goal_user_fkey' AND c.confrelid = 'public.goals'::regclass AND c.confdeltype = 'c')
+      OR (c.conname = 'gwa_withdrawal_goal_user_fkey' AND c.confrelid = 'public.goal_withdrawals'::regclass AND c.confdeltype = 'c')
+      OR (c.conname = 'gwa_deposit_goal_user_fkey' AND c.confrelid = 'public.goal_deposits'::regclass AND c.confdeltype = 'r')
+    );
+
+  IF v_cnt <> 3 THEN
+    RAISE EXCEPTION 'FALHA DE IDEMPOTÊNCIA (Etapa 9): esperadas 3 FKs compostas após 2ª execução V3, encontradas %.', v_cnt;
+  END IF;
+
+  SELECT COUNT(*) INTO v_cnt
+  FROM pg_constraint
+  WHERE conrelid = v_rel AND contype = 'f'
+    AND conname IN ('gwa_goal_id_fkey', 'gwa_withdrawal_id_fkey', 'gwa_deposit_id_fkey');
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'FALHA DE IDEMPOTÊNCIA (Etapa 9): FKs simples do rollback encontradas após 2ª execução V3.';
+  END IF;
+
+  SELECT COUNT(*) INTO v_dup_constraints
+  FROM (
+    SELECT conrelid, conname
+    FROM pg_constraint
+    WHERE conrelid IN (
+      'public.goals'::regclass,
+      'public.goal_deposits'::regclass,
+      'public.goal_withdrawals'::regclass,
+      'public.goal_withdrawal_allocations'::regclass,
+      'public.goal_history_archive'::regclass
+    )
+    GROUP BY conrelid, conname
+    HAVING COUNT(*) > 1
+  ) dup_names;
+
+  SELECT COUNT(*) INTO v_dup_fk_defs
+  FROM (
+    SELECT conrelid, confrelid, conkey, confkey
+    FROM pg_constraint
+    WHERE conrelid IN (
+      'public.goals'::regclass,
+      'public.goal_deposits'::regclass,
+      'public.goal_withdrawals'::regclass,
+      'public.goal_withdrawal_allocations'::regclass
+    )
+      AND contype = 'f'
+    GROUP BY conrelid, confrelid, conkey, confkey
+    HAVING COUNT(*) > 1
+  ) dup_fks;
+
+  SELECT COUNT(*) INTO v_dup_unique_defs
+  FROM (
+    SELECT conrelid, contype, conkey
+    FROM pg_constraint
+    WHERE conrelid IN (
+      'public.goals'::regclass,
+      'public.goal_deposits'::regclass,
+      'public.goal_withdrawals'::regclass,
+      'public.goal_withdrawal_allocations'::regclass,
+      'public.goal_history_archive'::regclass
+    )
+      AND contype IN ('p', 'u')
+    GROUP BY conrelid, contype, conkey
+    HAVING COUNT(*) > 1
+  ) dup_uniques;
+
+  IF (v_dup_constraints + v_dup_fk_defs + v_dup_unique_defs) > 0 THEN
+    RAISE EXCEPTION 'FALHA DE IDEMPOTÊNCIA (Etapa 9): constraints duplicadas detectadas (names=%, fks=%, uniques=%).',
+      v_dup_constraints, v_dup_fk_defs, v_dup_unique_defs;
+  END IF;
+
+  SELECT * INTO v_base FROM _homolog_data_baseline;
+  IF (SELECT COUNT(*) FROM public.goals) <> v_base.goals_cnt
+     OR (SELECT COALESCE(SUM(current_amount), 0)::numeric(12,2) FROM public.goals) <> v_base.goals_sum
+     OR (SELECT COUNT(*) FROM public.goal_deposits) <> v_base.dep_cnt
+     OR (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_deposits) <> v_base.dep_sum
+     OR (SELECT COUNT(*) FROM public.goal_withdrawals) <> v_base.wd_cnt
+     OR (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_withdrawals) <> v_base.wd_sum
+     OR (SELECT COUNT(*) FROM public.goal_withdrawal_allocations) <> v_base.gwa_cnt
+     OR (SELECT COALESCE(SUM(consumed_principal), 0)::numeric(12,2) FROM public.goal_withdrawal_allocations) <> v_base.gwa_sum
+     OR (SELECT COUNT(*) FROM public.goal_history_archive) <> v_base.arch_cnt THEN
+    RAISE EXCEPTION 'FALHA DE IDEMPOTÊNCIA (Etapa 9): dados alterados na 2ª execução consecutiva da V3.';
+  END IF;
+
+  RAISE NOTICE '✅ PASS [PG Etapas 8 e 9]: 2ª execução consecutiva da V3 100%% idempotente, sem constraints duplicadas e com preservação total dos dados!';
+END $$;
+
+DROP TABLE IF EXISTS _homolog_data_baseline;
