@@ -96,6 +96,228 @@ INSERT INTO public.goal_yields (id, goal_id, user_id, deposit_id, gross_yield, i
 VALUES
   ('eeee0001-0000-4000-8000-000000000001', 'aaaa0001-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'dddd0001-0000-4000-8000-000000000001', 12.00, 0.00, 2.70, 9.30, '2026-02-01');
 
+-- Infraestrutura temporária (pg_temp) para comparação individual registro-a-registro NULL-safe e por hash MD5
+CREATE TEMP TABLE _homolog_row_snapshots (
+  phase text NOT NULL,
+  table_name text NOT NULL,
+  row_key text NOT NULL,
+  row_hash text NOT NULL,
+  row_detail text NOT NULL,
+  PRIMARY KEY (phase, table_name, row_key)
+);
+
+CREATE FUNCTION pg_temp.capture_phase_snapshot(p_phase text, p_include_v3_tables boolean)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_has_deleted_at boolean := false;
+BEGIN
+  DELETE FROM _homolog_row_snapshots WHERE phase = p_phase;
+
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'goals' AND column_name = 'deleted_at'
+  ) INTO v_has_deleted_at;
+
+  -- goals: campos comuns V2 + deleted_at (quando presente na V3/rollback)
+  INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+  SELECT
+    p_phase,
+    'goals_core',
+    g.id::text,
+    md5(jsonb_build_object(
+      'id', g.id,
+      'user_id', g.user_id,
+      'type', g.type,
+      'title', g.title,
+      'category', g.category,
+      'target_amount', g.target_amount,
+      'current_amount', g.current_amount,
+      'target_year', g.target_year,
+      'postponed_to', g.postponed_to,
+      'deadline', g.deadline,
+      'color', g.color,
+      'completed', g.completed,
+      'completed_at', g.completed_at,
+      'cdi_percent', g.cdi_percent,
+      'milestones_fired', g.milestones_fired,
+      'created_at', g.created_at,
+      'updated_at', g.updated_at
+    )::text),
+    format('goal=%s user=%s amount=%s type=%s completed=%s', g.id, g.user_id, g.current_amount, COALESCE(g.type, '<NULL>'), g.completed)
+  FROM public.goals g;
+
+  IF v_has_deleted_at THEN
+    EXECUTE $sql$
+      INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+      SELECT
+        $1,
+        'goals_deleted_at',
+        g.id::text,
+        md5(jsonb_build_object('id', g.id, 'deleted_at', g.deleted_at)::text),
+        format('goal=%s deleted_at=%s', g.id, COALESCE(g.deleted_at::text, '<NULL>'))
+      FROM public.goals g
+    $sql$ USING p_phase;
+  END IF;
+
+  INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+  SELECT
+    p_phase,
+    'goal_deposits',
+    d.id::text,
+    md5(jsonb_build_object(
+      'id', d.id,
+      'goal_id', d.goal_id,
+      'user_id', d.user_id,
+      'amount', d.amount,
+      'deposit_date', d.deposit_date,
+      'source', d.source,
+      'note', d.note,
+      'client_request_id', d.client_request_id,
+      'created_at', d.created_at
+    )::text),
+    format('dep=%s goal=%s user=%s amount=%s date=%s', d.id, d.goal_id, d.user_id, d.amount, d.deposit_date)
+  FROM public.goal_deposits d;
+
+  INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+  SELECT
+    p_phase,
+    'goal_withdrawals',
+    w.id::text,
+    md5(jsonb_build_object(
+      'id', w.id,
+      'goal_id', w.goal_id,
+      'user_id', w.user_id,
+      'amount', w.amount,
+      'withdrawal_date', w.withdrawal_date,
+      'reason', w.reason,
+      'client_request_id', w.client_request_id,
+      'created_at', w.created_at
+    )::text),
+    format('wd=%s goal=%s user=%s amount=%s date=%s', w.id, w.goal_id, w.user_id, w.amount, w.withdrawal_date)
+  FROM public.goal_withdrawals w;
+
+  INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+  SELECT
+    p_phase,
+    'goal_yields',
+    y.id::text,
+    md5(jsonb_build_object(
+      'id', y.id,
+      'goal_id', y.goal_id,
+      'user_id', y.user_id,
+      'deposit_id', y.deposit_id,
+      'gross_yield', y.gross_yield,
+      'iof_tax', y.iof_tax,
+      'ir_tax', y.ir_tax,
+      'net_yield', y.net_yield,
+      'reference_date', y.reference_date,
+      'created_at', y.created_at
+    )::text),
+    format('yield=%s goal=%s dep=%s net=%s date=%s', y.id, y.goal_id, COALESCE(y.deposit_id::text, '<NULL>'), y.net_yield, y.reference_date)
+  FROM public.goal_yields y;
+
+  IF p_include_v3_tables THEN
+    -- Comparação FIFO semântica (distingue reconstrução legítima da Seção 9 que gera novos id/created_at de perda/corrupção)
+    INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+    SELECT
+      p_phase,
+      'goal_withdrawal_allocations_semantic',
+      a.withdrawal_id::text || ':' || a.allocation_order::text,
+      md5(jsonb_build_object(
+        'user_id', a.user_id,
+        'goal_id', a.goal_id,
+        'withdrawal_id', a.withdrawal_id,
+        'deposit_id', a.deposit_id,
+        'allocation_source', a.allocation_source,
+        'allocation_order', a.allocation_order,
+        'consumed_principal', a.consumed_principal,
+        'deposit_date_snapshot', a.deposit_date_snapshot,
+        'withdrawal_date_snapshot', a.withdrawal_date_snapshot,
+        'days_held', a.days_held
+      )::text),
+      format('wd=%s ord=%s dep=%s src=%s amt=%s days=%s', a.withdrawal_id, a.allocation_order, COALESCE(a.deposit_id::text, '<NULL>'), a.allocation_source, a.consumed_principal, COALESCE(a.days_held::text, '<NULL>'))
+    FROM public.goal_withdrawal_allocations a;
+
+    INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+    SELECT
+      p_phase,
+      'goal_history_archive',
+      h.archive_id::text,
+      md5(jsonb_build_object(
+        'archive_id', h.archive_id,
+        'original_goal_id', h.original_goal_id,
+        'user_id', h.user_id,
+        'goal_snapshot', h.goal_snapshot,
+        'deposits_snapshot', h.deposits_snapshot,
+        'withdrawals_snapshot', h.withdrawals_snapshot,
+        'allocations_snapshot', h.allocations_snapshot,
+        'yields_snapshot', h.yields_snapshot,
+        'archived_reason', h.archived_reason,
+        'archived_at', h.archived_at
+      )::text),
+      format('arch=%s orig_goal=%s user=%s reason=%s', h.archive_id, h.original_goal_id, h.user_id, h.archived_reason)
+    FROM public.goal_history_archive h;
+  END IF;
+END;
+$$;
+
+CREATE FUNCTION pg_temp.assert_phase_preserved(
+  p_expected_phase text,
+  p_actual_phase text,
+  p_stage_label text,
+  p_tables text[]
+)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_diff record;
+  v_expected_set_hash text;
+  v_actual_set_hash text;
+  v_tbl text;
+BEGIN
+  FOR v_diff IN
+    SELECT
+      COALESCE(e.table_name, a.table_name) AS table_name,
+      COALESCE(e.row_key, a.row_key) AS row_key,
+      e.row_hash AS expected_hash,
+      a.row_hash AS actual_hash,
+      e.row_detail AS expected_detail,
+      a.row_detail AS actual_detail
+    FROM (SELECT * FROM _homolog_row_snapshots WHERE phase = p_expected_phase AND table_name = ANY(p_tables)) e
+    FULL OUTER JOIN (SELECT * FROM _homolog_row_snapshots WHERE phase = p_actual_phase AND table_name = ANY(p_tables)) a
+      ON a.table_name = e.table_name AND a.row_key = e.row_key
+    WHERE e.row_hash IS DISTINCT FROM a.row_hash
+    LIMIT 1
+  LOOP
+    RAISE EXCEPTION 'FALHA DE PRESERVAÇÃO DE DADOS (%): divergência em %.% (esperado hash=% [%], obtido hash=% [%]).',
+      p_stage_label, v_diff.table_name, v_diff.row_key,
+      COALESCE(v_diff.expected_hash, '<AUSENTE>'), COALESCE(v_diff.expected_detail, '<AUSENTE>'),
+      COALESCE(v_diff.actual_hash, '<AUSENTE>'), COALESCE(v_diff.actual_detail, '<AUSENTE>');
+  END LOOP;
+
+  FOREACH v_tbl IN ARRAY p_tables
+  LOOP
+    SELECT COALESCE(md5(string_agg(row_key || '=' || row_hash, '|' ORDER BY row_key)), md5('EMPTY'))
+      INTO v_expected_set_hash
+    FROM _homolog_row_snapshots WHERE phase = p_expected_phase AND table_name = v_tbl;
+
+    SELECT COALESCE(md5(string_agg(row_key || '=' || row_hash, '|' ORDER BY row_key)), md5('EMPTY'))
+      INTO v_actual_set_hash
+    FROM _homolog_row_snapshots WHERE phase = p_actual_phase AND table_name = v_tbl;
+
+    IF v_expected_set_hash IS DISTINCT FROM v_actual_set_hash THEN
+      RAISE EXCEPTION 'FALHA DE PRESERVAÇÃO DE DADOS (%): hash de conjunto divergente na tabela % (% <> %).',
+        p_stage_label, v_tbl, v_expected_set_hash, v_actual_set_hash;
+    END IF;
+  END LOOP;
+END;
+$$;
+
+SELECT pg_temp.capture_phase_snapshot('v2_base', false);
+
 -- 3. Aplicar Migration V3 e conferir FKs compostas + ON DELETE RESTRICT (Etapas 2 e 3)
 \ir '../migrations/goals_v3_hardening.sql'
 
@@ -170,7 +392,20 @@ BEGIN
     NULL;
   END;
 
-  RAISE NOTICE '✅ PASS [PG Etapa 3]: Instalação inicial V3 com 3 FKs compostas, ON DELETE RESTRICT ativo e zero duplicidades.';
+  PERFORM pg_temp.capture_phase_snapshot('v3_initial', true);
+  PERFORM pg_temp.assert_phase_preserved(
+    'v2_base',
+    'v3_initial',
+    'V2 -> V3 inicial',
+    ARRAY['goals_core', 'goal_deposits', 'goal_withdrawals', 'goal_yields']
+  );
+
+  SELECT COUNT(*) INTO v_cnt FROM public.goals WHERE deleted_at IS NOT NULL;
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'Etapa 3 falhou: V2 -> V3 inicial alterou indevidamente deleted_at em metas existentes (%).', v_cnt;
+  END IF;
+
+  RAISE NOTICE '✅ PASS [PG Etapa 3]: Instalação inicial V3 com 3 FKs compostas, ON DELETE RESTRICT ativo, zero duplicidades e 100%% dos dados V2 preservados linha a linha.';
 END $$;
 
 -- 4. Verificações completas em PostgreSQL real (ROLE authenticated + JWT sub)
@@ -409,10 +644,13 @@ BEGIN
   RESET ROLE;
 END $$;
 
+-- Snapshot completo registro-a-registro antes do Rollback
+SELECT pg_temp.capture_phase_snapshot('pre_rollback', true);
+
 -- 5. Executar Rollback V3
 \ir '../migrations/goals_v3_rollback.sql'
 
--- 5. Validar comportamento, permissões, FKs simples (ON DELETE CASCADE) e integridade após Rollback
+-- 5. Validar comportamento, permissões, FKs simples (ON DELETE CASCADE) e preservação integral pós-Rollback
 DO $$
 DECLARE
   v_user_a uuid := '11111111-1111-4111-8111-111111111111';
@@ -423,6 +661,13 @@ DECLARE
   v_cnt integer;
   v_res jsonb;
 BEGIN
+  PERFORM pg_temp.capture_phase_snapshot('after_rollback', true);
+  PERFORM pg_temp.assert_phase_preserved(
+    'pre_rollback',
+    'after_rollback',
+    'V3 -> Rollback',
+    ARRAY['goals_core', 'goals_deleted_at', 'goal_deposits', 'goal_withdrawals', 'goal_yields', 'goal_withdrawal_allocations_semantic', 'goal_history_archive']
+  );
   IF to_regclass('public.goal_history_archive') IS NULL
      OR to_regclass('public.goal_withdrawal_allocations') IS NULL
      OR to_regclass('public.idx_goals_user_active') IS NULL THEN
@@ -504,26 +749,16 @@ BEGIN
   END IF;
 
   RESET ROLE;
-  RAISE NOTICE '✅ PASS [PG Etapa 5]: Rollback V3 validado (FKs simples ON DELETE CASCADE, sem objetos V3 órfãos e modo V2 íntegro).';
+  RAISE NOTICE '✅ PASS [PG Etapa 5]: Rollback V3 validado (FKs simples ON DELETE CASCADE, sem objetos V3 órfãos, preservação total linha-a-linha e modo V2 íntegro).';
 END $$;
 
--- Snapshot de preservação de dados antes da Reaplicação V3 (Etapas 6 a 9)
-CREATE TEMP TABLE _homolog_data_baseline AS
-SELECT
-  (SELECT COUNT(*) FROM public.goals) AS goals_cnt,
-  (SELECT COALESCE(SUM(current_amount), 0)::numeric(12,2) FROM public.goals) AS goals_sum,
-  (SELECT COUNT(*) FROM public.goal_deposits) AS dep_cnt,
-  (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_deposits) AS dep_sum,
-  (SELECT COUNT(*) FROM public.goal_withdrawals) AS wd_cnt,
-  (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_withdrawals) AS wd_sum,
-  (SELECT COUNT(*) FROM public.goal_withdrawal_allocations) AS gwa_cnt,
-  (SELECT COALESCE(SUM(consumed_principal), 0)::numeric(12,2) FROM public.goal_withdrawal_allocations) AS gwa_sum,
-  (SELECT COUNT(*) FROM public.goal_history_archive) AS arch_cnt;
+-- Snapshot completo registro-a-registro antes da Reaplicação V3 (Etapas 6 a 9)
+SELECT pg_temp.capture_phase_snapshot('pre_reapply', true);
 
 -- 6. Reaplicação da Migration V3 após o Rollback
 \ir '../migrations/goals_v3_hardening.sql'
 
--- 7. Validação bloqueante pós-reaplicação: FKs compostas, ON DELETE RESTRICT e preservação de dados
+-- 7. Validação bloqueante pós-reaplicação: FKs compostas, ON DELETE RESTRICT e preservação linha a linha
 DO $$
 DECLARE
   v_user_a uuid := '11111111-1111-4111-8111-111111111111';
@@ -531,7 +766,6 @@ DECLARE
   v_cnt integer := 0;
   v_dup_fk integer := 0;
   v_allocated_dep_id uuid;
-  v_base record;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
   SET LOCAL ROLE authenticated;
@@ -548,7 +782,7 @@ BEGIN
   -- Validação BLOQUEANTE das 3 FKs compostas e ON DELETE RESTRICT em gwa_deposit_goal_user_fkey
   SELECT COUNT(*) INTO v_cnt
   FROM pg_constraint c
-  WHERE c.conrelid = v_rel AND c.contype = 'f'
+  WHERE c.conrelid = v_rel AND c.contype = 'f' AND c.convalidated
     AND (
       (c.conname = 'gwa_goal_user_fkey'
        AND c.confrelid = 'public.goals'::regclass
@@ -618,26 +852,21 @@ BEGIN
     NULL;
   END;
 
-  SELECT * INTO v_base FROM _homolog_data_baseline;
-  IF (SELECT COUNT(*) FROM public.goals) <> v_base.goals_cnt
-     OR (SELECT COALESCE(SUM(current_amount), 0)::numeric(12,2) FROM public.goals) <> v_base.goals_sum
-     OR (SELECT COUNT(*) FROM public.goal_deposits) <> v_base.dep_cnt
-     OR (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_deposits) <> v_base.dep_sum
-     OR (SELECT COUNT(*) FROM public.goal_withdrawals) <> v_base.wd_cnt
-     OR (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_withdrawals) <> v_base.wd_sum
-     OR (SELECT COUNT(*) FROM public.goal_withdrawal_allocations) <> v_base.gwa_cnt
-     OR (SELECT COALESCE(SUM(consumed_principal), 0)::numeric(12,2) FROM public.goal_withdrawal_allocations) <> v_base.gwa_sum
-     OR (SELECT COUNT(*) FROM public.goal_history_archive) <> v_base.arch_cnt THEN
-    RAISE EXCEPTION 'FALHA DE REAPLICAÇÃO (Etapa 7): divergência na preservação de dados após reaplicar V3.';
-  END IF;
+  PERFORM pg_temp.capture_phase_snapshot('post_reapply', true);
+  PERFORM pg_temp.assert_phase_preserved(
+    'pre_reapply',
+    'post_reapply',
+    'Rollback -> Reaplicação V3',
+    ARRAY['goals_core', 'goals_deleted_at', 'goal_deposits', 'goal_withdrawals', 'goal_yields', 'goal_withdrawal_allocations_semantic', 'goal_history_archive']
+  );
 
-  RAISE NOTICE '✅ PASS [PG Etapa 7]: Reaplicação V3 restaurou todas as FKs compostas com ON DELETE RESTRICT e preservou 100%% dos dados!';
+  RAISE NOTICE '✅ PASS [PG Etapa 7]: Reaplicação V3 restaurou todas as FKs compostas com ON DELETE RESTRICT e preservou 100%% dos registros campo-a-campo!';
 END $$;
 
 -- 8. Executar a Migration V3 pela segunda vez consecutiva (teste estrito de idempotência)
 \ir '../migrations/goals_v3_hardening.sql'
 
--- 9. Confirmar idempotência, ausência de constraints duplicadas e preservação integral dos dados
+-- 9. Confirmar idempotência, ausência de constraints duplicadas e preservação integral dos registros
 DO $$
 DECLARE
   v_rel regclass := 'public.goal_withdrawal_allocations'::regclass;
@@ -645,11 +874,10 @@ DECLARE
   v_dup_constraints integer := 0;
   v_dup_fk_defs integer := 0;
   v_dup_unique_defs integer := 0;
-  v_base record;
 BEGIN
   SELECT COUNT(*) INTO v_cnt
   FROM pg_constraint c
-  WHERE c.conrelid = v_rel AND c.contype = 'f'
+  WHERE c.conrelid = v_rel AND c.contype = 'f' AND c.convalidated
     AND (
       (c.conname = 'gwa_goal_user_fkey' AND c.confrelid = 'public.goals'::regclass AND c.confdeltype = 'c')
       OR (c.conname = 'gwa_withdrawal_goal_user_fkey' AND c.confrelid = 'public.goal_withdrawals'::regclass AND c.confdeltype = 'c')
@@ -719,20 +947,15 @@ BEGIN
       v_dup_constraints, v_dup_fk_defs, v_dup_unique_defs;
   END IF;
 
-  SELECT * INTO v_base FROM _homolog_data_baseline;
-  IF (SELECT COUNT(*) FROM public.goals) <> v_base.goals_cnt
-     OR (SELECT COALESCE(SUM(current_amount), 0)::numeric(12,2) FROM public.goals) <> v_base.goals_sum
-     OR (SELECT COUNT(*) FROM public.goal_deposits) <> v_base.dep_cnt
-     OR (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_deposits) <> v_base.dep_sum
-     OR (SELECT COUNT(*) FROM public.goal_withdrawals) <> v_base.wd_cnt
-     OR (SELECT COALESCE(SUM(amount), 0)::numeric(12,2) FROM public.goal_withdrawals) <> v_base.wd_sum
-     OR (SELECT COUNT(*) FROM public.goal_withdrawal_allocations) <> v_base.gwa_cnt
-     OR (SELECT COALESCE(SUM(consumed_principal), 0)::numeric(12,2) FROM public.goal_withdrawal_allocations) <> v_base.gwa_sum
-     OR (SELECT COUNT(*) FROM public.goal_history_archive) <> v_base.arch_cnt THEN
-    RAISE EXCEPTION 'FALHA DE IDEMPOTÊNCIA (Etapa 9): dados alterados na 2ª execução consecutiva da V3.';
-  END IF;
+  PERFORM pg_temp.capture_phase_snapshot('post_second_v3', true);
+  PERFORM pg_temp.assert_phase_preserved(
+    'pre_reapply',
+    'post_second_v3',
+    '2ª execução V3 (idempotência)',
+    ARRAY['goals_core', 'goals_deleted_at', 'goal_deposits', 'goal_withdrawals', 'goal_yields', 'goal_withdrawal_allocations_semantic', 'goal_history_archive']
+  );
 
-  RAISE NOTICE '✅ PASS [PG Etapas 8 e 9]: 2ª execução consecutiva da V3 100%% idempotente, sem constraints duplicadas e com preservação total dos dados!';
+  RAISE NOTICE '✅ PASS [PG Etapas 8 e 9]: 2ª execução consecutiva da V3 100%% idempotente, sem constraints duplicadas e com preservação total linha-a-linha dos dados!';
 END $$;
 
-DROP TABLE IF EXISTS _homolog_data_baseline;
+DROP TABLE IF EXISTS _homolog_row_snapshots;

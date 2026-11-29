@@ -441,10 +441,12 @@ CREATE TABLE IF NOT EXISTS public.goal_withdrawal_allocations (
 );
 
 -- Reconciliação idempotente de FKs na reaplicação pós-rollback:
---   - Inspeciona pg_constraint (tabela referenciada, colunas locais/remotas e confdeltype)
---   - Garante as 3 FKs compostas (com ON DELETE RESTRICT em gwa_deposit_goal_user_fkey)
---   - Remove somente as FKs simples criadas pelo rollback após confirmar sua definição real
---   - Impede duplicação de constraints, não remove dados e preserva demais constraints
+--   - Inspeciona pg_constraint (tabela local, colunas locais/remotas, tabela referenciada, confdeltype e convalidated)
+--   - Aborta imediatamente se qualquer FK canônica ou com nome de rollback tiver definição inesperada (sem DROP cego)
+--   - Falha com segurança se existirem registros órfãos antes de restaurar FKs compostas
+--   - Garante as 3 FKs compostas (Meta CASCADE, Resgate CASCADE, Aporte RESTRICT)
+--   - Remove somente as 3 FKs simples comprovadamente criadas pelo rollback
+--   - Valida ausência de constraints duplicadas por nome ou definição e preserva todos os dados
 DO $$
 DECLARE
   v_rel regclass := 'public.goal_withdrawal_allocations'::regclass;
@@ -452,13 +454,19 @@ DECLARE
   v_has_goal_user boolean := false;
   v_has_wd_goal_user boolean := false;
   v_has_dep_goal_user boolean := false;
-  v_dup_count integer := 0;
+  v_rollback_drop_list text[] := ARRAY[]::text[];
+  v_orphan_count integer := 0;
+  v_dup_name_count integer := 0;
+  v_dup_def_count integer := 0;
+  v_canonical_count integer := 0;
+  v_drop_name text;
 BEGIN
   FOR v_fk IN
     SELECT
       c.conname,
       c.confrelid,
       c.confdeltype,
+      c.convalidated,
       (
         SELECT array_agg(att.attname::text ORDER BY k.ord)
         FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
@@ -475,55 +483,114 @@ BEGIN
     WHERE c.conrelid = v_rel
       AND c.contype = 'f'
   LOOP
+    -- Preserva vínculo user_id -> auth.users(id)
+    IF v_fk.confrelid = 'auth.users'::regclass
+       AND v_fk.local_cols = ARRAY['user_id']::text[]
+       AND v_fk.ref_cols = ARRAY['id']::text[] THEN
+      CONTINUE;
+    END IF;
+
+    -- 1) FKs canônicas compostas da V3: só aceita definição exata; definição divergente aborta sem DROP
     IF v_fk.conname = 'gwa_goal_user_fkey' THEN
       IF v_fk.confrelid = 'public.goals'::regclass
          AND v_fk.local_cols = ARRAY['goal_id', 'user_id']::text[]
          AND v_fk.ref_cols = ARRAY['id', 'user_id']::text[]
-         AND v_fk.confdeltype = 'c' THEN
+         AND v_fk.confdeltype = 'c'
+         AND v_fk.convalidated THEN
         v_has_goal_user := true;
       ELSE
-        EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+        RAISE EXCEPTION 'Constraint % existente em goal_withdrawal_allocations possui definição inesperada (confrelid=%, local_cols=%, ref_cols=%, confdeltype=%, validated=%). Abortado sem remoção.',
+          v_fk.conname, v_fk.confrelid, v_fk.local_cols, v_fk.ref_cols, v_fk.confdeltype, v_fk.convalidated;
       END IF;
-    ELSIF v_fk.confrelid = 'public.goals'::regclass
-          AND v_fk.local_cols = ARRAY['goal_id', 'user_id']::text[]
-          AND v_fk.ref_cols = ARRAY['id', 'user_id']::text[]
-          AND v_fk.confdeltype = 'c' THEN
-      EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
-    END IF;
 
-    IF v_fk.conname = 'gwa_withdrawal_goal_user_fkey' THEN
+    ELSIF v_fk.conname = 'gwa_withdrawal_goal_user_fkey' THEN
       IF v_fk.confrelid = 'public.goal_withdrawals'::regclass
          AND v_fk.local_cols = ARRAY['withdrawal_id', 'goal_id', 'user_id']::text[]
          AND v_fk.ref_cols = ARRAY['id', 'goal_id', 'user_id']::text[]
-         AND v_fk.confdeltype = 'c' THEN
+         AND v_fk.confdeltype = 'c'
+         AND v_fk.convalidated THEN
         v_has_wd_goal_user := true;
       ELSE
-        EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+        RAISE EXCEPTION 'Constraint % existente em goal_withdrawal_allocations possui definição inesperada (confrelid=%, local_cols=%, ref_cols=%, confdeltype=%, validated=%). Abortado sem remoção.',
+          v_fk.conname, v_fk.confrelid, v_fk.local_cols, v_fk.ref_cols, v_fk.confdeltype, v_fk.convalidated;
       END IF;
-    ELSIF v_fk.confrelid = 'public.goal_withdrawals'::regclass
-          AND v_fk.local_cols = ARRAY['withdrawal_id', 'goal_id', 'user_id']::text[]
-          AND v_fk.ref_cols = ARRAY['id', 'goal_id', 'user_id']::text[]
-          AND v_fk.confdeltype = 'c' THEN
-      EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
-    END IF;
 
-    IF v_fk.conname = 'gwa_deposit_goal_user_fkey' THEN
+    ELSIF v_fk.conname = 'gwa_deposit_goal_user_fkey' THEN
       IF v_fk.confrelid = 'public.goal_deposits'::regclass
          AND v_fk.local_cols = ARRAY['deposit_id', 'goal_id', 'user_id']::text[]
          AND v_fk.ref_cols = ARRAY['id', 'goal_id', 'user_id']::text[]
-         AND v_fk.confdeltype = 'r' THEN
+         AND v_fk.confdeltype = 'r'
+         AND v_fk.convalidated THEN
         v_has_dep_goal_user := true;
       ELSE
-        EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+        RAISE EXCEPTION 'Constraint % existente em goal_withdrawal_allocations possui definição inesperada (confrelid=%, local_cols=%, ref_cols=%, confdeltype=%, validated=%). Abortado sem remoção.',
+          v_fk.conname, v_fk.confrelid, v_fk.local_cols, v_fk.ref_cols, v_fk.confdeltype, v_fk.convalidated;
       END IF;
-    ELSIF v_fk.confrelid = 'public.goal_deposits'::regclass
-          AND v_fk.local_cols = ARRAY['deposit_id', 'goal_id', 'user_id']::text[]
-          AND v_fk.ref_cols = ARRAY['id', 'goal_id', 'user_id']::text[]
-          AND v_fk.confdeltype = 'r' THEN
-      EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
+
+    -- 2) FKs simples criadas exclusivamente pelo rollback: verifica definição real antes de marcar para remoção
+    ELSIF v_fk.conname = 'gwa_goal_id_fkey' THEN
+      IF v_fk.confrelid = 'public.goals'::regclass
+         AND v_fk.local_cols = ARRAY['goal_id']::text[]
+         AND v_fk.ref_cols = ARRAY['id']::text[]
+         AND v_fk.confdeltype = 'c' THEN
+        v_rollback_drop_list := array_append(v_rollback_drop_list, v_fk.conname);
+      ELSE
+        RAISE EXCEPTION 'FK simples % em goal_withdrawal_allocations diverge da definição do rollback (confrelid=%, local_cols=%, ref_cols=%, confdeltype=%). Abortado sem remoção.',
+          v_fk.conname, v_fk.confrelid, v_fk.local_cols, v_fk.ref_cols, v_fk.confdeltype;
+      END IF;
+
+    ELSIF v_fk.conname = 'gwa_withdrawal_id_fkey' THEN
+      IF v_fk.confrelid = 'public.goal_withdrawals'::regclass
+         AND v_fk.local_cols = ARRAY['withdrawal_id']::text[]
+         AND v_fk.ref_cols = ARRAY['id']::text[]
+         AND v_fk.confdeltype = 'c' THEN
+        v_rollback_drop_list := array_append(v_rollback_drop_list, v_fk.conname);
+      ELSE
+        RAISE EXCEPTION 'FK simples % em goal_withdrawal_allocations diverge da definição do rollback (confrelid=%, local_cols=%, ref_cols=%, confdeltype=%). Abortado sem remoção.',
+          v_fk.conname, v_fk.confrelid, v_fk.local_cols, v_fk.ref_cols, v_fk.confdeltype;
+      END IF;
+
+    ELSIF v_fk.conname = 'gwa_deposit_id_fkey' THEN
+      IF v_fk.confrelid = 'public.goal_deposits'::regclass
+         AND v_fk.local_cols = ARRAY['deposit_id']::text[]
+         AND v_fk.ref_cols = ARRAY['id']::text[]
+         AND v_fk.confdeltype = 'c' THEN
+        v_rollback_drop_list := array_append(v_rollback_drop_list, v_fk.conname);
+      ELSE
+        RAISE EXCEPTION 'FK simples % em goal_withdrawal_allocations diverge da definição do rollback (confrelid=%, local_cols=%, ref_cols=%, confdeltype=%). Abortado sem remoção.',
+          v_fk.conname, v_fk.confrelid, v_fk.local_cols, v_fk.ref_cols, v_fk.confdeltype;
+      END IF;
+
+    -- 3) Qualquer outra FK sobre goals/goal_withdrawals/goal_deposits (ex.: duplicata com outro nome) aborta com segurança
+    ELSIF v_fk.confrelid IN (
+      'public.goals'::regclass,
+      'public.goal_withdrawals'::regclass,
+      'public.goal_deposits'::regclass
+    ) THEN
+      RAISE EXCEPTION 'FK inesperada/não reconhecida % encontrada em goal_withdrawal_allocations (confrelid=%, local_cols=%, ref_cols=%, confdeltype=%). Abortado para não duplicar ou remover constraint desconhecida.',
+        v_fk.conname, v_fk.confrelid, v_fk.local_cols, v_fk.ref_cols, v_fk.confdeltype;
     END IF;
   END LOOP;
 
+  -- Verifica ausência de registros órfãos antes de criar qualquer FK composta
+  SELECT COUNT(*) INTO v_orphan_count
+  FROM public.goal_withdrawal_allocations a
+  LEFT JOIN public.goals g
+    ON g.id = a.goal_id AND g.user_id = a.user_id
+  LEFT JOIN public.goal_withdrawals w
+    ON w.id = a.withdrawal_id AND w.goal_id = a.goal_id AND w.user_id = a.user_id
+  LEFT JOIN public.goal_deposits d
+    ON d.id = a.deposit_id AND d.goal_id = a.goal_id AND d.user_id = a.user_id
+  WHERE g.id IS NULL
+     OR w.id IS NULL
+     OR (a.deposit_id IS NOT NULL AND d.id IS NULL);
+
+  IF v_orphan_count > 0 THEN
+    RAISE EXCEPTION 'Existem % registro(s) órfão(s) ou com divergência de (goal_id, user_id) em public.goal_withdrawal_allocations. Saneie antes de restaurar FKs compostas.',
+      v_orphan_count;
+  END IF;
+
+  -- Restaura apenas as FKs compostas ausentes ANTES de remover as FKs simples do rollback
   IF NOT v_has_goal_user THEN
     ALTER TABLE public.goal_withdrawal_allocations
       ADD CONSTRAINT gwa_goal_user_fkey
@@ -548,67 +615,48 @@ BEGIN
       ON DELETE RESTRICT;
   END IF;
 
-  FOR v_fk IN
-    SELECT
-      c.conname,
-      c.confrelid,
-      c.confdeltype,
-      (
-        SELECT array_agg(att.attname::text ORDER BY k.ord)
-        FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
-        JOIN pg_attribute att
-          ON att.attrelid = c.conrelid AND att.attnum = k.attnum
-      ) AS local_cols,
-      (
-        SELECT array_agg(att.attname::text ORDER BY k.ord)
-        FROM unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
-        JOIN pg_attribute att
-          ON att.attrelid = c.confrelid AND att.attnum = k.attnum
-      ) AS ref_cols
-    FROM pg_constraint c
-    WHERE c.conrelid = v_rel
-      AND c.contype = 'f'
-      AND c.conname IN ('gwa_goal_id_fkey', 'gwa_withdrawal_id_fkey', 'gwa_deposit_id_fkey')
+  -- Remove exclusivamente as FKs simples do rollback já validadas em pg_constraint
+  FOREACH v_drop_name IN ARRAY v_rollback_drop_list
   LOOP
-    IF (
-         v_fk.conname = 'gwa_goal_id_fkey'
-         AND v_fk.confrelid = 'public.goals'::regclass
-         AND v_fk.local_cols = ARRAY['goal_id']::text[]
-         AND v_fk.ref_cols = ARRAY['id']::text[]
-         AND v_fk.confdeltype = 'c'
-       )
-       OR (
-         v_fk.conname = 'gwa_withdrawal_id_fkey'
-         AND v_fk.confrelid = 'public.goal_withdrawals'::regclass
-         AND v_fk.local_cols = ARRAY['withdrawal_id']::text[]
-         AND v_fk.ref_cols = ARRAY['id']::text[]
-         AND v_fk.confdeltype = 'c'
-       )
-       OR (
-         v_fk.conname = 'gwa_deposit_id_fkey'
-         AND v_fk.confrelid = 'public.goal_deposits'::regclass
-         AND v_fk.local_cols = ARRAY['deposit_id']::text[]
-         AND v_fk.ref_cols = ARRAY['id']::text[]
-         AND v_fk.confdeltype = 'c'
-       ) THEN
-      EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_fk.conname);
-    ELSE
-      RAISE EXCEPTION 'FK % encontrada em public.goal_withdrawal_allocations com definição inesperada (confrelid=%, local_cols=%, ref_cols=%, confdeltype=%). Remoção abortada.',
-        v_fk.conname, v_fk.confrelid, v_fk.local_cols, v_fk.ref_cols, v_fk.confdeltype;
-    END IF;
+    EXECUTE format('ALTER TABLE public.goal_withdrawal_allocations DROP CONSTRAINT %I', v_drop_name);
   END LOOP;
 
-  SELECT COUNT(*) INTO v_dup_count
+  -- Confirma presença exata das 3 FKs compostas validadas e ausência de duplicatas por nome ou definição
+  SELECT COUNT(*) INTO v_canonical_count
+  FROM pg_constraint c
+  WHERE c.conrelid = v_rel AND c.contype = 'f' AND c.convalidated
+    AND (
+      (c.conname = 'gwa_goal_user_fkey' AND c.confrelid = 'public.goals'::regclass AND c.confdeltype = 'c')
+      OR (c.conname = 'gwa_withdrawal_goal_user_fkey' AND c.confrelid = 'public.goal_withdrawals'::regclass AND c.confdeltype = 'c')
+      OR (c.conname = 'gwa_deposit_goal_user_fkey' AND c.confrelid = 'public.goal_deposits'::regclass AND c.confdeltype = 'r')
+    );
+
+  IF v_canonical_count <> 3 THEN
+    RAISE EXCEPTION 'Reconciliação pós-rollback incompleta: esperadas 3 FKs compostas validadas em goal_withdrawal_allocations, encontradas %.',
+      v_canonical_count;
+  END IF;
+
+  SELECT COUNT(*) INTO v_dup_name_count
+  FROM (
+    SELECT conname
+    FROM pg_constraint
+    WHERE conrelid = v_rel
+    GROUP BY conname
+    HAVING COUNT(*) > 1
+  ) dn;
+
+  SELECT COUNT(*) INTO v_dup_def_count
   FROM (
     SELECT confrelid, conkey, confkey
     FROM pg_constraint
     WHERE conrelid = v_rel AND contype = 'f'
     GROUP BY confrelid, conkey, confkey
     HAVING COUNT(*) > 1
-  ) dup;
+  ) df;
 
-  IF v_dup_count > 0 THEN
-    RAISE EXCEPTION 'Foram detectadas % definição(ões) de FK duplicada(s) em public.goal_withdrawal_allocations.', v_dup_count;
+  IF (v_dup_name_count + v_dup_def_count) > 0 THEN
+    RAISE EXCEPTION 'Constraints duplicadas detectadas em public.goal_withdrawal_allocations (nomes=%, definicoes=%).',
+      v_dup_name_count, v_dup_def_count;
   END IF;
 END $$;
 
