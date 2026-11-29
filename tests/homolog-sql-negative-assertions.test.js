@@ -130,7 +130,7 @@ function run() {
             rawExceptionClauses,
             `Todos os ${rawExceptionClauses} blocos EXCEPTION WHEN devem usar v_blocked + IF NOT v_blocked fora do BEGIN...END (encontrados ${blocks.length})`
         );
-        assert.strictEqual(blocks.length, 17, `Esperados 17 blocos de asserção negativa no roteiro SQL, encontrados ${blocks.length}`);
+        assert.strictEqual(blocks.length, 25, `Esperados 25 blocos de asserção negativa no roteiro SQL, encontrados ${blocks.length}`);
 
         for (const blk of blocks) {
             assert(
@@ -146,7 +146,7 @@ function run() {
             }
         }
 
-        console.log(`   ✅ PASS: 1. Auditoria estática (${blocks.length}/17 blocos separados, zero WHEN OTHERS)`);
+        console.log(`   ✅ PASS: 1. Auditoria estática (${blocks.length}/25 blocos separados, zero WHEN OTHERS)`);
         passed++;
     }
 
@@ -159,10 +159,40 @@ function run() {
 
     const targetCases = [
         {
-            name: 'Bloqueio cross-tenant (User A -> User B)',
+            name: 'Bloqueio cross-tenant INSERT goals com user_id de B (42501)',
+            block: findBlock("'Forjada User B'"),
+            expectedErr: { sqlstate: '42501', message: 'new row violates row-level security policy for table "goals"' },
+            wrongP0001Msg: 'Erro genérico'
+        },
+        {
+            name: 'Bloqueio cross-tenant aporte (User A -> User B)',
             block: findBlock('register_goal_deposit(gen_random_uuid(), v_goal_b1'),
             expectedErr: { sqlstate: 'P0001', message: 'Meta não encontrada, arquivada ou sem permissão de acesso' },
             wrongP0001Msg: 'Valor do aporte deve ser maior que zero'
+        },
+        {
+            name: 'Bloqueio cross-tenant resgate (User A -> User B)',
+            block: findBlock('register_goal_withdrawal(gen_random_uuid(), v_goal_b1'),
+            expectedErr: { sqlstate: 'P0001', message: 'Meta não encontrada, arquivada ou sem permissão de acesso' },
+            wrongP0001Msg: 'Valor do resgate deve ser maior que zero'
+        },
+        {
+            name: 'Bloqueio cross-tenant archive_goal (User A -> User B)',
+            block: findBlock('archive_goal(v_goal_b1)'),
+            expectedErr: { sqlstate: 'P0001', message: 'Meta não encontrada ou sem permissão de acesso' },
+            wrongP0001Msg: 'Usuário não autenticado'
+        },
+        {
+            name: 'Bloqueio cross-tenant remove_goal_deposit (User A -> User B)',
+            block: findBlock("remove_goal_deposit('dddd0099-0000-4000-8000-000000000099')"),
+            expectedErr: { sqlstate: 'P0001', message: 'Sem permissão para excluir aporte de outro usuário' },
+            wrongP0001Msg: 'Identificador do aporte é obrigatório'
+        },
+        {
+            name: 'Bloqueio cross-tenant remove_goal_withdrawal (User A -> User B)',
+            block: findBlock("remove_goal_withdrawal('wwww0098-0000-4000-8000-000000000098')"),
+            expectedErr: { sqlstate: 'P0001', message: 'Sem permissão para excluir resgate de outro usuário' },
+            wrongP0001Msg: 'Identificador do resgate é obrigatório'
         },
         {
             name: 'Bloqueio de resgate acima do saldo',
@@ -173,7 +203,7 @@ function run() {
         {
             name: 'Bloqueio de remoção de aporte consumido pelo FIFO',
             block: findBlock('remove_goal_deposit(v_dep_nodate)'),
-            expectedErr: { sqlstate: 'P0001', message: 'Aporte possui R$ 150.00 já consumido(s) por resgates FIFO. Estorne os resgates dependentes antes de removê-lo.' },
+            expectedErr: { sqlstate: 'P0001', message: 'Aporte possui R$ 200.00 já consumido(s) por resgates FIFO. Estorne os resgates dependentes antes de removê-lo.' },
             wrongP0001Msg: 'Sem permissão para excluir aporte de outro usuário'
         },
         {
@@ -287,17 +317,22 @@ function run() {
         assert(captureMatch, 'Função pg_temp.capture_phase_snapshot não encontrada');
         const captureFn = captureMatch[0];
 
-        assert(/FROM information_schema\.columns/i.test(captureFn) && /FALHA DE COBERTURA DO SNAPSHOT/i.test(captureFn), 'Snapshot deve validar dinamicamente information_schema.columns');
+        assert(/FROM information_schema\.columns/i.test(captureFn) && /FULL OUTER JOIN actual_cols/i.test(captureFn) && /FALHA DE COBERTURA DO SNAPSHOT/i.test(captureFn), 'Snapshot deve validar dinamicamente ausentes e não mapeadas em information_schema.columns');
+        assert(/v_missing_cols IS NOT NULL OR v_unmapped_cols IS NOT NULL/i.test(captureFn), 'Snapshot deve abortar tanto para coluna ausente quanto para não mapeada');
         assert(/md5\(\(to_jsonb\(g\) - 'deleted_at'\)::text\)/i.test(captureFn), 'goals_core deve usar to_jsonb(g) - deleted_at');
+        assert(/goals_deleted_at/i.test(captureFn) && /'deleted_at', g\.deleted_at/i.test(captureFn), 'goals_deleted_at deve preservar deleted_at independentemente');
         assert(/md5\(to_jsonb\(d\)::text\)/i.test(captureFn), 'goal_deposits deve usar to_jsonb(d)');
         assert(/md5\(to_jsonb\(w\)::text\)/i.test(captureFn), 'goal_withdrawals deve usar to_jsonb(w)');
         assert(/md5\(to_jsonb\(y\)::text\)/i.test(captureFn), 'goal_yields deve usar to_jsonb(y)');
+        assert(/goal_withdrawal_allocations_exact[\s\S]*md5\(to_jsonb\(a\)::text\)/i.test(captureFn), 'goal_withdrawal_allocations_exact deve usar to_jsonb(a) integral');
         assert(/EXECUTE \$sql\$[\s\S]*FROM public\.goal_withdrawal_allocations a[\s\S]*\$sql\$ USING p_phase/i.test(captureFn), 'goal_withdrawal_allocations deve estar isolada em EXECUTE no snapshot');
         assert(/EXECUTE \$sql\$[\s\S]*FROM public\.goal_history_archive h[\s\S]*\$sql\$ USING p_phase/i.test(captureFn), 'goal_history_archive deve estar isolada em EXECUTE no snapshot');
+        assert(/'goal_withdrawal_allocations_exact'/.test(homologSql), 'Rollback deve validar preservação exata (0 exclusões) em goal_withdrawal_allocations_exact');
+        assert(/v_dup_index_defs[\s\S]*v_dup_triggers[\s\S]*v_dup_policies[\s\S]*v_public_policies/i.test(homologSql), 'Etapa 9 deve confirmar zero índices, triggers e políticas duplicadas ou {public}');
 
         for (const [tbl, cols] of Object.entries(expectedSchemaColumns)) {
             for (const col of cols) {
-                assert(captureFn.includes(`'${col}'`), `Coluna real ${tbl}.${col} ausente na verificação de information_schema.columns de capture_phase_snapshot`);
+                assert(captureFn.includes(`('${tbl}', '${col}')`), `Coluna real ${tbl}.${col} ausente na verificação de information_schema.columns de capture_phase_snapshot`);
             }
         }
 

@@ -132,7 +132,7 @@ if [[ -n "${HOMOLOG_DATABASE_URL:-}" ]]; then
     psql -X "$HOMOLOG_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$1"
   }
   run_psql_cmd() {
-    psql -X "$HOMOLOG_DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "$1"
+    printf '%s\n' "$1" | psql -X "$HOMOLOG_DATABASE_URL" -v ON_ERROR_STOP=1 -qtA
   }
 else
   if ! command -v docker >/dev/null 2>&1; then
@@ -176,7 +176,7 @@ else
     docker exec -w /workspace "$CONTAINER_NAME" psql -X -U postgres -d tonu_homolog -v ON_ERROR_STOP=1 -f "/workspace/$1"
   }
   run_psql_cmd() {
-    docker exec -w /workspace "$CONTAINER_NAME" psql -X -U postgres -d tonu_homolog -v ON_ERROR_STOP=1 -tAc "$1"
+    printf '%s\n' "$1" | docker exec -i -w /workspace "$CONTAINER_NAME" psql -X -U postgres -d tonu_homolog -v ON_ERROR_STOP=1 -qtA
   }
 fi
 
@@ -202,22 +202,79 @@ run_psql_cmd "
   COMMIT;
 " >/dev/null
 
+start_lock_barrier() {
+  local goal_id="$1"
+  local race_tag="$2"
+  local err_file="$3"
+  run_psql_cmd "
+    BEGIN;
+    SELECT 1 FROM public.goals WHERE id = '$goal_id' FOR UPDATE;
+    DO \$sync\$
+    DECLARE
+      i integer;
+    BEGIN
+      FOR i IN 1..80 LOOP
+        EXIT WHEN (
+          SELECT COUNT(*)
+          FROM pg_stat_activity
+          WHERE datname = current_database()
+            AND pid <> pg_backend_pid()
+            AND wait_event_type = 'Lock'
+            AND (query LIKE '%${race_tag}%' OR query = '<insufficient privilege>')
+        ) >= 2;
+        PERFORM pg_sleep(0.05);
+      END LOOP;
+    END \$sync\$;
+    COMMIT;
+  " >/dev/null 2>"$err_file" &
+  BARRIER_PID=$!
+
+  local armed=0
+  for _ in $(seq 1 50); do
+    local lock_cnt
+    lock_cnt="$(run_psql_cmd "
+      SELECT COUNT(*)
+      FROM pg_locks l
+      JOIN pg_stat_activity a ON a.pid = l.pid
+      WHERE l.relation = 'public.goals'::regclass
+        AND l.mode = 'RowShareLock'
+        AND a.datname = current_database()
+        AND a.pid <> pg_backend_pid()
+        AND a.state = 'active';
+    " 2>/dev/null || echo "0")"
+    if [[ "${lock_cnt:-0}" -ge 1 ]]; then
+      armed=1
+      break
+    fi
+    sleep 0.05
+  done
+  if [[ "$armed" != "1" ]]; then
+    echo "❌ Falha ao armar barreira de lock FOR UPDATE ($race_tag)."
+    cat "$err_file" || true
+    exit 1
+  fi
+}
+
 # ----------------------------------------------------------------------------
 # Cenário A: Dois resgates simultâneos de R$ 80 sobre R$ 100 com barreira FOR UPDATE
 # Resultado obrigatório: 1 sessão sai com RC=0, 1 sessão sai com RC!=0 por saldo
 # insuficiente (sem deadlock/outros erros), saldo final = 20.00, 1 resgate, 80.00 alocado.
 # ----------------------------------------------------------------------------
-run_psql_cmd "BEGIN; SELECT 1 FROM public.goals WHERE id = '$GOAL_C' FOR UPDATE; SELECT pg_sleep(0.45); COMMIT;" >/dev/null 2>&1 &
-BARRIER_PID=$!
-sleep 0.1
-run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_withdrawal('wwwwc001-0000-4000-8000-000000000001', '$GOAL_C', 80.00, '2026-06-02', 'Race 1')->>'already_processed'); COMMIT;" >"$TMP_DIR/wd1.out" 2>"$TMP_DIR/wd1.err" &
+start_lock_barrier "$GOAL_C" "RACE_A" "$TMP_DIR/barrier_a.err"
+run_psql_cmd "/*RACE_A*/ BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_withdrawal('wwwwc001-0000-4000-8000-000000000001', '$GOAL_C', 80.00, '2026-06-02', 'Race 1')->>'already_processed'); COMMIT;" >"$TMP_DIR/wd1.out" 2>"$TMP_DIR/wd1.err" &
 P1=$!
-run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_withdrawal('wwwwc002-0000-4000-8000-000000000002', '$GOAL_C', 80.00, '2026-06-02', 'Race 2')->>'already_processed'); COMMIT;" >"$TMP_DIR/wd2.out" 2>"$TMP_DIR/wd2.err" &
+run_psql_cmd "/*RACE_A*/ BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_withdrawal('wwwwc002-0000-4000-8000-000000000002', '$GOAL_C', 80.00, '2026-06-02', 'Race 2')->>'already_processed'); COMMIT;" >"$TMP_DIR/wd2.out" 2>"$TMP_DIR/wd2.err" &
 P2=$!
 
-wait "$BARRIER_PID"
+BARRIER_RC=0; wait "$BARRIER_PID" || BARRIER_RC=$?
 RC1=0; wait "$P1" || RC1=$?
 RC2=0; wait "$P2" || RC2=$?
+
+if [[ "$BARRIER_RC" -ne 0 ]]; then
+  echo "❌ Falha Cenário A: erro na sessão de barreira (RC=$BARRIER_RC)"
+  cat "$TMP_DIR/barrier_a.err"
+  exit 1
+fi
 
 if grep -qi "deadlock detected" "$TMP_DIR/wd1.err" "$TMP_DIR/wd2.err"; then
   echo "❌ Falha Cenário A: deadlock detectado"
@@ -265,17 +322,21 @@ echo "✅ PASS [PG Concorrência A]: 1 sucesso + 1 rejeição por saldo insufici
 #   - Aporte tentado primeiro -> bloqueado por FIFO (RC1!=0 com msg FIFO) e resgate removido (RC2=0): saldo=100.00, 1 dep, 0 wds, 0 allocs
 # Qualquer outro erro ou estado inconsistente aborta com exit 1.
 # ----------------------------------------------------------------------------
-run_psql_cmd "BEGIN; SELECT 1 FROM public.goals WHERE id = '$GOAL_C' FOR UPDATE; SELECT pg_sleep(0.45); COMMIT;" >/dev/null 2>&1 &
-BARRIER_PID=$!
-sleep 0.1
-run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.remove_goal_deposit('ddddc001-0000-4000-8000-000000000001')->>'already_removed'); COMMIT;" >"$TMP_DIR/rem_dep.out" 2>"$TMP_DIR/rem_dep.err" &
+start_lock_barrier "$GOAL_C" "RACE_B" "$TMP_DIR/barrier_b.err"
+run_psql_cmd "/*RACE_B*/ BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.remove_goal_deposit('ddddc001-0000-4000-8000-000000000001')->>'already_removed'); COMMIT;" >"$TMP_DIR/rem_dep.out" 2>"$TMP_DIR/rem_dep.err" &
 P1=$!
-run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.remove_goal_withdrawal('$WIN_WD_ID')->>'already_removed'); COMMIT;" >"$TMP_DIR/rem_wd.out" 2>"$TMP_DIR/rem_wd.err" &
+run_psql_cmd "/*RACE_B*/ BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.remove_goal_withdrawal('$WIN_WD_ID')->>'already_removed'); COMMIT;" >"$TMP_DIR/rem_wd.out" 2>"$TMP_DIR/rem_wd.err" &
 P2=$!
 
-wait "$BARRIER_PID"
+BARRIER_RC=0; wait "$BARRIER_PID" || BARRIER_RC=$?
 RC1=0; wait "$P1" || RC1=$?
 RC2=0; wait "$P2" || RC2=$?
+
+if [[ "$BARRIER_RC" -ne 0 ]]; then
+  echo "❌ Falha Cenário B: erro na sessão de barreira (RC=$BARRIER_RC)"
+  cat "$TMP_DIR/barrier_b.err"
+  exit 1
+fi
 
 if grep -qi "deadlock detected" "$TMP_DIR/rem_dep.err" "$TMP_DIR/rem_wd.err"; then
   echo "❌ Falha Cenário B: deadlock detectado entre remove_goal_deposit e remove_goal_withdrawal"
@@ -316,28 +377,26 @@ fi
 echo "✅ PASS [PG Concorrência B]: Remoção simultânea validada sem deadlock nem allocations órfãs (RC1=$RC1 RC2=$RC2 saldo=$BAL_B deps=$DEP_CNT_B wds=$WD_CNT_B allocs=$ALLOC_CNT_B)."
 
 # ----------------------------------------------------------------------------
-# Cenário C: Duas sessões simultâneas com o MESMO UUID de idempotência
+# Cenário C: Duas sessões simultâneas com o MESMO p_movement_id (UUID de idempotência)
 # Resultado obrigatório: ambas RC=0, par (false,true) ou (true,false), exatamente +1 depósito e +75.00
 # ----------------------------------------------------------------------------
 SAME_UUID="ddddc009-0000-4000-8000-000000000009"
 BASE_STATE_C="$(run_psql_cmd "SELECT current_amount || '|' || (SELECT COUNT(*) FROM public.goal_deposits WHERE goal_id = '$GOAL_C') FROM public.goals WHERE id = '$GOAL_C';" | tr -d '[:space:]')"
 IFS='|' read -r BASE_BAL BASE_DEP_CNT <<< "$BASE_STATE_C"
 
-run_psql_cmd "BEGIN; SELECT 1 FROM public.goals WHERE id = '$GOAL_C' FOR UPDATE; SELECT pg_sleep(0.45); COMMIT;" >/dev/null 2>&1 &
-BARRIER_PID=$!
-sleep 0.1
-run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_deposit('$SAME_UUID', '$GOAL_C', 75.00, '2026-06-05', 'manual', 'Idem Race')->>'already_processed'); COMMIT;" >"$TMP_DIR/id1.out" 2>"$TMP_DIR/id1.err" &
+start_lock_barrier "$GOAL_C" "RACE_C" "$TMP_DIR/barrier_c.err"
+run_psql_cmd "/*RACE_C*/ BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_deposit('$SAME_UUID', '$GOAL_C', 75.00, '2026-06-05', 'manual', 'Idem Race')->>'already_processed'); COMMIT;" >"$TMP_DIR/id1.out" 2>"$TMP_DIR/id1.err" &
 P1=$!
-run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_deposit('$SAME_UUID', '$GOAL_C', 75.00, '2026-06-05', 'manual', 'Idem Race')->>'already_processed'); COMMIT;" >"$TMP_DIR/id2.out" 2>"$TMP_DIR/id2.err" &
+run_psql_cmd "/*RACE_C*/ BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_deposit('$SAME_UUID', '$GOAL_C', 75.00, '2026-06-05', 'manual', 'Idem Race')->>'already_processed'); COMMIT;" >"$TMP_DIR/id2.out" 2>"$TMP_DIR/id2.err" &
 P2=$!
 
-wait "$BARRIER_PID"
+BARRIER_RC=0; wait "$BARRIER_PID" || BARRIER_RC=$?
 RC1=0; wait "$P1" || RC1=$?
 RC2=0; wait "$P2" || RC2=$?
 
-if [[ "$RC1" -ne 0 || "$RC2" -ne 0 ]]; then
-  echo "❌ Falha Cenário C: uma das sessões paralelas falhou (RC1=$RC1 RC2=$RC2)"
-  cat "$TMP_DIR/id1.err" "$TMP_DIR/id2.err"
+if [[ "$BARRIER_RC" -ne 0 || "$RC1" -ne 0 || "$RC2" -ne 0 ]]; then
+  echo "❌ Falha Cenário C: erro em barreira ou sessão paralela (BARRIER=$BARRIER_RC RC1=$RC1 RC2=$RC2)"
+  cat "$TMP_DIR/barrier_c.err" "$TMP_DIR/id1.err" "$TMP_DIR/id2.err"
   exit 1
 fi
 
@@ -351,10 +410,10 @@ if [[ "$BAL_C" != "$EXPECTED_C" || "$DEP_CNT_C" != "$EXPECTED_DEP_C" || "$SAME_C
   echo "❌ Falha Cenário C: esperado saldo=$EXPECTED_C deps=$EXPECTED_DEP_C same_cnt=1 par=false/true; obtido saldo=$BAL_C deps=$DEP_CNT_C same_cnt=$SAME_CNT_C par=$ID_PAIR"
   exit 1
 fi
-echo "✅ PASS [PG Concorrência C]: Mesmo UUID simultâneo creditou apenas uma vez ($ID_PAIR, saldo=$BAL_C, deps=$DEP_CNT_C)."
+echo "✅ PASS [PG Concorrência C]: Mesmo p_movement_id simultâneo creditou apenas uma vez ($ID_PAIR, saldo=$BAL_C, deps=$DEP_CNT_C)."
 
 # ----------------------------------------------------------------------------
-# Cenário D: Repetição após falha/ROLLBACK de conexão + retry pós-commit
+# Cenário D: Retry após ROLLBACK (transação abortada não pode deixar efeito nem consumir chave idempotente)
 # ----------------------------------------------------------------------------
 RETRY_UUID="ddddc010-0000-4000-8000-000000000010"
 run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT public.register_goal_deposit('$RETRY_UUID', '$GOAL_C', 25.00, '2026-06-06', 'manual', 'Abortada'); ROLLBACK;" >/dev/null
@@ -369,14 +428,34 @@ AFTER_ABORT="$(run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER
 EXPECTED_D="$(awk "BEGIN { printf \"%.2f\", $BAL_C + 25.00 }")"
 STATE_D1="$(run_psql_cmd "SELECT current_amount || '|' || (SELECT COUNT(*) FROM public.goal_deposits WHERE id = '$RETRY_UUID') FROM public.goals WHERE id = '$GOAL_C';" | tr -d '[:space:]')"
 
-AFTER_COMMIT="$(run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_deposit('$RETRY_UUID', '$GOAL_C', 25.00, '2026-06-06', 'manual', 'Retry Pós-Commit')->>'already_processed'); COMMIT;" | tr -d '[:space:]')"
-STATE_D2="$(run_psql_cmd "SELECT current_amount || '|' || (SELECT COUNT(*) FROM public.goal_deposits WHERE id = '$RETRY_UUID') FROM public.goals WHERE id = '$GOAL_C';" | tr -d '[:space:]')"
-
-if [[ "$AFTER_ABORT" != "false" || "$STATE_D1" != "${EXPECTED_D}|1" || "$AFTER_COMMIT" != "true" || "$STATE_D2" != "${EXPECTED_D}|1" ]]; then
-  echo "❌ Falha Cenário D (retry pós-falha): abort=$AFTER_ABORT ($STATE_D1) commit=$AFTER_COMMIT ($STATE_D2)"
+if [[ "$AFTER_ABORT" != "false" || "$STATE_D1" != "${EXPECTED_D}|1" ]]; then
+  echo "❌ Falha Cenário D (retry pós-ROLLBACK): abort=$AFTER_ABORT estado=$STATE_D1 (esperado false / ${EXPECTED_D}|1)"
   exit 1
 fi
-echo "✅ PASS [PG Concorrência D]: Retry após ROLLBACK ($AFTER_ABORT -> saldo=$EXPECTED_D) e retry pós-commit ($AFTER_COMMIT) consistentes."
+echo "✅ PASS [PG Concorrência D]: Retry após ROLLBACK executou normalmente (already_processed=$AFTER_ABORT, saldo=$EXPECTED_D)."
+
+# ----------------------------------------------------------------------------
+# Cenário E: Retry após COMMIT (aporte e resgate idempotentes não podem duplicar registros nem alterar saldo)
+# ----------------------------------------------------------------------------
+AFTER_COMMIT_DEP="$(run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_deposit('$RETRY_UUID', '$GOAL_C', 25.00, '2026-06-06', 'manual', 'Retry Pós-Commit')->>'already_processed'); COMMIT;" | tr -d '[:space:]')"
+STATE_E_DEP="$(run_psql_cmd "SELECT current_amount || '|' || (SELECT COUNT(*) FROM public.goal_deposits WHERE id = '$RETRY_UUID') FROM public.goals WHERE id = '$GOAL_C';" | tr -d '[:space:]')"
+
+if [[ "$AFTER_COMMIT_DEP" != "true" || "$STATE_E_DEP" != "${EXPECTED_D}|1" ]]; then
+  echo "❌ Falha Cenário E (retry pós-COMMIT de aporte): out=$AFTER_COMMIT_DEP estado=$STATE_E_DEP"
+  exit 1
+fi
+
+WD_COMMIT_UUID="wwwwc010-0000-4000-8000-000000000010"
+WD_FIRST="$(run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_withdrawal('$WD_COMMIT_UUID', '$GOAL_C', 15.00, '2026-06-07', 'Resgate Commit')->>'already_processed'); COMMIT;" | tr -d '[:space:]')"
+EXPECTED_E="$(awk "BEGIN { printf \"%.2f\", $EXPECTED_D - 15.00 }")"
+WD_RETRY="$(run_psql_cmd "BEGIN; SET LOCAL \"request.jwt.claim.sub\" = '$USER_A'; SET LOCAL ROLE authenticated; SELECT (public.register_goal_withdrawal('$WD_COMMIT_UUID', '$GOAL_C', 15.00, '2026-06-07', 'Retry Resgate Commit')->>'already_processed'); COMMIT;" | tr -d '[:space:]')"
+STATE_E_WD="$(run_psql_cmd "SELECT current_amount || '|' || (SELECT COUNT(*) FROM public.goal_withdrawals WHERE id = '$WD_COMMIT_UUID') || '|' || (SELECT COALESCE(SUM(consumed_principal), 0)::numeric(12,2) FROM public.goal_withdrawal_allocations WHERE withdrawal_id = '$WD_COMMIT_UUID') FROM public.goals WHERE id = '$GOAL_C';" | tr -d '[:space:]')"
+
+if [[ "$WD_FIRST" != "false" || "$WD_RETRY" != "true" || "$STATE_E_WD" != "${EXPECTED_E}|1|15.00" ]]; then
+  echo "❌ Falha Cenário E (retry pós-COMMIT de resgate): first=$WD_FIRST retry=$WD_RETRY estado=$STATE_E_WD (esperado ${EXPECTED_E}|1|15.00)"
+  exit 1
+fi
+echo "✅ PASS [PG Concorrência E]: Retry após COMMIT idempotente para aporte ($AFTER_COMMIT_DEP) e resgate ($WD_RETRY, saldo=$EXPECTED_E)."
 
 echo ""
 echo "🎉 HOMOLOGAÇÃO POSTGRESQL REAL (FUNCIONAL + PRESERVAÇÃO + CONCORRÊNCIA MVCC) CONCLUÍDA COM SUCESSO!"

@@ -238,7 +238,13 @@ function run() {
         assert(/if \[\[ -n "\$\{HOMOLOG_ALLOW_REMOTE_HOST:-\}" \]\]/i.test(homologSh), 'Deve bloquear explicitamente uso de HOMOLOG_ALLOW_REMOTE_HOST');
         assert(!/wait "\$P1" \|\| true|wait "\$P2" \|\| true/.test(homologSh), 'Não pode ignorar erros indiscriminadamente com wait || true');
         assert(/RC1=0; wait "\$P1" \|\| RC1=\$\?/.test(homologSh) && /RC2=0; wait "\$P2" \|\| RC2=\$\?/.test(homologSh), 'Deve capturar explicitamente os códigos de saída RC1 e RC2 de ambas as sessões');
+        assert(/BARRIER_RC=0; wait "\$BARRIER_PID" \|\| BARRIER_RC=\$\?/.test(homologSh), 'Deve capturar e validar o código de saída da sessão de barreira');
+        assert(!/psql[^\n]*-tAc\s+"\$1"/.test(homologSh), 'run_psql_cmd não pode usar -tAc com blocos multi-comando (COMMIT apagaria saída de SELECT)');
+        assert(/printf '%s\\n' "\$1"\s*\|\s*(?:docker exec -i[^\n]*\s+)?psql[^\n]*-qtA/.test(homologSh), 'run_psql_cmd deve usar stdin com -qtA para preservar saída de SELECT antes de COMMIT');
+        assert(/start_lock_barrier\(\)/.test(homologSh) && /pg_stat_activity/.test(homologSh) && /pg_locks/.test(homologSh), 'Concorrência deve sincronizar sessões com barreira real em pg_locks/pg_stat_activity');
+        assert(/Cenário A:/.test(homologSh) && /Cenário B:/.test(homologSh) && /Cenário C:/.test(homologSh) && /Cenário D:/.test(homologSh) && /Cenário E:/.test(homologSh), 'Executor deve cobrir os cenários A, B, C, D e E');
         assert(/read -r [^\n]*WIN_WD_ID/.test(homologSh) && /remove_goal_withdrawal\('\$WIN_WD_ID'\)/.test(homologSh), 'Cenário B deve remover o resgate realmente vencedor do Cenário A');
+        assert(/trap cleanup EXIT INT TERM/.test(homologSh) && !/docker cp[^\n]*(\.env|node_modules)/i.test(homologSh), 'Executor deve limpar recursos no trap e nunca copiar .env ou node_modules');
 
         // Executa o script Bash contra casos bloqueados reais (sem Docker/Postgres) para validar trava de segurança
         const bypassRun = spawnSync('bash', ['scripts/homologate-goals-v3.sh'], {

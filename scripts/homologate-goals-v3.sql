@@ -112,7 +112,8 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
   v_has_deleted_at boolean := false;
-  v_uncovered_cols text;
+  v_missing_cols text;
+  v_unmapped_cols text;
 BEGIN
   DELETE FROM _homolog_row_snapshots WHERE phase = p_phase;
 
@@ -121,43 +122,80 @@ BEGIN
     WHERE table_schema = 'public' AND table_name = 'goals' AND column_name = 'deleted_at'
   ) INTO v_has_deleted_at;
 
-  -- Verifica dinamicamente em information_schema.columns que nenhuma coluna real das tabelas V2/V3 ficou fora do snapshot
-  SELECT string_agg(table_name || '.' || column_name, ', ' ORDER BY table_name, ordinal_position)
-    INTO v_uncovered_cols
-  FROM information_schema.columns
-  WHERE table_schema = 'public'
-    AND (
-      (table_name = 'goals' AND column_name <> ALL(ARRAY[
-        'id', 'user_id', 'type', 'title', 'category', 'target_amount', 'current_amount',
-        'target_year', 'postponed_to', 'deadline', 'color', 'completed', 'completed_at',
-        'cdi_percent', 'milestones_fired', 'created_at', 'updated_at', 'deleted_at'
-      ]))
-      OR (table_name = 'goal_deposits' AND column_name <> ALL(ARRAY[
-        'id', 'goal_id', 'user_id', 'amount', 'deposit_date', 'source', 'note',
-        'client_request_id', 'created_at'
-      ]))
-      OR (table_name = 'goal_withdrawals' AND column_name <> ALL(ARRAY[
-        'id', 'goal_id', 'user_id', 'amount', 'withdrawal_date', 'reason',
-        'client_request_id', 'created_at'
-      ]))
-      OR (table_name = 'goal_yields' AND column_name <> ALL(ARRAY[
-        'id', 'goal_id', 'user_id', 'deposit_id', 'gross_yield', 'iof_tax',
-        'ir_tax', 'net_yield', 'reference_date', 'created_at'
-      ]))
-      OR (p_include_v3_tables AND table_name = 'goal_withdrawal_allocations' AND column_name <> ALL(ARRAY[
-        'id', 'user_id', 'goal_id', 'withdrawal_id', 'deposit_id', 'allocation_source',
-        'allocation_order', 'consumed_principal', 'deposit_date_snapshot',
-        'withdrawal_date_snapshot', 'days_held', 'created_at'
-      ]))
-      OR (p_include_v3_tables AND table_name = 'goal_history_archive' AND column_name <> ALL(ARRAY[
-        'archive_id', 'original_goal_id', 'user_id', 'goal_snapshot', 'deposits_snapshot',
-        'withdrawals_snapshot', 'allocations_snapshot', 'yields_snapshot',
-        'archived_reason', 'archived_at'
-      ]))
-    );
+  IF p_include_v3_tables AND NOT v_has_deleted_at THEN
+    RAISE EXCEPTION 'FALHA DE COBERTURA DO SNAPSHOT (%): coluna esperada public.goals.deleted_at ausente na fase V3.', p_phase;
+  END IF;
 
-  IF v_uncovered_cols IS NOT NULL THEN
-    RAISE EXCEPTION 'FALHA DE COBERTURA DO SNAPSHOT (%): coluna(s) fora do mapa esperado: %', p_phase, v_uncovered_cols;
+  -- Verifica dinamicamente em information_schema.columns nos DOIS sentidos:
+  --   1) colunas esperadas ausentes no catálogo real;
+  --   2) colunas reais existentes no catálogo fora do mapa esperado.
+  WITH expected_cols(table_name, column_name) AS (
+    VALUES
+      -- public.goals (17 colunas V2 + deleted_at pós-V3)
+      ('goals', 'id'), ('goals', 'user_id'), ('goals', 'type'), ('goals', 'title'),
+      ('goals', 'category'), ('goals', 'target_amount'), ('goals', 'current_amount'),
+      ('goals', 'target_year'), ('goals', 'postponed_to'), ('goals', 'deadline'),
+      ('goals', 'color'), ('goals', 'completed'), ('goals', 'completed_at'),
+      ('goals', 'cdi_percent'), ('goals', 'milestones_fired'), ('goals', 'created_at'),
+      ('goals', 'updated_at'),
+      -- public.goal_deposits (9 colunas)
+      ('goal_deposits', 'id'), ('goal_deposits', 'goal_id'), ('goal_deposits', 'user_id'),
+      ('goal_deposits', 'amount'), ('goal_deposits', 'deposit_date'), ('goal_deposits', 'source'),
+      ('goal_deposits', 'note'), ('goal_deposits', 'client_request_id'), ('goal_deposits', 'created_at'),
+      -- public.goal_withdrawals (8 colunas)
+      ('goal_withdrawals', 'id'), ('goal_withdrawals', 'goal_id'), ('goal_withdrawals', 'user_id'),
+      ('goal_withdrawals', 'amount'), ('goal_withdrawals', 'withdrawal_date'), ('goal_withdrawals', 'reason'),
+      ('goal_withdrawals', 'client_request_id'), ('goal_withdrawals', 'created_at'),
+      -- public.goal_yields (10 colunas)
+      ('goal_yields', 'id'), ('goal_yields', 'goal_id'), ('goal_yields', 'user_id'),
+      ('goal_yields', 'deposit_id'), ('goal_yields', 'gross_yield'), ('goal_yields', 'iof_tax'),
+      ('goal_yields', 'ir_tax'), ('goal_yields', 'net_yield'), ('goal_yields', 'reference_date'),
+      ('goal_yields', 'created_at')
+    UNION ALL
+    SELECT v.table_name, v.column_name
+    FROM (
+      VALUES
+        ('goals', 'deleted_at'),
+        -- public.goal_withdrawal_allocations (12 colunas V3)
+        ('goal_withdrawal_allocations', 'id'), ('goal_withdrawal_allocations', 'user_id'),
+        ('goal_withdrawal_allocations', 'goal_id'), ('goal_withdrawal_allocations', 'withdrawal_id'),
+        ('goal_withdrawal_allocations', 'deposit_id'), ('goal_withdrawal_allocations', 'allocation_source'),
+        ('goal_withdrawal_allocations', 'allocation_order'), ('goal_withdrawal_allocations', 'consumed_principal'),
+        ('goal_withdrawal_allocations', 'deposit_date_snapshot'), ('goal_withdrawal_allocations', 'withdrawal_date_snapshot'),
+        ('goal_withdrawal_allocations', 'days_held'), ('goal_withdrawal_allocations', 'created_at'),
+        -- public.goal_history_archive (10 colunas V3)
+        ('goal_history_archive', 'archive_id'), ('goal_history_archive', 'original_goal_id'),
+        ('goal_history_archive', 'user_id'), ('goal_history_archive', 'goal_snapshot'),
+        ('goal_history_archive', 'deposits_snapshot'), ('goal_history_archive', 'withdrawals_snapshot'),
+        ('goal_history_archive', 'allocations_snapshot'), ('goal_history_archive', 'yields_snapshot'),
+        ('goal_history_archive', 'archived_reason'), ('goal_history_archive', 'archived_at')
+    ) AS v(table_name, column_name)
+    WHERE p_include_v3_tables
+  ),
+  actual_cols AS (
+    SELECT c.table_name::text AS table_name, c.column_name::text AS column_name, c.ordinal_position
+    FROM information_schema.columns c
+    WHERE c.table_schema = 'public'
+      AND c.table_name IN (
+        'goals', 'goal_deposits', 'goal_withdrawals', 'goal_yields',
+        'goal_withdrawal_allocations', 'goal_history_archive'
+      )
+      AND (p_include_v3_tables OR c.table_name NOT IN ('goal_withdrawal_allocations', 'goal_history_archive'))
+      AND (p_include_v3_tables OR NOT (c.table_name = 'goals' AND c.column_name = 'deleted_at'))
+  )
+  SELECT
+    string_agg(e.table_name || '.' || e.column_name, ', ' ORDER BY e.table_name, e.column_name)
+      FILTER (WHERE a.column_name IS NULL),
+    string_agg(a.table_name || '.' || a.column_name, ', ' ORDER BY a.table_name, a.ordinal_position)
+      FILTER (WHERE e.column_name IS NULL)
+  INTO v_missing_cols, v_unmapped_cols
+  FROM expected_cols e
+  FULL OUTER JOIN actual_cols a
+    ON a.table_name = e.table_name AND a.column_name = e.column_name;
+
+  IF v_missing_cols IS NOT NULL OR v_unmapped_cols IS NOT NULL THEN
+    RAISE EXCEPTION 'FALHA DE COBERTURA DO SNAPSHOT (%): ausente(s)=[%], nao_mapeada(s)=[%].',
+      p_phase, COALESCE(v_missing_cols, 'nenhuma'), COALESCE(v_unmapped_cols, 'nenhuma');
   END IF;
 
   -- Hash integral via to_jsonb() cobre 100% das colunas reais da linha na tabela
@@ -212,7 +250,19 @@ BEGIN
 
   IF p_include_v3_tables THEN
     -- EXECUTE evita qualquer dependência estática de tabelas V3 antes da migration V3
-    -- Comparação FIFO semântica (exclui apenas id/created_at regenerados na reconstrução da Seção 9)
+    -- 1) Snapshot integral (0 campos excluídos) para transições sem rebuild FIFO (ex.: V3 -> Rollback)
+    EXECUTE $sql$
+      INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
+      SELECT
+        $1,
+        'goal_withdrawal_allocations_exact',
+        a.id::text,
+        md5(to_jsonb(a)::text),
+        format('id=%s wd=%s ord=%s dep=%s src=%s amt=%s', a.id, a.withdrawal_id, a.allocation_order, COALESCE(a.deposit_id::text, '<NULL>'), a.allocation_source, a.consumed_principal)
+      FROM public.goal_withdrawal_allocations a
+    $sql$ USING p_phase;
+
+    -- 2) Snapshot semântico FIFO (exclui somente id/created_at regenerados no rebuild da Seção 9)
     EXECUTE $sql$
       INSERT INTO _homolog_row_snapshots (phase, table_name, row_key, row_hash, row_detail)
       SELECT
@@ -535,9 +585,74 @@ BEGIN
     RAISE EXCEPTION 'Deveria ter bloqueado execução direta de _rebuild_goal_fifo_allocations pelo cliente';
   END IF;
 
-  SELECT COUNT(*) INTO v_cnt FROM public.goals WHERE id = v_goal_b1;
+  -- 4.3B Operações legítimas do Usuário B + cenário cross-tenant completo (leitura/escrita/exclusão)
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+  SET LOCAL ROLE authenticated;
+
+  INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount, target_year)
+  VALUES ('bbbb0002-0000-4000-8000-000000000002', '22222222-2222-4222-8222-222222222222', 'financial', 'Meta Própria B', 1000.00, 0.00, 2026);
+  UPDATE public.goals SET title = 'Meta Própria B Atualizada' WHERE id = 'bbbb0002-0000-4000-8000-000000000002';
+  PERFORM public.register_goal_deposit('dddd0098-0000-4000-8000-000000000098', 'bbbb0002-0000-4000-8000-000000000002', 250.00, '2026-04-01', 'manual', 'Aporte B');
+  PERFORM public.register_goal_withdrawal('wwww0098-0000-4000-8000-000000000098', 'bbbb0002-0000-4000-8000-000000000002', 100.00, '2026-04-05', 'Resgate B');
+  SELECT COUNT(*) INTO v_cnt FROM public.goal_withdrawal_allocations WHERE goal_id = 'bbbb0002-0000-4000-8000-000000000002';
+  IF v_cnt <> 1 THEN
+    RAISE EXCEPTION 'Usuário B deveria enxergar sua própria alocação FIFO';
+  END IF;
+
+  INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount, target_year)
+  VALUES ('bbbb0003-0000-4000-8000-000000000003', '22222222-2222-4222-8222-222222222222', 'financial', 'Meta Arquivada B', 300.00, 0.00, 2026);
+  PERFORM public.register_goal_deposit('dddd0097-0000-4000-8000-000000000097', 'bbbb0003-0000-4000-8000-000000000003', 50.00, '2026-04-02', 'manual', 'Snap B');
+  PERFORM public.archive_goal('bbbb0003-0000-4000-8000-000000000003');
+  SELECT COUNT(*) INTO v_cnt FROM public.goal_history_archive WHERE original_goal_id = 'bbbb0003-0000-4000-8000-000000000003';
+  IF v_cnt <> 1 THEN
+    RAISE EXCEPTION 'Usuário B deveria ler seu próprio registro em goal_history_archive';
+  END IF;
+
+  -- Volta para Usuário A (authenticated) para validar isolamento cross-tenant total
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
+  SET LOCAL ROLE authenticated;
+
+  -- Leitura cross-tenant bloqueada nas 6 tabelas
+  SELECT
+    (SELECT COUNT(*) FROM public.goals WHERE id IN (v_goal_b1, 'bbbb0002-0000-4000-8000-000000000002', 'bbbb0003-0000-4000-8000-000000000003'))
+    + (SELECT COUNT(*) FROM public.goal_deposits WHERE goal_id IN (v_goal_b1, 'bbbb0002-0000-4000-8000-000000000002', 'bbbb0003-0000-4000-8000-000000000003'))
+    + (SELECT COUNT(*) FROM public.goal_withdrawals WHERE goal_id IN (v_goal_b1, 'bbbb0002-0000-4000-8000-000000000002'))
+    + (SELECT COUNT(*) FROM public.goal_yields WHERE user_id = '22222222-2222-4222-8222-222222222222')
+    + (SELECT COUNT(*) FROM public.goal_withdrawal_allocations WHERE goal_id = 'bbbb0002-0000-4000-8000-000000000002')
+    + (SELECT COUNT(*) FROM public.goal_history_archive WHERE original_goal_id = 'bbbb0003-0000-4000-8000-000000000003')
+  INTO v_cnt;
   IF v_cnt <> 0 THEN
-    RAISE EXCEPTION 'RLS falhou: User A visualizou meta de User B';
+    RAISE EXCEPTION 'RLS falhou: User A conseguiu ler % registro(s) de User B', v_cnt;
+  END IF;
+
+  -- Escrita/modificação cross-tenant bloqueada (RLS WITH CHECK = 42501, UPDATE = 0 linhas, RPCs = P0001)
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.goals (id, user_id, type, title, target_amount, current_amount)
+    VALUES (gen_random_uuid(), '22222222-2222-4222-8222-222222222222', 'financial', 'Forjada User B', 100, 0);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'RLS falhou: User A inseriu meta com user_id de User B';
+  END IF;
+
+  UPDATE public.goals SET title = 'Adulterado A->B' WHERE id = v_goal_b1;
+  GET DIAGNOSTICS v_cnt = ROW_COUNT;
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'RLS falhou: User A alterou % linha(s) da meta de User B via UPDATE', v_cnt;
+  END IF;
+
+  v_blocked := false;
+  BEGIN
+    UPDATE public.goal_deposits SET amount = 1.00 WHERE id = 'dddd0099-0000-4000-8000-000000000099';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado UPDATE direto em goal_deposits de User B';
   END IF;
 
   v_blocked := false;
@@ -547,14 +662,95 @@ BEGIN
   EXCEPTION WHEN sqlstate 'P0001' THEN
     GET STACKED DIAGNOSTICS v_err_msg = MESSAGE_TEXT;
     IF v_err_msg NOT LIKE '%Meta não encontrada, arquivada ou sem permissão de acesso%' THEN
-      RAISE EXCEPTION 'Bloqueio cross-tenant retornou mensagem inesperada: %', v_err_msg;
+      RAISE EXCEPTION 'Bloqueio cross-tenant (aporte) retornou mensagem inesperada: %', v_err_msg;
     END IF;
     v_blocked := true;
   END;
   IF NOT v_blocked THEN
     RAISE EXCEPTION 'Deveria ter bloqueado aporte de User A na meta de User B';
   END IF;
-  RAISE NOTICE '✅ PASS [PG]: ACLs, bloqueio de DELETE físico, bloqueio de escrita em goal_yields e RLS multi-tenant validados.';
+
+  v_blocked := false;
+  v_err_msg := NULL;
+  BEGIN
+    PERFORM public.register_goal_withdrawal(gen_random_uuid(), v_goal_b1, 10.00, '2026-05-01', 'Cross-tenant');
+  EXCEPTION WHEN sqlstate 'P0001' THEN
+    GET STACKED DIAGNOSTICS v_err_msg = MESSAGE_TEXT;
+    IF v_err_msg NOT LIKE '%Meta não encontrada, arquivada ou sem permissão de acesso%' THEN
+      RAISE EXCEPTION 'Bloqueio cross-tenant (resgate) retornou mensagem inesperada: %', v_err_msg;
+    END IF;
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado resgate de User A na meta de User B';
+  END IF;
+
+  v_blocked := false;
+  v_err_msg := NULL;
+  BEGIN
+    PERFORM public.archive_goal(v_goal_b1);
+  EXCEPTION WHEN sqlstate 'P0001' THEN
+    GET STACKED DIAGNOSTICS v_err_msg = MESSAGE_TEXT;
+    IF v_err_msg NOT LIKE '%Meta não encontrada ou sem permissão de acesso%' THEN
+      RAISE EXCEPTION 'Bloqueio cross-tenant (archive_goal) retornou mensagem inesperada: %', v_err_msg;
+    END IF;
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado arquivamento de User A na meta de User B';
+  END IF;
+
+  -- Exclusão cross-tenant bloqueada (SQL direto 42501 + RPCs P0001)
+  v_blocked := false;
+  BEGIN
+    DELETE FROM public.goal_deposits WHERE id = 'dddd0099-0000-4000-8000-000000000099';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado DELETE direto em goal_deposits de User B';
+  END IF;
+
+  v_blocked := false;
+  BEGIN
+    DELETE FROM public.goal_withdrawals WHERE id = 'wwww0098-0000-4000-8000-000000000098';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado DELETE direto em goal_withdrawals de User B';
+  END IF;
+
+  v_blocked := false;
+  v_err_msg := NULL;
+  BEGIN
+    PERFORM public.remove_goal_deposit('dddd0099-0000-4000-8000-000000000099');
+  EXCEPTION WHEN sqlstate 'P0001' THEN
+    GET STACKED DIAGNOSTICS v_err_msg = MESSAGE_TEXT;
+    IF v_err_msg NOT LIKE '%Sem permissão para excluir aporte de outro usuário%' THEN
+      RAISE EXCEPTION 'Bloqueio cross-tenant (remove_goal_deposit) retornou mensagem inesperada: %', v_err_msg;
+    END IF;
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado remove_goal_deposit de User A em aporte de User B';
+  END IF;
+
+  v_blocked := false;
+  v_err_msg := NULL;
+  BEGIN
+    PERFORM public.remove_goal_withdrawal('wwww0098-0000-4000-8000-000000000098');
+  EXCEPTION WHEN sqlstate 'P0001' THEN
+    GET STACKED DIAGNOSTICS v_err_msg = MESSAGE_TEXT;
+    IF v_err_msg NOT LIKE '%Sem permissão para excluir resgate de outro usuário%' THEN
+      RAISE EXCEPTION 'Bloqueio cross-tenant (remove_goal_withdrawal) retornou mensagem inesperada: %', v_err_msg;
+    END IF;
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'Deveria ter bloqueado remove_goal_withdrawal de User A em resgate de User B';
+  END IF;
+  RAISE NOTICE '✅ PASS [PG]: ACLs, bloqueio de DELETE físico, escrita em goal_yields e isolamento cross-tenant (leitura/edição/exclusão) validados.';
 
   -- 4.4 Aportes, FIFO retroativo e Idempotência A5
   v_res := public.register_goal_deposit(v_dep_retro, v_goal_a1, 100.00, '2026-01-05', 'yield_modal', 'Retroativo');
@@ -593,7 +789,7 @@ BEGIN
   END IF;
   RAISE NOTICE '✅ PASS [PG]: Aportes, reconstrução FIFO retroativa e idempotência A5 validados.';
 
-  -- 4.5 Resgates, bloqueio de saldo insuficiente e idempotência de resgate
+  -- 4.5 Resgates (parcial + total), bloqueio de saldo insuficiente e idempotência de resgate
   v_blocked := false;
   v_err_msg := NULL;
   BEGIN
@@ -611,15 +807,24 @@ BEGIN
 
   v_res := public.register_goal_withdrawal(v_wd_new, v_goal_new, 120.00, '2026-05-10', 'Uso parcial');
   IF (v_res->'goal'->>'current_amount')::numeric <> 80.00 THEN
-    RAISE EXCEPTION 'Saldo após resgate esperado 80.00, obtido %', v_res->'goal'->>'current_amount';
+    RAISE EXCEPTION 'Saldo após resgate parcial esperado 80.00, obtido %', v_res->'goal'->>'current_amount';
   END IF;
 
-  v_res := public.register_goal_withdrawal(v_wd_nodate, v_goal_new, 30.00);
-  v_res := public.register_goal_withdrawal(v_wd_nodate, v_goal_new, 30.00);
+  v_res := public.register_goal_withdrawal(v_wd_nodate, v_goal_new, 80.00);
+  IF (v_res->'goal'->>'current_amount')::numeric <> 0.00 THEN
+    RAISE EXCEPTION 'Saldo após resgate total esperado 0.00, obtido %', v_res->'goal'->>'current_amount';
+  END IF;
+  SELECT COALESCE(SUM(consumed_principal), 0) INTO v_sum
+  FROM public.goal_withdrawal_allocations WHERE deposit_id = v_dep_nodate;
+  IF v_sum <> 200.00 THEN
+    RAISE EXCEPTION 'Resgate total deveria consumir 100%% do lote (200.00), obtido %', v_sum;
+  END IF;
+
+  v_res := public.register_goal_withdrawal(v_wd_nodate, v_goal_new, 80.00);
   IF COALESCE((v_res->>'already_processed')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'Retry idempotente de resgate deveria retornar already_processed=true';
   END IF;
-  RAISE NOTICE '✅ PASS [PG]: Resgates FIFO e bloqueio de saldo insuficiente validados.';
+  RAISE NOTICE '✅ PASS [PG]: Resgates FIFO (parcial e total) e bloqueio de saldo insuficiente validados.';
 
   -- 4.6 Remoção de aporte e resgate
   v_blocked := false;
@@ -668,6 +873,14 @@ BEGIN
     RAISE EXCEPTION 'Meta arquivada não deveria aparecer no SELECT via RLS';
   END IF;
 
+  SELECT COUNT(*) INTO v_cnt
+  FROM public.goal_history_archive
+  WHERE original_goal_id = v_goal_new AND archived_reason = 'user_archived'
+    AND (goal_snapshot->>'id')::uuid = v_goal_new;
+  IF v_cnt <> 1 THEN
+    RAISE EXCEPTION 'Snapshot de v_goal_new deveria estar preservado em goal_history_archive';
+  END IF;
+
   v_blocked := false;
   v_err_msg := NULL;
   BEGIN
@@ -685,6 +898,31 @@ BEGIN
   RAISE NOTICE '✅ PASS [PG]: Arquivamento lógico e snapshot em goal_history_archive validados.';
 
   RESET ROLE;
+
+  -- 4.8 Invariantes financeiras e de FIFO globais (zero saldos negativos e zero alocações órfãs)
+  SELECT COUNT(*) INTO v_cnt
+  FROM (
+    SELECT g.id FROM public.goals g WHERE COALESCE(g.current_amount, 0) < 0
+    UNION ALL
+    SELECT a.id FROM public.goal_withdrawal_allocations a
+    LEFT JOIN public.goals g ON g.id = a.goal_id AND g.user_id = a.user_id
+    LEFT JOIN public.goal_withdrawals w ON w.id = a.withdrawal_id AND w.goal_id = a.goal_id AND w.user_id = a.user_id
+    LEFT JOIN public.goal_deposits d ON d.id = a.deposit_id AND d.goal_id = a.goal_id AND d.user_id = a.user_id
+    WHERE g.id IS NULL OR w.id IS NULL OR (a.deposit_id IS NOT NULL AND d.id IS NULL)
+    UNION ALL
+    SELECT w.id FROM public.goal_withdrawals w
+    LEFT JOIN public.goal_withdrawal_allocations a ON a.withdrawal_id = w.id
+    GROUP BY w.id, w.amount
+    HAVING round(COALESCE(SUM(a.consumed_principal), 0), 2) <> round(w.amount, 2)
+    UNION ALL
+    SELECT d.id FROM public.goal_deposits d
+    JOIN public.goal_withdrawal_allocations a ON a.deposit_id = d.id
+    GROUP BY d.id, d.amount
+    HAVING round(COALESCE(SUM(a.consumed_principal), 0), 2) > round(d.amount, 2)
+  ) inv;
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'Invariante financeira/FIFO violada após Etapa 4 (% ocorrência(s))', v_cnt;
+  END IF;
 END $$;
 
 -- Snapshot completo registro-a-registro antes do Rollback
@@ -709,7 +947,7 @@ BEGIN
     'pre_rollback',
     'after_rollback',
     'V3 -> Rollback',
-    ARRAY['goals_core', 'goals_deleted_at', 'goal_deposits', 'goal_withdrawals', 'goal_yields', 'goal_withdrawal_allocations_semantic', 'goal_history_archive']
+    ARRAY['goals_core', 'goals_deleted_at', 'goal_deposits', 'goal_withdrawals', 'goal_yields', 'goal_withdrawal_allocations_exact', 'goal_withdrawal_allocations_semantic', 'goal_history_archive']
   );
   IF to_regclass('public.goal_history_archive') IS NULL
      OR to_regclass('public.goal_withdrawal_allocations') IS NULL
@@ -924,6 +1162,11 @@ DECLARE
   v_dup_constraints integer := 0;
   v_dup_fk_defs integer := 0;
   v_dup_unique_defs integer := 0;
+  v_dup_index_defs integer := 0;
+  v_dup_triggers integer := 0;
+  v_dup_policies integer := 0;
+  v_public_policies integer := 0;
+  v_orphan_allocs integer := 0;
 BEGIN
   SELECT COUNT(*) INTO v_cnt
   FROM pg_constraint c
@@ -954,6 +1197,7 @@ BEGIN
       'public.goals'::regclass,
       'public.goal_deposits'::regclass,
       'public.goal_withdrawals'::regclass,
+      'public.goal_yields'::regclass,
       'public.goal_withdrawal_allocations'::regclass,
       'public.goal_history_archive'::regclass
     )
@@ -969,6 +1213,7 @@ BEGIN
       'public.goals'::regclass,
       'public.goal_deposits'::regclass,
       'public.goal_withdrawals'::regclass,
+      'public.goal_yields'::regclass,
       'public.goal_withdrawal_allocations'::regclass
     )
       AND contype = 'f'
@@ -984,6 +1229,7 @@ BEGIN
       'public.goals'::regclass,
       'public.goal_deposits'::regclass,
       'public.goal_withdrawals'::regclass,
+      'public.goal_yields'::regclass,
       'public.goal_withdrawal_allocations'::regclass,
       'public.goal_history_archive'::regclass
     )
@@ -992,9 +1238,70 @@ BEGIN
     HAVING COUNT(*) > 1
   ) dup_uniques;
 
-  IF (v_dup_constraints + v_dup_fk_defs + v_dup_unique_defs) > 0 THEN
-    RAISE EXCEPTION 'FALHA DE IDEMPOTÊNCIA (Etapa 9): constraints duplicadas detectadas (names=%, fks=%, uniques=%).',
-      v_dup_constraints, v_dup_fk_defs, v_dup_unique_defs;
+  SELECT COUNT(*) INTO v_dup_index_defs
+  FROM (
+    SELECT
+      i.indrelid,
+      i.indkey::text,
+      i.indisunique,
+      COALESCE(pg_get_expr(i.indpred, i.indrelid), '') AS pred,
+      COALESCE(pg_get_expr(i.indexprs, i.indrelid), '') AS exprs
+    FROM pg_index i
+    WHERE i.indrelid IN (
+      'public.goals'::regclass,
+      'public.goal_deposits'::regclass,
+      'public.goal_withdrawals'::regclass,
+      'public.goal_yields'::regclass,
+      'public.goal_withdrawal_allocations'::regclass,
+      'public.goal_history_archive'::regclass
+    )
+    GROUP BY i.indrelid, i.indkey::text, i.indisunique, pred, exprs
+    HAVING COUNT(*) > 1
+  ) dup_idxs;
+
+  SELECT COUNT(*) INTO v_dup_triggers
+  FROM (
+    SELECT tgrelid, tgfoid, tgtype
+    FROM pg_trigger
+    WHERE tgrelid IN (
+      'public.goals'::regclass,
+      'public.goal_deposits'::regclass,
+      'public.goal_withdrawals'::regclass,
+      'public.goal_yields'::regclass,
+      'public.goal_withdrawal_allocations'::regclass,
+      'public.goal_history_archive'::regclass
+    )
+      AND NOT tgisinternal
+    GROUP BY tgrelid, tgfoid, tgtype
+    HAVING COUNT(*) > 1
+  ) dup_trgs;
+
+  SELECT COUNT(*) INTO v_dup_policies
+  FROM (
+    SELECT tablename, cmd, roles
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('goals', 'goal_deposits', 'goal_withdrawals', 'goal_yields', 'goal_withdrawal_allocations', 'goal_history_archive')
+    GROUP BY tablename, cmd, roles
+    HAVING COUNT(*) > 1
+  ) dup_pols;
+
+  SELECT COUNT(*) INTO v_public_policies
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename IN ('goals', 'goal_deposits', 'goal_withdrawals', 'goal_yields', 'goal_withdrawal_allocations', 'goal_history_archive')
+    AND 'public' = ANY(roles);
+
+  SELECT COUNT(*) INTO v_orphan_allocs
+  FROM public.goal_withdrawal_allocations a
+  LEFT JOIN public.goals g ON g.id = a.goal_id AND g.user_id = a.user_id
+  LEFT JOIN public.goal_withdrawals w ON w.id = a.withdrawal_id AND w.goal_id = a.goal_id AND w.user_id = a.user_id
+  LEFT JOIN public.goal_deposits d ON d.id = a.deposit_id AND d.goal_id = a.goal_id AND d.user_id = a.user_id
+  WHERE g.id IS NULL OR w.id IS NULL OR (a.deposit_id IS NOT NULL AND d.id IS NULL);
+
+  IF (v_dup_constraints + v_dup_fk_defs + v_dup_unique_defs + v_dup_index_defs + v_dup_triggers + v_dup_policies + v_public_policies + v_orphan_allocs) > 0 THEN
+    RAISE EXCEPTION 'FALHA DE IDEMPOTÊNCIA (Etapa 9): duplicidades ou desvios detectados (names=%, fks=%, uniques=%, indexes=%, triggers=%, policies=%, public_pols=%, orphans=%).',
+      v_dup_constraints, v_dup_fk_defs, v_dup_unique_defs, v_dup_index_defs, v_dup_triggers, v_dup_policies, v_public_policies, v_orphan_allocs;
   END IF;
 
   PERFORM pg_temp.capture_phase_snapshot('post_second_v3', true);
@@ -1005,7 +1312,7 @@ BEGIN
     ARRAY['goals_core', 'goals_deleted_at', 'goal_deposits', 'goal_withdrawals', 'goal_yields', 'goal_withdrawal_allocations_semantic', 'goal_history_archive']
   );
 
-  RAISE NOTICE '✅ PASS [PG Etapas 8 e 9]: 2ª execução consecutiva da V3 100%% idempotente, sem constraints duplicadas e com preservação total linha-a-linha dos dados!';
+  RAISE NOTICE '✅ PASS [PG Etapas 8 e 9]: 2ª execução consecutiva da V3 100%% idempotente, sem constraints/índices/triggers/políticas duplicadas e com preservação total linha-a-linha dos dados!';
 END $$;
 
 DROP TABLE IF EXISTS _homolog_row_snapshots;
