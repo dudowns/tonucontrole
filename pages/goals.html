@@ -34,7 +34,7 @@
     <link rel="stylesheet" href="../css/sync.css?v=3.2.1">
     <link rel="stylesheet" href="../css/sync-status.css?v=3.2.1">
     <link rel="stylesheet" href="../css/dark-theme.css?v=3.2.37">
-    <link rel="stylesheet" href="../css/goals-redesign.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/goals-redesign.css?v=2.0.0">
     <link rel="stylesheet" href="../css/post-login-transition.css?v=3.2.9">
 
     <!-- Device Router & Anti-flicker Theme Init -->
@@ -174,6 +174,33 @@
                     <p class="sub goals-subtitle">Acompanhe seus planos e faça seu patrimônio avançar</p>
                 </div>
                 <div class="topbar-actions">
+                    <!-- Controle Temporal integrado no cabeçalho -->
+                    <div class="temporal-control-bar temporal-control-inline" role="region" aria-label="Selecionar ciclo das metas">
+                        <div class="year-stepper-wrap" id="yearStepperWrapper">
+                            <div class="year-stepper">
+                                <button type="button" class="step-btn" onclick="changeYear(-1)" title="Ano anterior" aria-label="Ano anterior">
+                                    <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                                </button>
+                                <div class="current-year-label">
+                                    <span id="labelCurrentYear">----</span>
+                                </div>
+                                <button type="button" class="step-btn" onclick="changeYear(1)" title="Próximo ano" aria-label="Próximo ano">
+                                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <span id="yearStatusBadge" class="year-badge-status status-badge-current">Ciclo Atual</span>
+                        </div>
+
+                        <div class="view-mode-toggle" role="group" aria-label="Modo de visualização temporal">
+                            <button type="button" id="btnViewYear" class="view-mode-btn active" onclick="setTemporalMode('year')">
+                                <i class="fas fa-calendar-alt" aria-hidden="true"></i> Anual
+                            </button>
+                            <button type="button" id="btnViewContinuous" class="view-mode-btn" onclick="setTemporalMode('continuous')">
+                                <i class="fas fa-infinity" aria-hidden="true"></i> Longo Prazo
+                            </button>
+                        </div>
+                    </div>
+
                     <button class="theme-toggle-btn" onclick="toggleTheme()" title="Alternar Modo Escuro / Claro"
                         aria-label="Alternar tema">
                         <i class="fas fa-moon" aria-hidden="true"></i>
@@ -194,188 +221,237 @@
             CONTEÚDO - COMPLETO
             ========================================== -->
             <div class="content" id="main-content">
-                <!-- HERO / STATS BAR DE METAS -->
-                <section class="goals-hero-card" id="goalsHeroStats" aria-label="Resumo Geral das Metas">
-                    <div class="hero-stats-grid">
-                        <div class="hero-stat-item">
-                            <div class="hero-stat-icon purple">
-                                <i class="fas fa-wallet"></i>
+                <!-- LINHA HERO ASSIMÉTRICA: PERSPECTIVA DE PROGRESSO + SIMULAÇÃO CDI -->
+                <div class="goals-overview-grid">
+                    <section class="goals-hero-card" id="goalsHeroStats" aria-label="Resumo Geral das Metas">
+                        <div class="hero-card-header">
+                            <div class="hero-card-title-wrap">
+                                <span class="hero-title-icon" aria-hidden="true">
+                                    <i class="fas fa-arrow-trend-up"></i>
+                                </span>
+                                <h2>Seu progresso, em perspectiva</h2>
                             </div>
-                            <div class="hero-stat-data">
-                                <span class="hero-stat-label">Total Poupado</span>
-                                <strong class="hero-stat-value" id="statsTotalAccumulated">R$ 0,00</strong>
-                            </div>
+                            <span class="hero-status-meta">
+                                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                <span id="statsCompletedCount">0 de 0</span> concluídas
+                            </span>
                         </div>
 
-                        <div class="hero-stat-item">
-                            <div class="hero-stat-icon blue">
-                                <i class="fas fa-bullseye"></i>
+                        <div class="hero-stats-grid">
+                            <div class="hero-stat-item hero-stat-primary">
+                                <div class="hero-stat-data">
+                                    <strong class="hero-stat-value hero-stat-value--lg" id="statsTotalAccumulated">R$ 0,00</strong>
+                                    <span class="hero-stat-label">Já acumulado</span>
+                                </div>
                             </div>
-                            <div class="hero-stat-data">
-                                <span class="hero-stat-label">Objetivo Global</span>
-                                <strong class="hero-stat-value" id="statsGlobalTarget">R$ 0,00</strong>
-                            </div>
-                        </div>
 
-                        <div class="hero-stat-item">
-                            <div class="hero-stat-icon green">
-                                <i class="fas fa-trophy"></i>
+                            <div class="hero-stat-item">
+                                <div class="hero-stat-data">
+                                    <strong class="hero-stat-value" id="statsGlobalTarget">R$ 0,00</strong>
+                                    <span class="hero-stat-label">Meta total</span>
+                                </div>
                             </div>
-                            <div class="hero-stat-data">
-                                <span class="hero-stat-label">Metas Concluídas</span>
-                                <strong class="hero-stat-value" id="statsCompletedCount">0 de 0</strong>
-                            </div>
-                        </div>
 
-                        <div class="hero-stat-item highlight">
-                            <div class="hero-stat-progress-wrap">
-                                <div class="hero-stat-progress-header">
-                                    <span class="hero-stat-label">Progresso Geral</span>
+                            <div class="hero-stat-item">
+                                <div class="hero-stat-data">
                                     <strong class="hero-stat-pct" id="statsGlobalProgressPct">0%</strong>
+                                    <span class="hero-stat-label">Concluído</span>
                                 </div>
-                                <div class="hero-stat-bar">
-                                    <div class="hero-stat-bar-fill" id="statsGlobalProgressBar" style="width: 0%;"></div>
-                                </div>
-                                <span class="hero-stat-sub" id="statsRemainingGlobal">Faltam R$ 0,00 para todas as metas</span>
                             </div>
                         </div>
-                    </div>
-                </section>
 
-                <!-- ==========================================
-                BARRA DE CONTROLE TEMPORAL (ANO VS LONGO PRAZO)
-                ========================================== -->
-                <div class="temporal-control-bar">
-                    <div class="year-stepper-wrap" id="yearStepperWrapper">
-                        <div class="year-stepper">
-                            <button type="button" class="step-btn" onclick="changeYear(-1)" title="Ano anterior" aria-label="Ano anterior">
-                                <i class="fas fa-chevron-left"></i>
-                            </button>
-                            <div class="current-year-label">
-                                <span id="labelCurrentYear">----</span>
+                        <div class="hero-progress-section">
+                            <div class="hero-stat-bar">
+                                <div class="hero-stat-bar-fill" id="statsGlobalProgressBar" style="width: 0%;"></div>
                             </div>
-                            <button type="button" class="step-btn" onclick="changeYear(1)" title="Próximo ano" aria-label="Próximo ano">
-                                <i class="fas fa-chevron-right"></i>
-                            </button>
                         </div>
-                        <span id="yearStatusBadge" class="year-badge-status status-badge-current">Ciclo Atual</span>
-                    </div>
 
-                    <div class="view-mode-toggle">
-                        <button type="button" id="btnViewYear" class="view-mode-btn active" onclick="setTemporalMode('year')">
-                            <i class="fas fa-calendar-alt"></i> Anual
-                        </button>
-                        <button type="button" id="btnViewContinuous" class="view-mode-btn" onclick="setTemporalMode('continuous')">
-                            <i class="fas fa-infinity"></i> Longo Prazo
-                        </button>
-                    </div>
-                </div>
+                        <div class="hero-insight-strip">
+                            <i class="far fa-lightbulb" aria-hidden="true"></i>
+                            <span class="hero-stat-sub" id="statsRemainingGlobal">Faltam R$ 0,00 para alcançar todos os sonhos</span>
+                        </div>
+                    </section>
 
-                <!-- ==========================================
-                BANNER DE RESUMO DO CICLO DE CONQUISTAS
-                ========================================== -->
-                <div class="cycle-summary-banner">
-                    <div>
-                        <h2 id="cycleTitle"><i class="fas fa-trophy" style="color: #F59E0B;"></i> Checklist de Conquistas</h2>
-                        <p id="cycleSubtitle">Objetivos prioritários definidos para este ciclo anual</p>
-                    </div>
-                    <div class="cycle-score-box">
-                        <div class="cycle-score-value" id="cycleScoreText">0 / 0</div>
-                        <div class="cycle-score-label" id="cycleScorePct">0% Conquistadas</div>
-                    </div>
-                </div>
-
-                <!-- ==========================================
-                ITEM 12: CDI & RENDIMENTOS AUTOMÁTICOS DAS METAS
-                ========================================== -->
-                <section class="cdi-yield-banner" id="cdiYieldBanner">
-                    <div class="cdi-yield-head">
-                        <div class="cdi-yield-brand">
-                            <div class="cdi-yield-icon">
-                                <i class="fas fa-chart-line"></i>
+                    <!-- SIMULAÇÃO CDI COM PROJEÇÃO VISUAL -->
+                    <section class="cdi-yield-banner" id="cdiYieldBanner" aria-label="Simulação CDI das Metas">
+                        <div class="cdi-yield-head">
+                            <div class="cdi-yield-brand">
+                                <div class="cdi-yield-icon" aria-hidden="true">
+                                    <i class="fas fa-chart-line"></i>
+                                </div>
+                                <div>
+                                    <h3 class="cdi-yield-title">Simulação CDI</h3>
+                                </div>
                             </div>
-                            <div>
-                                <h3 class="cdi-yield-title">
-                                    Rendimento Automático CDI das Metas
-                                </h3>
+                            <span class="cdi-estimate-label">Estimativa</span>
+                        </div>
+
+                        <div class="cdi-overview-body">
+                            <div class="cdi-metrics-col">
                                 <span class="cdi-yield-status" id="cdiStatusText">
                                     Taxa CDI Atual: ~10,65% a.a. (BCB SGS 12) • 100% CDI
                                 </span>
+
+                                <div class="cdi-primary-readout">
+                                    <span class="cdi-net-caption">Saldo líquido estimado</span>
+                                    <div class="cdi-stat-val cdi-stat-val--blue" id="cdiStatLiquido">R$ 0,00</div>
+                                    <div class="cdi-net-yield-line">
+                                        Rend. líquido: <strong id="cdiStatNetYield" class="cdi-stat-val--green">+ R$ 0,00</strong>
+                                    </div>
+                                </div>
+
+                                <div class="cdi-breakdown-mini">
+                                    <div class="cdi-mini-row">
+                                        <span>Aportado</span>
+                                        <strong id="cdiStatAportado">R$ 0,00</strong>
+                                    </div>
+                                    <div class="cdi-mini-row">
+                                        <span>Rend. bruto</span>
+                                        <strong id="cdiStatBruto" class="cdi-stat-val--green">+ R$ 0,00</strong>
+                                    </div>
+                                    <div class="cdi-mini-row">
+                                        <span>IOF est.</span>
+                                        <strong id="cdiStatIOF" class="cdi-stat-val--red">- R$ 0,00</strong>
+                                    </div>
+                                    <div class="cdi-mini-row">
+                                        <span>IR est.</span>
+                                        <strong id="cdiStatIR" class="cdi-stat-val--amber">- R$ 0,00</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="cdi-chart-col">
+                                <div id="cdiProjectionChart" class="cdi-projection-chart">
+                                    <svg viewBox="0 0 240 105" class="cdi-svg-chart" aria-hidden="true">
+                                        <line x1="12" y1="84" x2="228" y2="84" stroke="rgba(37,99,235,0.22)" stroke-width="2" stroke-dasharray="4 4"/>
+                                        <text x="120" y="56" text-anchor="middle" fill="#64748B" font-size="11" font-weight="600">Calculando projeção...</text>
+                                    </svg>
+                                </div>
                             </div>
                         </div>
-                        <div class="cdi-yield-notes">
-                            <div><i class="fas fa-shield-alt cdi-note-icon-green"></i> IOF e IR regressivo por tempo de aporte</div>
-                            <div class="cdi-yield-notes-sub"><i class="fas fa-calendar-day cdi-note-icon-blue"></i> Rendimento acumulado dia a dia útil</div>
+
+                        <div class="cdi-yield-foot">
+                            <span class="cdi-sync-note">
+                                <i class="fas fa-check-circle" aria-hidden="true"></i> IOF e IR regressivos dia a dia útil
+                            </span>
+                            <span class="cdi-disclaimer">Estimativa, não é garantia de retorno.</span>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- WORKSPACE INFERIOR ASSIMÉTRICO: LISTA HORIZONTAL DE METAS + COLUNA DE CONTEXTO -->
+                <div class="goals-workspace-grid">
+                    <div class="goals-main-col">
+                        <div class="goals-section-header">
+                            <div class="goals-section-title">
+                                <span class="goals-section-icon" aria-hidden="true"><i class="fas fa-bullseye"></i></span>
+                                <h2>Suas metas</h2>
+                            </div>
+                            <div class="goals-search-wrap">
+                                <div class="search-input-box">
+                                    <i class="fas fa-search search-icon" aria-hidden="true"></i>
+                                    <input type="text" id="goalsSearchInput" placeholder="Buscar por título ou valor..." oninput="handleGoalsSearch(event)" aria-label="Pesquisar metas">
+                                    <button type="button" class="search-clear-btn hidden" id="goalsSearchClearBtn" onclick="clearGoalsSearch()" title="Limpar busca" aria-label="Limpar busca">
+                                        <i class="fas fa-times" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="goals-toolbar">
+                            <div class="goals-tabs" role="tablist" aria-label="Filtrar metas">
+                                <button type="button" class="goal-tab-btn active" data-filter="all" onclick="setGoalsFilter('all')">
+                                    Todas <span class="tab-badge" id="badgeFilterAll">0</span>
+                                </button>
+                                <button type="button" class="goal-tab-btn" data-filter="project" onclick="setGoalsFilter('project')">
+                                    📌 Projetos <span class="tab-badge" id="badgeFilterProject">0</span>
+                                </button>
+                                <button type="button" class="goal-tab-btn" data-filter="financial" onclick="setGoalsFilter('financial')">
+                                    💰 Dinheiro <span class="tab-badge" id="badgeFilterFinancial">0</span>
+                                </button>
+                                <button type="button" class="goal-tab-btn" data-filter="auto" onclick="setGoalsFilter('auto')">
+                                    ⚡ Automáticas <span class="tab-badge" id="badgeFilterAuto">0</span>
+                                </button>
+                                <button type="button" class="goal-tab-btn" data-filter="completed" onclick="setGoalsFilter('completed')">
+                                    🏆 Concluídas <span class="tab-badge" id="badgeFilterCompleted">0</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- LISTA DE METAS -->
+                        <div class="goals-grid" id="goalsContainer">
+                            <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
+                                <span class="empty-icon">🎯</span>
+                                <h3>Nenhuma meta ainda</h3>
+                                <p>Defina seus objetivos financeiros e acompanhe seu progresso!</p>
+                                <button class="btn btn-primary" onclick="openModal()" style="margin-top:10px; font-size:13px;"
+                                    aria-label="Criar primeira meta">
+                                    <i class="fas fa-plus" aria-hidden="true"></i> Criar primeira meta
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="cdi-yield-grid">
-                        <div class="cdi-stat-card">
-                            <span class="cdi-stat-label">Aportado</span>
-                            <div class="cdi-stat-val" id="cdiStatAportado">R$ 0,00</div>
-                        </div>
-                        <div class="cdi-stat-card">
-                            <span class="cdi-stat-label cdi-stat-label--green">Rend. Bruto</span>
-                            <div class="cdi-stat-val cdi-stat-val--green" id="cdiStatBruto">+ R$ 0,00</div>
-                        </div>
-                        <div class="cdi-stat-card">
-                            <span class="cdi-stat-label cdi-stat-label--red">IOF Estimado</span>
-                            <div class="cdi-stat-val cdi-stat-val--red" id="cdiStatIOF">- R$ 0,00</div>
-                        </div>
-                        <div class="cdi-stat-card">
-                            <span class="cdi-stat-label cdi-stat-label--amber">IR Estimado</span>
-                            <div class="cdi-stat-val cdi-stat-val--amber" id="cdiStatIR">- R$ 0,00</div>
-                        </div>
-                        <div class="cdi-stat-card cdi-stat-card--net">
-                            <span class="cdi-stat-label cdi-stat-label--blue">Saldo Líquido</span>
-                            <div class="cdi-stat-val cdi-stat-val--blue" id="cdiStatLiquido">R$ 0,00</div>
+                    <!-- RAIL CONTEXTUAL DIREITO: PRÓXIMO MARCO & ÚLTIMOS APORTES -->
+                    <aside class="goals-side-rail" aria-label="Destaques e Histórico">
+                        <section class="side-rail-card milestone-card" aria-label="Próximo marco">
+                            <div class="rail-card-header">
+                                <span class="rail-icon star" aria-hidden="true"><i class="fas fa-star"></i></span>
+                                <h3>Próximo marco</h3>
+                            </div>
+
+                            <div class="milestone-headline" id="nextMilestoneHeadline">Calculando marco...</div>
+                            <div class="milestone-track">
+                                <div class="milestone-fill" id="nextMilestoneBar" style="width: 0%;"></div>
+                            </div>
+                            <div class="milestone-meta">
+                                <span id="nextMilestoneRemaining">Carregando saldo...</span>
+                                <span class="milestone-deadline" id="nextMilestoneDeadline">—</span>
+                            </div>
+
+                            <div class="cycle-summary-banner" aria-label="Resumo do Ciclo">
+                                <div class="cycle-summary-copy">
+                                    <h2 id="cycleTitle"><i class="fas fa-trophy" style="color: #F59E0B;"></i> Checklist de Conquistas</h2>
+                                    <p id="cycleSubtitle">Objetivos prioritários definidos para este ciclo</p>
+                                </div>
+                                <div class="cycle-score-box">
+                                    <div class="cycle-score-value" id="cycleScoreText">0 / 0</div>
+                                    <div class="cycle-score-label" id="cycleScorePct">0% Conquistadas</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="side-rail-card deposits-card" aria-label="Últimos aportes">
+                            <div class="rail-card-header-split">
+                                <div class="rail-card-header">
+                                    <span class="rail-icon history" aria-hidden="true"><i class="fas fa-clock-rotate-left"></i></span>
+                                    <h3>Últimos aportes</h3>
+                                </div>
+                                <button type="button" class="rail-link-btn" id="recentDepositsHistoryBtn">
+                                    Ver histórico <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+
+                            <div id="recentDepositsTimeline" class="recent-deposits-timeline">
+                                <div class="recent-deposits-empty">Nenhum aporte registrado ainda.</div>
+                            </div>
+                        </section>
+                    </aside>
+                </div>
+
+                <!-- FAIXA DE DICA E AÇÃO RÁPIDA -->
+                <section class="goals-tip-banner" aria-label="Dica do TonuControle">
+                    <div class="goals-tip-content">
+                        <span class="goals-tip-icon" aria-hidden="true"><i class="fas fa-chart-line"></i></span>
+                        <div>
+                            <strong>Dica do TonuControle</strong>
+                            <p id="goalsDynamicTipText">Investir regularmente, mesmo que pouco, faz uma grande diferença no longo prazo.</p>
                         </div>
                     </div>
+                    <button type="button" class="btn-tip-action" id="btnOpenPrimaryCdi" disabled>
+                        Analisar rendimento CDI <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </button>
                 </section>
-
-                <!-- BARRA DE FILTROS E PESQUISA -->
-                <div class="goals-toolbar">
-                    <div class="goals-tabs" role="tablist" aria-label="Filtrar metas">
-                        <button type="button" class="goal-tab-btn active" data-filter="all" onclick="setGoalsFilter('all')">
-                            Todas <span class="tab-badge" id="badgeFilterAll">0</span>
-                        </button>
-                        <button type="button" class="goal-tab-btn" data-filter="project" onclick="setGoalsFilter('project')">
-                            📌 Projetos <span class="tab-badge" id="badgeFilterProject">0</span>
-                        </button>
-                        <button type="button" class="goal-tab-btn" data-filter="financial" onclick="setGoalsFilter('financial')">
-                            💰 Dinheiro <span class="tab-badge" id="badgeFilterFinancial">0</span>
-                        </button>
-                        <button type="button" class="goal-tab-btn" data-filter="auto" onclick="setGoalsFilter('auto')">
-                            ⚡ Automáticas <span class="tab-badge" id="badgeFilterAuto">0</span>
-                        </button>
-                        <button type="button" class="goal-tab-btn" data-filter="completed" onclick="setGoalsFilter('completed')">
-                            🏆 Concluídas <span class="tab-badge" id="badgeFilterCompleted">0</span>
-                        </button>
-                    </div>
-
-                    <div class="goals-search-wrap">
-                        <div class="search-input-box">
-                            <i class="fas fa-search search-icon"></i>
-                            <input type="text" id="goalsSearchInput" placeholder="Buscar por título ou valor..." oninput="handleGoalsSearch(event)" aria-label="Pesquisar metas">
-                            <button type="button" class="search-clear-btn hidden" id="goalsSearchClearBtn" onclick="clearGoalsSearch()" title="Limpar busca">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- GRID DE CARDS DE METAS -->
-                <div class="goals-grid" id="goalsContainer">
-                    <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
-                        <span class="empty-icon">🎯</span>
-                        <h3>Nenhuma meta ainda</h3>
-                        <p>Defina seus objetivos financeiros e acompanhe seu progresso!</p>
-                        <button class="btn btn-primary" onclick="openModal()" style="margin-top:10px; font-size:13px;"
-                            aria-label="Criar primeira meta">
-                            <i class="fas fa-plus" aria-hidden="true"></i> Criar primeira meta
-                        </button>
-                    </div>
-                </div>
             </div>
         </main>
     </div>

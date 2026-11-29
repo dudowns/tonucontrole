@@ -1161,6 +1161,10 @@ function updateGoalsStats(goals) {
     if (typeof updateCdiGlobalCard === 'function') {
         updateCdiGlobalCard(goals);
     }
+
+    if (typeof _renderGoalsMilestoneAndTip === 'function') {
+        _renderGoalsMilestoneAndTip(goals);
+    }
 }
 
 // Verifica se a meta está concluída independente do tipo
@@ -3332,6 +3336,190 @@ async function updateCdiGlobalCard(goals) {
     if (elLiquido) {
         if (anim) anim(elLiquido, totalNet, formatCurrency);
         else elLiquido.textContent = formatCurrency(totalNet);
+    }
+
+    if (typeof _renderGoalsVisualPanels === 'function') {
+        _renderGoalsVisualPanels(goalsList, allDeposits, {
+            totalAportado,
+            totalGrossYield,
+            totalIOF,
+            totalIR,
+            totalNetYield,
+            totalNet,
+            annualizedRate
+        });
+    }
+}
+
+function _renderGoalsMilestoneAndTip(goals) {
+    if (typeof document === 'undefined') return;
+    const list = Array.isArray(goals) ? goals : [];
+
+    const elHeadline = document.getElementById('nextMilestoneHeadline');
+    const elBar = document.getElementById('nextMilestoneBar');
+    const elRemaining = document.getElementById('nextMilestoneRemaining');
+    const elDeadline = document.getElementById('nextMilestoneDeadline');
+
+    if (elHeadline && elBar && elRemaining && elDeadline) {
+        const candidates = list
+            .filter(g => !g.deleted_at && !isGoalComplete(g) && (Number(g.target_amount) || 0) > 0)
+            .map(g => {
+                const target = Number(g.target_amount) || 0;
+                let current = Number(g._confirmedAmount ?? g.current_amount) || 0;
+                if (g.type === 'dividends' && typeof getMonthlyDividendsTotal === 'function') {
+                    current = getMonthlyDividendsTotal();
+                } else if ((g.type === 'wealth' || g.type === 'net_worth')) {
+                    current = cachedTotalEquity || 0;
+                }
+                const pct = target > 0 ? Math.min(99.9, (current / target) * 100) : 0;
+                const milestones = [25, 50, 75, 90, 100];
+                const nextM = milestones.find(m => m > pct) || 100;
+                const nextTargetVal = target * (nextM / 100);
+                const missingToMilestone = Math.max(0, nextTargetVal - current);
+                return { goal: g, current, target, pct, nextM, missingToMilestone };
+            })
+            .sort((a, b) => (a.nextM - a.pct) - (b.nextM - b.pct));
+
+        if (candidates.length > 0) {
+            const top = candidates[0];
+            elHeadline.textContent = `${top.nextM}% de ${top.goal.title}`;
+            elBar.style.width = `${Math.max(4, Math.min(100, Math.round(top.pct)))}%`;
+            elRemaining.textContent = `Faltam ${formatCurrency(top.missingToMilestone)} para o marco`;
+            elDeadline.textContent = top.goal.deadline
+                ? `Até: ${typeof formatDate === 'function' ? formatDate(top.goal.deadline) : top.goal.deadline}`
+                : (resolveGoalYear(top.goal) === 'continuous' ? 'Longo Prazo' : `Ciclo ${resolveGoalYear(top.goal)}`);
+        } else if (list.length > 0) {
+            elHeadline.textContent = 'Objetivos concluídos!';
+            elBar.style.width = '100%';
+            elRemaining.textContent = 'Todas as metas com valor definido atingidas';
+            elDeadline.textContent = `Ciclo ${currentCycleYear}`;
+        } else {
+            elHeadline.textContent = 'Nenhum marco próximo';
+            elBar.style.width = '0%';
+            elRemaining.textContent = 'Crie uma meta para acompanhar marcos';
+            elDeadline.textContent = 'Sem prazo';
+        }
+    }
+
+    const tipEl = document.getElementById('goalsDynamicTipText');
+    const tipBtn = document.getElementById('btnOpenPrimaryCdi');
+    const primaryFinGoal = list.find(g => !g.deleted_at && (g.type === 'financial' || !g.type) && !isGoalComplete(g))
+        || list.find(g => !g.deleted_at && (g.type === 'financial' || !g.type));
+
+    if (tipEl) {
+        if (list.length === 0) {
+            tipEl.textContent = 'Defina sua primeira meta financeira ou de projeto para acompanhar marcos e rendimentos automáticos.';
+        } else if (primaryFinGoal) {
+            tipEl.textContent = `Aportes constantes em "${primaryFinGoal.title}" potencializam os juros compostos no CDI ao longo do ciclo.`;
+        } else {
+            tipEl.textContent = 'Manter constância nos aportes mensais acelera suas conquistas com menor esforço no longo prazo.';
+        }
+    }
+
+    if (tipBtn) {
+        if (primaryFinGoal) {
+            tipBtn.disabled = false;
+            tipBtn.onclick = () => openGoalYieldModal(primaryFinGoal.id);
+        } else {
+            tipBtn.disabled = true;
+            tipBtn.onclick = null;
+        }
+    }
+}
+
+function _renderGoalsVisualPanels(goals, allDeposits, cdiStats) {
+    if (typeof document === 'undefined') return;
+    const netYield = Number(cdiStats?.totalNetYield) || 0;
+    const totalAportado = Number(cdiStats?.totalAportado) || 0;
+    const totalNet = Number(cdiStats?.totalNet) || 0;
+
+    const elNetYield = document.getElementById('cdiStatNetYield');
+    if (elNetYield) {
+        elNetYield.textContent = `+ ${formatCurrency(netYield)}`;
+    }
+
+    const chartWrap = document.getElementById('cdiProjectionChart');
+    if (chartWrap) {
+        if (totalAportado <= 0) {
+            chartWrap.innerHTML = `
+                <svg viewBox="0 0 240 105" class="cdi-svg-chart" aria-hidden="true">
+                    <line x1="12" y1="84" x2="228" y2="84" stroke="rgba(37,99,235,0.22)" stroke-width="2" stroke-dasharray="4 4"/>
+                    <text x="120" y="56" text-anchor="middle" fill="#64748B" font-size="11" font-weight="600">Sem aportes em metas financeiras</text>
+                </svg>
+            `;
+        } else {
+            const annPct = parseFloat(String(cdiStats?.annualizedRate || '10.65').replace(',', '.')) || 10.65;
+            const monthlyFactor = Math.pow(1 + (annPct / 100), 1 / 12) - 1;
+            const baseVal = totalNet > 0 ? totalNet : totalAportado;
+            const points = [0, 1, 2, 3, 4, 5, 6].map(m => baseVal * Math.pow(1 + monthlyFactor, m));
+            const minV = points[0];
+            const maxV = Math.max(points[points.length - 1], minV + 1);
+            const coords = points.map((val, idx) => {
+                const x = 14 + idx * 35;
+                const ratio = (val - minV) / (maxV - minV);
+                const y = 84 - ratio * 52;
+                return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+            });
+            const polyline = coords.map(c => `${c.x},${c.y}`).join(' ');
+            const areaPath = `M ${coords[0].x} 94 L ${coords.map(c => `${c.x} ${c.y}`).join(' L ')} L ${coords[coords.length - 1].x} 94 Z`;
+            const dots = coords.map((c, idx) =>
+                `<circle cx="${c.x}" cy="${c.y}" r="${idx === coords.length - 1 ? 4 : 3}" fill="#FFFFFF" stroke="#2563EB" stroke-width="2" />`
+            ).join('');
+            const projected6mGain = Math.max(0, points[points.length - 1] - totalAportado);
+
+            chartWrap.innerHTML = `
+                <div class="cdi-chart-pill">6m est.: ${formatCurrency(projected6mGain)}</div>
+                <svg viewBox="0 0 240 102" class="cdi-svg-chart" role="img" aria-label="Curva estimada de rendimento CDI">
+                    <defs>
+                        <linearGradient id="cdiAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.24"/>
+                            <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.01"/>
+                        </linearGradient>
+                    </defs>
+                    <line x1="14" y1="90" x2="226" y2="90" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+                    <path d="${areaPath}" fill="url(#cdiAreaGrad)" />
+                    <polyline fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyline}" />
+                    ${dots}
+                </svg>
+            `;
+        }
+    }
+
+    const timelineEl = document.getElementById('recentDepositsTimeline');
+    const historyBtn = document.getElementById('recentDepositsHistoryBtn');
+    if (timelineEl) {
+        const goalTitleMap = new Map((goals || []).map(g => [String(g.id), g.title || 'Meta financeira']));
+        const sortedDeps = [...(allDeposits || [])]
+            .sort((a, b) => String(b.deposit_date || b.created_at || '').localeCompare(String(a.deposit_date || a.created_at || '')))
+            .slice(0, 3);
+
+        if (sortedDeps.length > 0) {
+            timelineEl.innerHTML = sortedDeps.map(dep => {
+                const dateLabel = typeof formatDate === 'function' ? formatDate(dep.deposit_date || (dep.created_at || '').slice(0, 10)) : (dep.deposit_date || '');
+                const gTitle = stripHTML(goalTitleMap.get(String(dep.goal_id)) || 'Meta financeira');
+                return `
+                    <div class="recent-deposit-item">
+                        <span class="recent-deposit-dot" aria-hidden="true"></span>
+                        <div class="recent-deposit-info">
+                            <div class="recent-deposit-top">${dateLabel} &bull; <strong>${formatCurrency(Number(dep.amount) || 0)}</strong></div>
+                            <div class="recent-deposit-goal">${gTitle}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (historyBtn) {
+                historyBtn.disabled = false;
+                historyBtn.onclick = () => openGoalYieldModal(sortedDeps[0].goal_id);
+            }
+        } else {
+            timelineEl.innerHTML = '<div class="recent-deposits-empty">Nenhum aporte registrado ainda.</div>';
+            if (historyBtn) {
+                const fallbackGoal = (goals || []).find(g => !g.deleted_at && (g.type === 'financial' || !g.type));
+                historyBtn.disabled = !fallbackGoal;
+                historyBtn.onclick = fallbackGoal ? () => openGoalYieldModal(fallbackGoal.id) : null;
+            }
+        }
     }
 }
 
