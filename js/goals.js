@@ -35,6 +35,178 @@ let isEquityLoaded = false;
 let cachedDividendsList = [];
 let isDividendsLoaded = false;
 let cachedDividendsUpdatedAt = null;
+let confirmedGoalsCache = [];
+const inFlightGoalActions = new Set();
+let loadGoalsSeq = 0;
+
+function roundGoalAmount(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 0;
+    return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+function generateMovementUUID() {
+    try {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+            return crypto.randomUUID();
+        }
+        if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+            const bytes = new Uint8Array(16);
+            crypto.getRandomValues(bytes);
+            bytes[6] = (bytes[6] & 0x0f) | 0x40;
+            bytes[8] = (bytes[8] & 0x3f) | 0x80;
+            const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+            return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+        }
+    } catch (_) {}
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : ((r & 0x3) | 0x8);
+        return v.toString(16);
+    });
+}
+window.generateMovementUUID = generateMovementUUID;
+
+function classifyGoalRpcError(error) {
+    if (typeof window !== 'undefined' && window.tonuSync && typeof window.tonuSync.classifySyncError === 'function') {
+        return window.tonuSync.classifySyncError(error);
+    }
+    if (!error) return 'transient';
+    const msg = String(error.message || error.details || '').toLowerCase();
+    const status = Number(error.status ?? error.statusCode ?? 0);
+    const code = String(error.code || '').toUpperCase();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'transient';
+    if (msg.includes('failed to fetch') || msg.includes('network') || msg.includes('timeout') || status === 429 || status >= 500) {
+        return 'transient';
+    }
+    if (code === '23505' || code === 'P0001' || code === '42501' || (status >= 400 && status < 500 && status !== 408)) {
+        return 'definitive';
+    }
+    return 'transient';
+}
+
+function getGoalEffectiveAvailable(goal) {
+    if (!goal) return 0;
+    if (typeof goal._projectedAmount === 'number') {
+        return Math.max(0, roundGoalAmount(goal._projectedAmount));
+    }
+    return Math.max(0, roundGoalAmount(goal.current_amount || 0));
+}
+
+async function hydrateGoalsWithQueueProjection(confirmedList) {
+    const cleanConfirmed = (Array.isArray(confirmedList) ? confirmedList : [])
+        .filter(g => g && !g.deleted_at)
+        .map(g => ({ ...g }));
+
+    confirmedGoalsCache = cleanConfirmed.map(g => ({ ...g }));
+
+    let queueState = { items: [], pendingByGoal: {}, failedByGoal: {} };
+    if (typeof window !== 'undefined' && window.tonuSync && typeof window.tonuSync.getGoalQueueState === 'function') {
+        try {
+            queueState = await window.tonuSync.getGoalQueueState(currentUser?.id || null);
+        } catch (err) {
+            console.warn('⚠️ Erro ao ler estado da fila de metas:', err);
+        }
+    }
+
+    const byId = new Map();
+    for (const g of cleanConfirmed) {
+        byId.set(String(g.id), { ...g });
+    }
+
+    // Inclui metas criadas offline (com UUID real) ainda aguardando INSERT_GOAL
+    for (const item of (queueState.items || [])) {
+        if (item.action === 'INSERT_GOAL' && item.status !== 'synced' && item.data && item.data.id) {
+            const gid = String(item.data.id);
+            if (!byId.has(gid)) {
+                byId.set(gid, {
+                    ...item.data,
+                    current_amount: Number(item.data.current_amount) || 0,
+                    _offlineCreated: true
+                });
+            }
+        }
+    }
+
+    const result = [];
+    for (const [gid, goalObj] of byId.entries()) {
+        const pendingOps = queueState.pendingByGoal?.[gid] || [];
+        const failedOps = queueState.failedByGoal?.[gid] || [];
+        const hasPendingArchive = pendingOps.some(i => i.action === 'ARCHIVE_GOAL' || i.action === 'DELETE_GOAL');
+        if (hasPendingArchive || goalObj.deleted_at) {
+            continue;
+        }
+
+        const confirmedAmount = roundGoalAmount(goalObj.current_amount || 0);
+        let pendingDelta = 0;
+        for (const op of pendingOps) {
+            const amt = roundGoalAmount(op?.data?.amount ?? op?.data?.p_amount ?? 0);
+            if (op.action === 'REGISTER_GOAL_DEPOSIT' || op.action === 'REMOVE_GOAL_WITHDRAWAL') {
+                pendingDelta = roundGoalAmount(pendingDelta + amt);
+            } else if (op.action === 'REGISTER_GOAL_WITHDRAWAL' || op.action === 'REMOVE_GOAL_DEPOSIT') {
+                pendingDelta = roundGoalAmount(pendingDelta - amt);
+            }
+        }
+
+        // Mantém current_amount estritamente igual ao saldo confirmado (nunca inflado por projeção offline)
+        goalObj.current_amount = confirmedAmount;
+        goalObj._confirmedAmount = confirmedAmount;
+        goalObj._pendingNetDelta = pendingDelta;
+        goalObj._projectedAmount = roundGoalAmount(confirmedAmount + pendingDelta);
+        goalObj._pendingOps = pendingOps;
+        goalObj._failedOps = failedOps;
+        goalObj._hasPendingOps = pendingOps.length > 0;
+        goalObj._hasFailedOps = failedOps.length > 0;
+        result.push(goalObj);
+    }
+
+    return result;
+}
+
+async function persistConfirmedCacheAndRefreshUI() {
+    if (typeof window !== 'undefined' && window.tonuSync && typeof window.tonuSync.setCachedGoals === 'function' && currentUser?.id) {
+        try {
+            await window.tonuSync.setCachedGoals(currentUser.id, confirmedGoalsCache);
+        } catch (err) {
+            console.warn('⚠️ Erro ao salvar cache confirmado de metas:', err);
+        }
+    }
+    allGoals = await hydrateGoalsWithQueueProjection(confirmedGoalsCache);
+    updateGoalsStats(allGoals);
+    renderFilteredGoals();
+    return allGoals;
+}
+
+async function applyConfirmedServerGoal(serverGoal, options = {}) {
+    if (!serverGoal || !serverGoal.id) return null;
+    const gid = String(serverGoal.id);
+    if (serverGoal.deleted_at || options.archived) {
+        confirmedGoalsCache = confirmedGoalsCache.filter(g => String(g.id) !== gid);
+    } else {
+        const idx = confirmedGoalsCache.findIndex(g => String(g.id) === gid);
+        if (idx !== -1) confirmedGoalsCache[idx] = { ...confirmedGoalsCache[idx], ...serverGoal };
+        else confirmedGoalsCache.unshift({ ...serverGoal });
+    }
+    await persistConfirmedCacheAndRefreshUI();
+    return allGoals.find(g => String(g.id) === gid) || serverGoal;
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('tonu:goals-reconciled', () => {
+        if (currentUser?.id && typeof loadGoals === 'function') {
+            loadGoals();
+        }
+    });
+    window.addEventListener('tonu:goal-sync-failed', async (ev) => {
+        const msg = ev?.detail?.item?.lastError || 'Uma movimentação offline de meta foi rejeitada pelo servidor.';
+        if (typeof showToast === 'function') {
+            showToast(`⚠️ Sincronização bloqueada: ${msg}`, 'error');
+        }
+        allGoals = await hydrateGoalsWithQueueProjection(confirmedGoalsCache);
+        updateGoalsStats(allGoals);
+        renderFilteredGoals();
+    });
+}
 
 // ============================================
 // AUXILIARES DE NÚMEROS E PROVENTOS DA CARTEIRA
@@ -476,104 +648,249 @@ window.updateTemporalHeader = updateTemporalHeader;
 // Adia / reprograma uma meta não concluída para o próximo ano com 1 clique
 async function postponeGoal(goalId, targetYear) {
     const goal = allGoals.find(g => String(g.id) === String(goalId));
-    if (!goal) return;
-    const nextYear = targetYear || (currentCycleYear + 1);
-    goal.target_year = nextYear;
-    goal.postponed_to = nextYear;
-    goal.deadline = `${nextYear}-12-31`;
-    goal.updated_at = new Date().toISOString();
+    if (!goal || goal.deleted_at) return;
 
-    renderFilteredGoals();
-    updateGoalsStats(allGoals);
-
-    if (window.tonuSync && currentUser?.id) {
-        await window.tonuSync.enqueue('UPDATE_GOAL', {
-            id: goal.id,
-            target_year: nextYear,
-            postponed_to: nextYear,
-            deadline: goal.deadline,
-            updated_at: goal.updated_at
-        });
-    }
-
-    if (supabaseClient && currentUser?.id && navigator.onLine) {
-        try {
-            const { error } = await supabaseClient.from('goals').update({
-                deadline: goal.deadline,
-                target_year: nextYear,
-                updated_at: goal.updated_at
-            }).eq('id', goal.id).eq('user_id', currentUser.id);
-
-            if (error && error.message && error.message.includes('target_year')) {
-                await supabaseClient.from('goals').update({
-                    deadline: goal.deadline,
-                    updated_at: goal.updated_at
-                }).eq('id', goal.id).eq('user_id', currentUser.id);
-            }
-        } catch (e) {
-            console.warn('⚠️ Erro ao adiar meta no Supabase:', e);
+    if (window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function') {
+        const queueState = await window.tonuSync.hasPendingOrBlockedGoalOps(goal.id, currentUser?.id);
+        if (queueState.hasArchivePending) {
+            showToast('Esta meta está aguardando arquivamento e não pode ser alterada.', 'warning');
+            return;
+        }
+        if (queueState.hasFailed) {
+            showToast('Resolva a movimentação com falha desta meta antes de alterá-la.', 'warning');
+            return;
         }
     }
 
-    showToast(`🔄 Meta "${goal.title}" reprogramada para ${nextYear}!`, 'info');
+    const nextYear = targetYear || (currentCycleYear + 1);
+    const updatedAt = new Date().toISOString();
+    const updatePayload = {
+        target_year: nextYear,
+        postponed_to: nextYear,
+        deadline: `${nextYear}-12-31`,
+        updated_at: updatedAt
+    };
+
+    const queueStatus = (window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function')
+        ? await window.tonuSync.hasPendingOrBlockedGoalOps(goal.id, currentUser?.id)
+        : { hasPending: false };
+
+    const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+    if (!isOnline || queueStatus.hasPending || !supabaseClient || !currentUser?.id) {
+        if (window.tonuSync && currentUser?.id) {
+            await window.tonuSync.enqueue('UPDATE_GOAL', {
+                id: goal.id,
+                userId: currentUser.id,
+                ...updatePayload
+            });
+            Object.assign(goal, updatePayload);
+            renderFilteredGoals();
+            updateGoalsStats(allGoals);
+            showToast(`🔄 Reprogramação de "${goal.title}" para ${nextYear} salva para sincronização.`, 'info');
+        }
+        return;
+    }
+
+    try {
+        let { data, error } = await supabaseClient
+            .from('goals')
+            .update({
+                deadline: updatePayload.deadline,
+                target_year: nextYear,
+                postponed_to: nextYear,
+                updated_at: updatedAt
+            })
+            .eq('id', goal.id)
+            .eq('user_id', currentUser.id)
+            .is('deleted_at', null)
+            .select()
+            .maybeSingle();
+
+        if (error && error.message && (error.message.includes('target_year') || error.message.includes('postponed_to'))) {
+            const fallbackRes = await supabaseClient
+                .from('goals')
+                .update({
+                    deadline: updatePayload.deadline,
+                    updated_at: updatedAt
+                })
+                .eq('id', goal.id)
+                .eq('user_id', currentUser.id)
+                .select()
+                .maybeSingle();
+            data = fallbackRes.data;
+            error = fallbackRes.error;
+        }
+
+        if (error) {
+            if (classifyGoalRpcError(error) === 'transient' && window.tonuSync) {
+                await window.tonuSync.enqueue('UPDATE_GOAL', {
+                    id: goal.id,
+                    userId: currentUser.id,
+                    ...updatePayload
+                });
+                Object.assign(goal, updatePayload);
+                renderFilteredGoals();
+                updateGoalsStats(allGoals);
+                showToast(`📶 Sem conexão estável: reprogramação de "${goal.title}" salva na fila.`, 'info');
+                return;
+            }
+            throw error;
+        }
+
+        if (data) {
+            await applyConfirmedServerGoal(data);
+        } else {
+            Object.assign(goal, updatePayload);
+            renderFilteredGoals();
+            updateGoalsStats(allGoals);
+        }
+        showToast(`🔄 Meta "${goal.title}" reprogramada para ${nextYear}!`, 'info');
+    } catch (e) {
+        console.warn('⚠️ Erro ao adiar meta no Supabase:', e);
+        showToast(e?.message || 'Erro ao reprogramar meta', 'error');
+    }
 }
 window.postponeGoal = postponeGoal;
 
+// Fluxo centralizado V3 para registro de aportes (online via RPC + fallback idempotente offline)
+async function registerGoalDepositFlow({ goalId, amount, depositDate, source = 'manual', note = null, movementId = null }) {
+    const goal = allGoals.find(g => String(g.id) === String(goalId));
+    if (!goal) {
+        return { ok: false, error: new Error('Meta não encontrada') };
+    }
+    if (goal.deleted_at) {
+        showToast('Meta arquivada não aceita novos aportes.', 'error');
+        return { ok: false, error: new Error('Meta arquivada') };
+    }
+    if ((goal.type || 'financial') !== 'financial') {
+        showToast('Aportes financeiros exigem meta do tipo Financeira.', 'error');
+        return { ok: false, error: new Error('Tipo de meta incompatível') };
+    }
+
+    const depAmount = roundGoalAmount(amount);
+    if (!depAmount || depAmount <= 0) {
+        showToast('Digite um valor de aporte válido!', 'error');
+        return { ok: false, error: new Error('Valor inválido') };
+    }
+
+    const lockKey = `deposit:${goal.id}`;
+    if (inFlightGoalActions.has(lockKey)) {
+        showToast('Aguarde o aporte atual terminar...', 'warning');
+        return { ok: false, error: new Error('Operação em andamento') };
+    }
+    inFlightGoalActions.add(lockKey);
+
+    try {
+        const finalDate = depositDate || ((typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv'));
+        const idempotentId = movementId || generateMovementUUID();
+
+        const queueState = (window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function')
+            ? await window.tonuSync.hasPendingOrBlockedGoalOps(goal.id, currentUser?.id)
+            : { hasPending: false, hasFailed: false, hasArchivePending: false };
+
+        if (queueState.hasArchivePending) {
+            showToast('Esta meta aguarda arquivamento e não aceita novos aportes.', 'warning');
+            return { ok: false, error: new Error('Meta aguardando arquivamento') };
+        }
+
+        const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+        if (!isOnline || queueState.hasPending || queueState.hasFailed || !supabaseClient) {
+            if (!window.tonuSync || !currentUser?.id) {
+                showToast('Sincronização offline indisponível no momento.', 'error');
+                return { ok: false, error: new Error('Offline sync indisponível') };
+            }
+            const queued = await window.tonuSync.enqueue('REGISTER_GOAL_DEPOSIT', {
+                movementId: idempotentId,
+                goalId: goal.id,
+                userId: currentUser.id,
+                amount: depAmount,
+                depositDate: finalDate,
+                source,
+                note
+            });
+            await persistConfirmedCacheAndRefreshUI();
+            const msg = queueState.hasFailed
+                ? '⏸️ Aporte salvo na fila (aguardando resolução de erro anterior nesta meta).'
+                : (!isOnline
+                    ? '📦 Aporte salvo localmente na fila! Será confirmado ao sincronizar.'
+                    : '⏳ Aporte enfileirado após movimentação pendente da meta.');
+            showToast(msg, 'info');
+            return { ok: true, queued: true, queueItem: queued, movementId: idempotentId };
+        }
+
+        const { data, error } = await supabaseClient.rpc('register_goal_deposit', {
+            p_movement_id: idempotentId,
+            p_goal_id: goal.id,
+            p_amount: depAmount,
+            p_deposit_date: finalDate,
+            p_source: source,
+            p_note: note
+        });
+
+        if (error) {
+            const errCategory = classifyGoalRpcError(error);
+            if (errCategory === 'transient' && window.tonuSync && currentUser?.id) {
+                const queued = await window.tonuSync.enqueue('REGISTER_GOAL_DEPOSIT', {
+                    movementId: idempotentId,
+                    goalId: goal.id,
+                    userId: currentUser.id,
+                    amount: depAmount,
+                    depositDate: finalDate,
+                    source,
+                    note
+                });
+                await persistConfirmedCacheAndRefreshUI();
+                showToast('📶 Conexão instável: aporte salvo na fila com o mesmo ID idempotente.', 'info');
+                return { ok: true, queued: true, queueItem: queued, movementId: idempotentId };
+            }
+            throw error;
+        }
+
+        const serverGoal = data?.goal || null;
+        let updatedGoal = goal;
+        if (serverGoal) {
+            updatedGoal = await applyConfirmedServerGoal(serverGoal);
+        } else {
+            await loadGoals();
+        }
+
+        if (!data?.already_processed && updatedGoal && typeof checkMilestones === 'function') {
+            await checkMilestones(updatedGoal, Number(updatedGoal.current_amount) || 0);
+        }
+
+        return { ok: true, queued: false, data, goal: updatedGoal, movementId: idempotentId };
+    } catch (err) {
+        console.error('❌ Erro ao registrar aporte via RPC:', err);
+        showToast(err?.message || 'Erro ao registrar aporte', 'error');
+        return { ok: false, error: err };
+    } finally {
+        inFlightGoalActions.delete(lockKey);
+    }
+}
+window.registerGoalDepositFlow = registerGoalDepositFlow;
+
 // Aporte rápido na meta (+ R$ 500 ou valor rápido)
 async function quickAddAmount(goalId, amount) {
+    if (isProcessing) {
+        showToast('Aguarde a operação atual terminar...', 'warning');
+        return;
+    }
     const goal = allGoals.find(g => String(g.id) === String(goalId));
     if (!goal) return;
-    const cur = Number(goal.current_amount) || 0;
-    const tgt = Number(goal.target_amount) || 0;
-    const newAmount = cur + amount;
-    const isCompleted = tgt > 0 && newAmount >= tgt;
 
-    goal.current_amount = newAmount;
-    goal.completed = isCompleted;
-    if (isCompleted) goal.completed_at = new Date().toISOString();
-    goal.updated_at = new Date().toISOString();
+    const todayStr = (typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv');
+    const res = await registerGoalDepositFlow({
+        goalId: goal.id,
+        amount,
+        depositDate: todayStr,
+        source: 'quick_add',
+        note: 'Aporte rápido'
+    });
 
-    renderFilteredGoals();
-    updateGoalsStats(allGoals);
-
-    if (typeof checkMilestones === 'function') {
-        await checkMilestones(goal, newAmount);
-    } else if (isCompleted && typeof triggerCelebration === 'function') {
-        triggerCelebration(goal.title, newAmount);
+    if (res.ok && !res.queued) {
+        showToast(`💰 Aporte de ${formatCurrency(amount)} confirmado em "${goal.title}"!`, 'success');
     }
-
-    if (window.tonuSync && currentUser?.id) {
-        await window.tonuSync.enqueue('UPDATE_GOAL', {
-            id: goal.id,
-            current_amount: newAmount,
-            completed: isCompleted,
-            completed_at: goal.completed_at || null,
-            updated_at: goal.updated_at
-        });
-    }
-
-    if (supabaseClient && currentUser?.id && navigator.onLine) {
-        try {
-            await supabaseClient.from('goals').update({
-                current_amount: newAmount,
-                completed: isCompleted,
-                completed_at: goal.completed_at || null,
-                updated_at: goal.updated_at
-            }).eq('id', goal.id).eq('user_id', currentUser.id);
-
-            const todayStr = (typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv');
-            await supabaseClient.from('goal_deposits').insert([{
-                goal_id: goal.id,
-                user_id: currentUser.id,
-                amount: amount,
-                deposit_date: todayStr
-            }]).catch(() => {});
-        } catch (e) {
-            console.warn('⚠️ Erro no aporte rápido:', e);
-        }
-    }
-
-    showToast(`💰 Aporte de ${formatCurrency(amount)} adicionado a "${goal.title}"!`, 'success');
+    return res;
 }
 window.quickAddAmount = quickAddAmount;
 
@@ -666,43 +983,88 @@ document.addEventListener('DOMContentLoaded', async () => {
 // CARREGAR METAS
 // ============================================
 async function loadGoals() {
+    if (!currentUser?.id) return;
+    const mySeq = ++loadGoalsSeq;
     try {
-        if (!navigator.onLine && window.tonuSync) {
-            const cached = await window.tonuSync.getCachedGoals?.();
-            if (cached && cached.length > 0) {
-                allGoals = cached;
-                updateGoalsStats(allGoals);
-                renderFilteredGoals();
-                return;
-            }
+        const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+        if (!isOnline && window.tonuSync) {
+            const cached = await window.tonuSync.getCachedGoals?.(currentUser.id);
+            if (mySeq !== loadGoalsSeq) return;
+            allGoals = await hydrateGoalsWithQueueProjection(cached || []);
+            updateGoalsStats(allGoals);
+            renderFilteredGoals();
+            return;
         }
 
-        const { data, error } = await supabaseClient
+        let { data, error } = await supabaseClient
             .from('goals')
             .select('*')
             .eq('user_id', currentUser.id)
+            .is('deleted_at', null)
             .order('created_at', { ascending: false });
+
+        // Fallback seguro caso o banco remoto ainda esteja em V2 (sem deleted_at) antes da janela SQL V3
+        if (error && (error.code === '42703' || error.code === 'PGRST204' || (error.message && error.message.includes('deleted_at')))) {
+            const legacyRes = await supabaseClient
+                .from('goals')
+                .select('*')
+                .eq('user_id', currentUser.id)
+                .order('created_at', { ascending: false });
+            data = legacyRes.data;
+            error = legacyRes.error;
+        }
+
+        if (mySeq !== loadGoalsSeq) return;
 
         if (error) {
             if (error.code === '42P01') {
-                document.getElementById('goalsContainer').innerHTML = `
-                    <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
-                        <span class="empty-icon">⚠️</span>
-                        <h3>Erro de configuração</h3>
-                        <p>A tabela de metas não foi encontrada. Execute o SQL de criação.</p>
-                    </div>
-                `;
+                const container = document.getElementById('goalsContainer');
+                if (container) {
+                    container.innerHTML = `
+                        <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
+                            <span class="empty-icon">⚠️</span>
+                            <h3>Erro de configuração</h3>
+                            <p>A tabela de metas não foi encontrada. Execute o SQL de criação.</p>
+                        </div>
+                    `;
+                }
+                return;
+            }
+            if (classifyGoalRpcError(error) === 'transient' && window.tonuSync) {
+                const cached = await window.tonuSync.getCachedGoals?.(currentUser.id);
+                if (mySeq !== loadGoalsSeq) return;
+                allGoals = await hydrateGoalsWithQueueProjection(cached || []);
+                updateGoalsStats(allGoals);
+                renderFilteredGoals();
                 return;
             }
             throw error;
         }
 
-        allGoals = data || [];
+        const activeConfirmed = (data || []).filter(g => g && !g.deleted_at);
+        if (window.tonuSync && typeof window.tonuSync.setCachedGoals === 'function') {
+            await window.tonuSync.setCachedGoals(currentUser.id, activeConfirmed);
+        }
+
+        if (mySeq !== loadGoalsSeq) return;
+        allGoals = await hydrateGoalsWithQueueProjection(activeConfirmed);
         updateGoalsStats(allGoals);
         renderFilteredGoals();
 
     } catch (error) {
         console.error('❌ Erro ao carregar metas:', error);
+        if (window.tonuSync && currentUser?.id) {
+            try {
+                const cached = await window.tonuSync.getCachedGoals?.(currentUser.id);
+                if (mySeq !== loadGoalsSeq) return;
+                if (Array.isArray(cached) && cached.length > 0) {
+                    allGoals = await hydrateGoalsWithQueueProjection(cached);
+                    updateGoalsStats(allGoals);
+                    renderFilteredGoals();
+                    return;
+                }
+            } catch (_) {}
+        }
         showToast('Erro ao carregar metas', 'error');
     }
 }
@@ -729,8 +1091,10 @@ function updateGoalsStats(goals) {
     if (elCycleScore) elCycleScore.textContent = `${cycleCompleted} / ${cycleTotal}`;
     if (elCyclePct) elCyclePct.textContent = `${cyclePct}% Conquistadas`;
 
-    // Métricas Globais (Todas as metas cadastradas)
-    const totalAccumulated = goals.reduce((acc, g) => acc + (Number(g.current_amount) || 0), 0);
+    // Métricas Globais (usam estritamente o saldo confirmado; movimentações pendentes são exibidas em separado)
+    const totalAccumulated = goals.reduce((acc, g) => acc + (Number(g._confirmedAmount ?? g.current_amount) || 0), 0);
+    const totalPendingDelta = goals.reduce((acc, g) => acc + (Number(g._pendingNetDelta) || 0), 0);
+    const hasPendingQueue = goals.some(g => g._hasPendingOps || g._hasFailedOps);
     const globalTarget = goals.reduce((acc, g) => acc + (Number(g.target_amount) || 0), 0);
     const completedCount = goals.filter(isGoalComplete).length;
 
@@ -764,9 +1128,15 @@ function updateGoalsStats(goals) {
     }
     if (elBar) elBar.style.width = `${globalPct}%`;
     if (elRem) {
-        elRem.textContent = remainingGlobal > 0
+        const baseText = remainingGlobal > 0
             ? `Faltam ${formatCurrency(remainingGlobal)} para alcançar todos os sonhos`
             : `🏆 Parabéns! Todos os objetivos globais foram atingidos!`;
+        if (hasPendingQueue) {
+            const deltaLabel = totalPendingDelta >= 0 ? `+${formatCurrency(totalPendingDelta)}` : formatCurrency(totalPendingDelta);
+            elRem.textContent = `${baseText} • Pendente de sincronização: ${deltaLabel} (saldo acima é o confirmado)`;
+        } else {
+            elRem.textContent = baseText;
+        }
     }
 
     // Contadores das Abas de Filtro dentro do ciclo selecionado
@@ -1161,11 +1531,17 @@ function _renderWealthCard(g, isComplete) {
 }
 
 function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
+    const confirmedAmount = Number(g._confirmedAmount ?? g.current_amount) || 0;
+    const projectedAmount = typeof g._projectedAmount === 'number' ? g._projectedAmount : confirmedAmount;
+    const pendingDelta = Number(g._pendingNetDelta) || 0;
+    const hasPending = !!g._hasPendingOps;
+    const hasFailed = !!g._hasFailedOps;
+
     const percent = g.target_amount > 0
-        ? Math.min(100, (g.current_amount / g.target_amount) * 100)
+        ? Math.min(100, (confirmedAmount / g.target_amount) * 100)
         : 0;
     const pctDisplay = Math.round(percent);
-    const remaining = Math.max(0, (g.target_amount || 0) - (g.current_amount || 0));
+    const remaining = Math.max(0, (g.target_amount || 0) - confirmedAmount);
 
     let deadlineLabel = 'Sem prazo definido';
     if (g.deadline) {
@@ -1179,6 +1555,28 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
         } else {
             deadlineLabel = `Ciclo ${goalYear}`;
         }
+    }
+
+    let syncStatusHtml = '';
+    if (hasFailed) {
+        const firstFail = g._failedOps[0];
+        const safeErr = stripHTML(firstFail?.lastError || 'Erro definitivo na fila de sincronização');
+        syncStatusHtml = `
+            <div style="margin-top:6px; padding:6px 8px; border-radius:6px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); font-size:11px; color:#b91c1c;" onclick="event.stopPropagation();">
+                <div><strong>⚠️ Falha ao sincronizar:</strong> ${safeErr}</div>
+                <div style="margin-top:4px; display:flex; gap:8px;">
+                    <button type="button" onclick="retryGoalSyncItem('${firstFail.id}')" style="background:#dc2626; color:#fff; border:none; border-radius:4px; padding:2px 8px; font-size:10.5px; cursor:pointer;">Tentar novamente</button>
+                    <button type="button" onclick="discardGoalSyncItem('${firstFail.id}')" style="background:transparent; color:#7f1d1d; border:1px solid rgba(185,28,28,0.4); border-radius:4px; padding:2px 8px; font-size:10.5px; cursor:pointer;">Descartar e reconciliar</button>
+                </div>
+            </div>
+        `;
+    } else if (hasPending) {
+        const deltaStr = pendingDelta >= 0 ? `+${formatCurrency(pendingDelta)}` : formatCurrency(pendingDelta);
+        syncStatusHtml = `
+            <div style="margin-top:6px; padding:5px 8px; border-radius:6px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.28); font-size:11px; color:#92400e;">
+                ⏳ Pendente sync (${g._pendingOps.length}): <strong>${deltaStr}</strong> • Projeção: <strong>${formatCurrency(projectedAmount)}</strong> (não confirmado)
+            </div>
+        `;
     }
 
     return `
@@ -1203,8 +1601,8 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
 
             <div class="goal-finance-row">
                 <div class="goal-val-box">
-                    <span class="goal-val-label">Valor Poupado</span>
-                    <span class="goal-val-current">${formatCurrency(g.current_amount)}</span>
+                    <span class="goal-val-label">${(hasPending || hasFailed) ? 'Saldo Confirmado' : 'Valor Poupado'}</span>
+                    <span class="goal-val-current">${formatCurrency(confirmedAmount)}</span>
                 </div>
                 <div class="goal-val-box" style="text-align: right;">
                     <span class="goal-val-label">Meta Total</span>
@@ -1220,6 +1618,7 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
                 <div class="goal-progress-track">
                     <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${pctDisplay}%;"></div>
                 </div>
+                ${syncStatusHtml}
             </div>
 
             <div class="goal-insight-pill">
@@ -1383,12 +1782,22 @@ function openModal(id = null) {
 
     form.reset();
     document.getElementById('editId').value = '';
-    document.getElementById('gCurrent').value = '';
+    const gCurrentEl = document.getElementById('gCurrent');
+    const gCompletedEl = document.getElementById('gCompleted');
+    if (gCurrentEl) {
+        gCurrentEl.value = '';
+        gCurrentEl.readOnly = false;
+        gCurrentEl.disabled = false;
+        gCurrentEl.title = '';
+    }
     document.getElementById('gDeadline').value = '';
     document.getElementById('gCategory').value = 'home';
     document.getElementById('gColor').value = '#4338CA';
     if (document.getElementById('gCdiPercent')) document.getElementById('gCdiPercent').value = '100';
-    document.getElementById('gCompleted').checked = false;
+    if (gCompletedEl) {
+        gCompletedEl.checked = false;
+        gCompletedEl.disabled = false;
+    }
     deleteBtn.classList.add('hidden');
     title.textContent = 'Nova Meta';
 
@@ -1418,7 +1827,7 @@ function openModal(id = null) {
             document.getElementById('editId').value = goal.id;
             document.getElementById('gTitle').value = goal.title;
             document.getElementById('gTarget').value = formatNumberInput(goal.target_amount);
-            document.getElementById('gCurrent').value = formatNumberInput(goal.current_amount || 0);
+            if (gCurrentEl) gCurrentEl.value = formatNumberInput(goal._confirmedAmount ?? goal.current_amount ?? 0);
             document.getElementById('gDeadline').value = goal.deadline || '';
             const catInfo = resolveGoalCategory(goal);
             const catElem = document.getElementById('gCategory');
@@ -1427,7 +1836,7 @@ function openModal(id = null) {
             if (document.getElementById('gCdiPercent')) {
                 document.getElementById('gCdiPercent').value = goal.cdi_percent || 100;
             }
-            document.getElementById('gCompleted').checked = goal.completed || false;
+            if (gCompletedEl) gCompletedEl.checked = goal.completed || false;
 
             const goalYear = resolveGoalYear(goal);
             populateCycleSelectOptions(goalYear);
@@ -1435,7 +1844,22 @@ function openModal(id = null) {
                 cycleSelect.value = goalYear === 'continuous' ? 'continuous' : String(goalYear);
             }
 
-            selectModalGoalType(goal.type || 'financial');
+            const resolvedType = goal.type || 'financial';
+            selectModalGoalType(resolvedType);
+
+            // Bloqueia edição manual do saldo em metas financeiras existentes
+            if (resolvedType === 'financial') {
+                if (gCurrentEl) {
+                    gCurrentEl.readOnly = true;
+                    gCurrentEl.disabled = true;
+                    gCurrentEl.title = 'Saldo de metas financeiras só pode ser alterado por Aporte ou Resgate.';
+                }
+                if (gCompletedEl) {
+                    gCompletedEl.disabled = true;
+                    gCompletedEl.title = 'Metas financeiras são concluídas via Aporte ou botão Concluir Meta.';
+                }
+            }
+
             title.textContent = 'Editar Meta';
             deleteBtn.classList.remove('hidden');
         }
@@ -1475,52 +1899,95 @@ window.toggleGoalTypeFields = toggleGoalTypeFields;
 
 async function toggleHabitStatus(goalId) {
     const goal = allGoals.find(g => String(g.id) === String(goalId));
-    if (!goal) return;
-    const newStatus = !goal.completed;
-    goal.completed = newStatus;
-    goal.current_amount = newStatus ? 1 : 0;
-    goal.target_amount = 1;
-    goal.updated_at = new Date().toISOString();
-    if (newStatus) {
-        goal.completed_at = new Date().toISOString();
-    } else {
-        delete goal.completed_at;
+    if (!goal || goal.deleted_at) return;
+
+    if ((goal.type || 'financial') === 'financial') {
+        showToast('Use Aportar ou Concluir Meta para metas financeiras.', 'warning');
+        return;
     }
 
-    renderFilteredGoals();
-    updateGoalsStats(allGoals);
-
-    if (newStatus && typeof triggerCelebration === 'function') {
-        triggerCelebration(goal.title, 0);
-    }
-
-    if (window.tonuSync && currentUser?.id) {
-        await window.tonuSync.enqueue('UPDATE_GOAL', {
-            id: goal.id,
-            completed: newStatus,
-            current_amount: goal.current_amount,
-            target_amount: 1,
-            completed_at: goal.completed_at || null,
-            updated_at: goal.updated_at
-        });
-    }
-
-    if (supabaseClient && currentUser?.id && navigator.onLine) {
-        try {
-            await supabaseClient.from('goals').update({
-                completed: newStatus,
-                current_amount: goal.current_amount,
-                target_amount: 1,
-                completed_at: goal.completed_at || null,
-                updated_at: goal.updated_at
-            }).eq('id', goal.id).eq('user_id', currentUser.id);
-        } catch (e) {
-            console.warn('⚠️ Erro ao atualizar status do hábito no Supabase:', e);
+    if (window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function') {
+        const qState = await window.tonuSync.hasPendingOrBlockedGoalOps(goal.id, currentUser?.id);
+        if (qState.hasArchivePending) {
+            showToast('Esta meta aguarda arquivamento.', 'warning');
+            return;
         }
     }
 
-    if (typeof showToast === 'function') {
-        showToast(newStatus ? '🎉 Projeto/Hábito concluído com sucesso!' : '⏳ Hábito retornado para Pendente', 'info');
+    const newStatus = !goal.completed;
+    const updatedAt = new Date().toISOString();
+    const completedAt = newStatus ? updatedAt : null;
+    const updatePayload = {
+        completed: newStatus,
+        current_amount: newStatus ? 1 : 0,
+        target_amount: 1,
+        completed_at: completedAt,
+        updated_at: updatedAt
+    };
+
+    const queueStatus = (window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function')
+        ? await window.tonuSync.hasPendingOrBlockedGoalOps(goal.id, currentUser?.id)
+        : { hasPending: false, hasFailed: false };
+
+    const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+    if (!isOnline || queueStatus.hasPending || queueStatus.hasFailed || !supabaseClient || !currentUser?.id) {
+        if (window.tonuSync && currentUser?.id) {
+            await window.tonuSync.enqueue('UPDATE_GOAL', {
+                id: goal.id,
+                userId: currentUser.id,
+                ...updatePayload
+            });
+            Object.assign(goal, updatePayload);
+            renderFilteredGoals();
+            updateGoalsStats(allGoals);
+            if (newStatus && typeof triggerCelebration === 'function') triggerCelebration(goal.title, 0);
+            showToast(newStatus ? '🎉 Projeto/Hábito concluído localmente (pendente sync).' : '⏳ Hábito retornado para Pendente (pendente sync).', 'info');
+        }
+        return;
+    }
+
+    try {
+        const { data, error } = await supabaseClient
+            .from('goals')
+            .update(updatePayload)
+            .eq('id', goal.id)
+            .eq('user_id', currentUser.id)
+            .select()
+            .maybeSingle();
+
+        if (error) {
+            if (classifyGoalRpcError(error) === 'transient' && window.tonuSync) {
+                await window.tonuSync.enqueue('UPDATE_GOAL', {
+                    id: goal.id,
+                    userId: currentUser.id,
+                    ...updatePayload
+                });
+                Object.assign(goal, updatePayload);
+                renderFilteredGoals();
+                updateGoalsStats(allGoals);
+                showToast('📶 Sem conexão estável: atualização do hábito salva na fila.', 'info');
+                return;
+            }
+            throw error;
+        }
+
+        if (data) {
+            await applyConfirmedServerGoal(data);
+        } else {
+            Object.assign(goal, updatePayload);
+            renderFilteredGoals();
+            updateGoalsStats(allGoals);
+        }
+
+        if (newStatus && typeof triggerCelebration === 'function') {
+            triggerCelebration(goal.title, 0);
+        }
+        if (typeof showToast === 'function') {
+            showToast(newStatus ? '🎉 Projeto/Hábito concluído com sucesso!' : '⏳ Hábito retornado para Pendente', 'info');
+        }
+    } catch (e) {
+        console.warn('⚠️ Erro ao atualizar status do hábito no Supabase:', e);
+        showToast(e?.message || 'Erro ao atualizar hábito', 'error');
     }
 }
 window.toggleHabitStatus = toggleHabitStatus;
@@ -1559,7 +2026,7 @@ async function saveGoal(event) {
     }
 
     const editId = document.getElementById('editId').value;
-    const prevGoal = editId ? allGoals.find(g => g.id === editId) : null;
+    const prevGoal = editId ? allGoals.find(g => String(g.id) === String(editId)) : null;
     const wasCompleted = prevGoal ? isGoalComplete(prevGoal) : false;
 
     const type = document.getElementById('gType')?.value || selectedModalType || 'financial';
@@ -1574,6 +2041,16 @@ async function saveGoal(event) {
     if (!title) {
         showToast('Informe o título da meta!', 'error');
         return;
+    }
+
+    // Bloqueia edição manual do saldo de metas financeiras existentes
+    if (editId && prevGoal && (prevGoal.type || 'financial') === 'financial') {
+        const confirmedCur = roundGoalAmount(prevGoal._confirmedAmount ?? prevGoal.current_amount ?? 0);
+        if (Math.abs(roundGoalAmount(current) - confirmedCur) > 0.009) {
+            showToast('Alterações de saldo em metas financeiras devem ser feitas por Aporte ou Resgate.', 'warning');
+            return;
+        }
+        current = confirmedCur;
     }
 
     const targetYear = cycle === 'continuous' ? null : parseInt(cycle);
@@ -1601,7 +2078,9 @@ async function saveGoal(event) {
             return;
         }
     } else { // financial
-        completed = document.getElementById('gCompleted').checked || (current >= target);
+        completed = editId
+            ? (target > 0 && current >= target)
+            : (document.getElementById('gCompleted').checked || (current >= target));
         const validation = window.validateGoal({
             title: title,
             target_amount: target,
@@ -1619,6 +2098,7 @@ async function saveGoal(event) {
     }
 
     const cdiPercent = parseFloat(document.getElementById('gCdiPercent')?.value) || 100;
+    const nowIso = new Date().toISOString();
 
     const data = {
         user_id: currentUser.id,
@@ -1632,41 +2112,77 @@ async function saveGoal(event) {
         color: color,
         cdi_percent: cdiPercent,
         completed: completed,
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
     };
 
     const payload = { ...data };
     delete payload._csrf;
     delete payload._timestamp;
 
+    // Na edição de meta financeira existente, jamais reenviar current_amount para não sobrescrever saldo autoritativo
+    const isEditingFinancial = !!(editId && prevGoal && (prevGoal.type || 'financial') === 'financial');
+    if (isEditingFinancial) {
+        delete payload.current_amount;
+    }
+
     const btn = event.target.querySelector('button[type="submit"]');
-    const originalText = btn.innerHTML;
-    btn.disabled = true;
+    const originalText = btn ? btn.innerHTML : '';
+    if (btn) btn.disabled = true;
     isProcessing = true;
-    btn.innerHTML = '<span class="spinner"></span> Salvando...';
+    if (btn) btn.innerHTML = '<span class="spinner"></span> Salvando...';
 
     try {
-        let result;
+        if (editId && window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function') {
+            const qState = await window.tonuSync.hasPendingOrBlockedGoalOps(editId, currentUser?.id);
+            if (qState.hasArchivePending) {
+                showToast('Esta meta está aguardando arquivamento e não pode ser editada.', 'warning');
+                return;
+            }
+        }
 
-        if (!navigator.onLine && window.tonuSync) {
+        const newGoalId = editId || generateMovementUUID();
+        const initialFinancialDeposit = (!editId && type === 'financial' && current > 0) ? roundGoalAmount(current) : 0;
+        if (!editId) {
+            payload.id = newGoalId;
+            payload.created_at = nowIso;
+            if (initialFinancialDeposit > 0) {
+                // Insere com saldo 0 e registra o valor inicial via RPC idempotente register_goal_deposit
+                payload.current_amount = 0;
+                payload.completed = false;
+            }
+        }
+
+        const queueState = editId && window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function'
+            ? await window.tonuSync.hasPendingOrBlockedGoalOps(editId, currentUser?.id)
+            : { hasPending: false, hasFailed: false };
+
+        const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+        if (!isOnline || queueState.hasPending || queueState.hasFailed || !supabaseClient) {
+            if (!window.tonuSync) throw new Error('Fila offline indisponível');
             if (editId) {
-                await window.tonuSync.enqueue('UPDATE_GOAL', { id: editId, ...payload });
+                await window.tonuSync.enqueue('UPDATE_GOAL', { id: editId, userId: currentUser.id, ...payload });
             } else {
-                payload.created_at = new Date().toISOString();
-                await window.tonuSync.enqueue('INSERT_GOAL', payload);
+                await window.tonuSync.enqueue('INSERT_GOAL', payload, { deferFlush: initialFinancialDeposit > 0 });
+                if (initialFinancialDeposit > 0) {
+                    const todayStr = (typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv');
+                    await window.tonuSync.enqueue('REGISTER_GOAL_DEPOSIT', {
+                        movementId: generateMovementUUID(),
+                        goalId: newGoalId,
+                        userId: currentUser.id,
+                        amount: initialFinancialDeposit,
+                        depositDate: todayStr,
+                        source: 'initial',
+                        note: 'Saldo inicial da meta'
+                    });
+                }
             }
             showToast('📦 Meta salva localmente! Sincronização pendente.', 'success');
             closeModal();
             await loadGoals();
-            if (completed && !wasCompleted) {
-                triggerCelebration(title, Math.max(target, current));
-            }
-            btn.disabled = false;
-            isProcessing = false;
-            btn.innerHTML = originalText;
             return;
         }
 
+        let result;
         if (editId) {
             result = await supabaseClient
                 .from('goals')
@@ -1674,13 +2190,12 @@ async function saveGoal(event) {
                 .eq('id', editId)
                 .eq('user_id', currentUser.id);
         } else {
-            payload.created_at = new Date().toISOString();
             result = await supabaseClient
                 .from('goals')
                 .insert([payload]);
         }
 
-        // Se o banco remoto não tiver target_year ou category, faz fallback seguro
+        // Se o banco remoto não tiver target_year ou category, faz fallback seguro mantendo o UUID
         if (result.error && (result.error.code === 'PGRST204' || (result.error.message && (result.error.message.includes('target_year') || result.error.message.includes('category'))))) {
             const fallbackData = { ...payload };
             delete fallbackData.target_year;
@@ -1699,38 +2214,80 @@ async function saveGoal(event) {
         }
 
         if (result.error) {
+            if (classifyGoalRpcError(result.error) === 'transient' && window.tonuSync) {
+                if (editId) {
+                    await window.tonuSync.enqueue('UPDATE_GOAL', { id: editId, userId: currentUser.id, ...payload });
+                } else {
+                    await window.tonuSync.enqueue('INSERT_GOAL', payload, { deferFlush: initialFinancialDeposit > 0 });
+                    if (initialFinancialDeposit > 0) {
+                        const todayStr = (typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv');
+                        await window.tonuSync.enqueue('REGISTER_GOAL_DEPOSIT', {
+                            movementId: generateMovementUUID(),
+                            goalId: newGoalId,
+                            userId: currentUser.id,
+                            amount: initialFinancialDeposit,
+                            depositDate: todayStr,
+                            source: 'initial',
+                            note: 'Saldo inicial da meta'
+                        });
+                    }
+                }
+                showToast('📶 Conexão instável: meta salva na fila offline.', 'info');
+                closeModal();
+                await loadGoals();
+                return;
+            }
             console.error('❌ Erro Supabase:', result.error);
             showToast(`Erro ao salvar meta: ${result.error.message}`, 'error');
-        } else {
-            showToast(editId ? 'Meta atualizada com sucesso!' : '🎯 Nova meta criada!', 'success');
-            closeModal();
-            await loadGoals();
-            if (completed && !wasCompleted) {
-                triggerCelebration(title, Math.max(target, current));
-                if (typeof window.sendRealtimePush === 'function') {
-                    const amtFormatted = typeof formatCurrency === 'function' ? formatCurrency(Math.max(target, current)) : `R$ ${Math.max(target, current)}`;
-                    window.sendRealtimePush({
-                        title: `🎯 Meta Concluída: ${title}!`,
-                        body: `Parabéns! Você bateu 100% da sua meta no valor de ${amtFormatted}.`,
-                        url: 'pages/goals.html',
-                        tag: `goal-complete-${Date.now()}`
-                    });
-                }
+            return;
+        }
+
+        await loadGoals();
+
+        if (!editId && !allGoals.some(g => String(g.id) === String(newGoalId))) {
+            await applyConfirmedServerGoal({ ...payload });
+        }
+
+        if (!editId && initialFinancialDeposit > 0) {
+            const todayStr = (typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv');
+            await registerGoalDepositFlow({
+                goalId: newGoalId,
+                amount: initialFinancialDeposit,
+                depositDate: todayStr,
+                source: 'initial',
+                note: 'Saldo inicial da meta'
+            });
+        }
+
+        showToast(editId ? 'Meta atualizada com sucesso!' : '🎯 Nova meta criada!', 'success');
+        closeModal();
+        if (completed && !wasCompleted && type !== 'financial') {
+            triggerCelebration(title, Math.max(target, current));
+            if (typeof window.sendRealtimePush === 'function') {
+                const amtFormatted = typeof formatCurrency === 'function' ? formatCurrency(Math.max(target, current)) : `R$ ${Math.max(target, current)}`;
+                window.sendRealtimePush({
+                    title: `🎯 Meta Concluída: ${title}!`,
+                    body: `Parabéns! Você bateu 100% da sua meta no valor de ${amtFormatted}.`,
+                    url: 'pages/goals.html',
+                    tag: `goal-complete-${Date.now()}`
+                });
             }
         }
     } catch (err) {
         console.error('❌ Erro inesperado em saveGoal:', err);
-        showToast('Erro inesperado ao salvar meta', 'error');
+        showToast(err?.message || 'Erro inesperado ao salvar meta', 'error');
     } finally {
-        btn.disabled = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
         isProcessing = false;
-        btn.innerHTML = originalText;
     }
 }
 window.saveGoal = saveGoal;
 
 // ============================================
-// EXCLUIR META
+// ARQUIVAR META (V3: archive_goal, sem DELETE físico no Desktop)
 // ============================================
 async function deleteGoal(id = null) {
     const editId = id || document.getElementById('editId').value;
@@ -1742,12 +2299,16 @@ async function deleteGoal(id = null) {
     }
 
     const confirmedDelete = await window.TonuConfirm({
-        title: 'Excluir meta?',
-        message: 'Excluir esta meta permanentemente?',
-        confirmText: 'Excluir',
+        title: 'Arquivar meta?',
+        message: 'Esta meta será arquivada e seu histórico financeiro será preservado.',
+        confirmText: 'Arquivar',
         danger: true
     });
     if (!confirmedDelete) return;
+
+    const lockKey = `archive:${editId}`;
+    if (inFlightGoalActions.has(lockKey)) return;
+    inFlightGoalActions.add(lockKey);
 
     isProcessing = true;
     const btn = document.getElementById('btnDelete');
@@ -1757,35 +2318,61 @@ async function deleteGoal(id = null) {
     }
 
     try {
-        if (!navigator.onLine && window.tonuSync) {
-            await window.tonuSync.enqueue('DELETE_GOAL', { id: editId });
-            showToast('🗑️ Exclusão agendada para sincronização.', 'warning');
+        const archiveMovementId = generateMovementUUID();
+        const queueState = (window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function')
+            ? await window.tonuSync.hasPendingOrBlockedGoalOps(editId, currentUser?.id)
+            : { hasPending: false, hasFailed: false, hasArchivePending: false };
+
+        if (queueState.hasArchivePending) {
+            showToast('Arquivamento desta meta já está na fila de sincronização.', 'info');
             closeModal();
-            await loadGoals();
-            isProcessing = false;
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-trash"></i> Excluir';
-            }
             return;
         }
 
-        const { error } = await supabaseClient
-            .from('goals')
-            .delete()
-            .eq('id', editId)
-            .eq('user_id', currentUser.id);
+        const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+        // Se há operações anteriores pendentes ou falhas nesta meta, o arquivamento entra ATRÁS na fila (nunca ultrapassa!)
+        if (!isOnline || queueState.hasPending || queueState.hasFailed || !supabaseClient) {
+            if (!window.tonuSync || !currentUser?.id) {
+                throw new Error('Sincronização offline indisponível para arquivamento');
+            }
+            await window.tonuSync.enqueue('ARCHIVE_GOAL', {
+                goalId: editId,
+                movementId: archiveMovementId,
+                userId: currentUser.id
+            });
+            showToast('📦 Arquivamento agendado na fila após movimentações pendentes.', 'info');
+            closeModal();
+            await persistConfirmedCacheAndRefreshUI();
+            return;
+        }
 
-        if (error) throw error;
+        const { data, error } = await supabaseClient.rpc('archive_goal', {
+            p_goal_id: editId
+        });
 
-        showToast('Meta excluída! 🗑️', 'success');
+        if (error) {
+            if (classifyGoalRpcError(error) === 'transient' && window.tonuSync && currentUser?.id) {
+                await window.tonuSync.enqueue('ARCHIVE_GOAL', {
+                    goalId: editId,
+                    movementId: archiveMovementId,
+                    userId: currentUser.id
+                });
+                showToast('📶 Conexão instável: arquivamento salvo na fila.', 'info');
+                closeModal();
+                await persistConfirmedCacheAndRefreshUI();
+                return;
+            }
+            throw error;
+        }
+
+        await applyConfirmedServerGoal(data?.goal || { id: editId, deleted_at: new Date().toISOString() }, { archived: true });
+        showToast('Meta arquivada com histórico preservado! 🗃️', 'success');
         closeModal();
-        await loadGoals();
-
     } catch (error) {
-        console.error('❌ Erro ao excluir:', error);
-        showToast('Erro ao excluir meta', 'error');
+        console.error('❌ Erro ao arquivar meta:', error);
+        showToast(error?.message || 'Erro ao arquivar meta', 'error');
     } finally {
+        inFlightGoalActions.delete(lockKey);
         isProcessing = false;
         if (btn) {
             btn.disabled = false;
@@ -1848,7 +2435,8 @@ function openWithdrawModal(id) {
     const goal = allGoals.find(g => g.id === id);
     if (!goal) return;
 
-    if (!goal.current_amount || goal.current_amount <= 0) {
+    const effectiveBalance = getGoalEffectiveAvailable(goal);
+    if (!effectiveBalance || effectiveBalance <= 0) {
         showToast('Esta meta não possui saldo acumulado para resgate.', 'info');
         return;
     }
@@ -1860,7 +2448,7 @@ function openWithdrawModal(id) {
 
     document.getElementById('withdrawGoalId').value = goal.id;
     document.getElementById('withdrawGoalTitle').textContent = goal.title;
-    document.getElementById('withdrawCurrent').textContent = formatCurrency(goal.current_amount);
+    document.getElementById('withdrawCurrent').textContent = formatCurrency(goal._confirmedAmount ?? goal.current_amount ?? 0);
     document.getElementById('withdrawAmount').value = '';
     document.getElementById('withdrawAmount').focus();
 
@@ -1895,67 +2483,122 @@ async function submitWithdraw(event) {
     }
 
     const id = document.getElementById('withdrawGoalId').value;
-    const amount = parseNumberInput(document.getElementById('withdrawAmount').value);
+    const amount = roundGoalAmount(parseNumberInput(document.getElementById('withdrawAmount').value));
 
     if (!amount || amount <= 0) {
         showToast('Digite um valor de resgate válido!', 'error');
         return;
     }
 
-    const goal = allGoals.find(g => g.id === id);
-    if (!goal) return;
+    const goal = allGoals.find(g => String(g.id) === String(id));
+    if (!goal || goal.deleted_at) return;
 
-    if (amount > goal.current_amount) {
-        showToast(`O valor não pode ser maior que o saldo atual (${formatCurrency(goal.current_amount)})!`, 'error');
+    if ((goal.type || 'financial') !== 'financial') {
+        showToast('Resgates exigem meta classificada como financeira.', 'error');
         return;
     }
 
-    const newAmount = Math.max(0, goal.current_amount - amount);
-    const completed = newAmount >= goal.target_amount;
+    const availableForWithdraw = getGoalEffectiveAvailable(goal);
+    if (amount > availableForWithdraw) {
+        showToast(`O valor não pode ser maior que o saldo disponível (${formatCurrency(availableForWithdraw)})!`, 'error');
+        return;
+    }
+
+    const lockKey = `withdraw:${goal.id}`;
+    if (inFlightGoalActions.has(lockKey)) {
+        showToast('Aguarde o resgate atual terminar...', 'warning');
+        return;
+    }
+    inFlightGoalActions.add(lockKey);
 
     const btn = event.target.querySelector('button[type="submit"]');
-    const originalText = btn.innerHTML;
-    btn.disabled = true;
+    const originalText = btn ? btn.innerHTML : '';
+    if (btn) btn.disabled = true;
     isProcessing = true;
-    btn.innerHTML = '<span class="spinner"></span> Processando...';
+    if (btn) btn.innerHTML = '<span class="spinner"></span> Processando...';
 
     try {
-        const payload = {
-            current_amount: newAmount,
-            completed: completed,
-            updated_at: new Date().toISOString()
-        };
+        const movementId = generateMovementUUID();
+        const withdrawalDate = (typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv');
+        const reasonEl = document.getElementById('withdrawReason');
+        const reason = reasonEl ? (reasonEl.value || '').trim() || null : null;
 
-        if (!navigator.onLine && window.tonuSync) {
-            await window.tonuSync.enqueue('UPDATE_GOAL', { id: id, ...payload });
-            showToast('📦 Resgate efetuado localmente! Sincronização pendente.', 'success');
-            closeWithdrawModal();
-            await loadGoals();
-            btn.disabled = false;
-            isProcessing = false;
-            btn.innerHTML = originalText;
+        const queueState = (window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function')
+            ? await window.tonuSync.hasPendingOrBlockedGoalOps(goal.id, currentUser?.id)
+            : { hasPending: false, hasFailed: false, hasArchivePending: false };
+
+        if (queueState.hasArchivePending) {
+            showToast('Esta meta aguarda arquivamento e não aceita novos resgates.', 'warning');
             return;
         }
 
-        const { error } = await supabaseClient
-            .from('goals')
-            .update(payload)
-            .eq('id', id)
-            .eq('user_id', currentUser.id);
+        const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+        // Condição 3 & Regra 7: se houver operação pendente (ex.: aporte ainda não sincronizado) ou falha na meta,
+        // o resgate NÃO pode ultrapassar nem rodar fora de ordem — entra na fila atrás dela.
+        if (!isOnline || queueState.hasPending || queueState.hasFailed || !supabaseClient) {
+            if (!window.tonuSync || !currentUser?.id) {
+                showToast('Sincronização offline indisponível no momento.', 'error');
+                return;
+            }
+            await window.tonuSync.enqueue('REGISTER_GOAL_WITHDRAWAL', {
+                movementId,
+                goalId: goal.id,
+                userId: currentUser.id,
+                amount,
+                withdrawalDate,
+                reason
+            });
+            showToast('📦 Resgate enfileirado com segurança! Aguardando sincronização em ordem.', 'info');
+            closeWithdrawModal();
+            await persistConfirmedCacheAndRefreshUI();
+            return;
+        }
 
-        if (error) throw error;
+        const { data, error } = await supabaseClient.rpc('register_goal_withdrawal', {
+            p_movement_id: movementId,
+            p_goal_id: goal.id,
+            p_amount: amount,
+            p_withdrawal_date: withdrawalDate,
+            p_reason: reason
+        });
+
+        if (error) {
+            const category = classifyGoalRpcError(error);
+            if (category === 'transient' && window.tonuSync && currentUser?.id) {
+                await window.tonuSync.enqueue('REGISTER_GOAL_WITHDRAWAL', {
+                    movementId,
+                    goalId: goal.id,
+                    userId: currentUser.id,
+                    amount,
+                    withdrawalDate,
+                    reason
+                });
+                showToast('📶 Conexão instável: resgate salvo na fila com o mesmo ID idempotente.', 'info');
+                closeWithdrawModal();
+                await persistConfirmedCacheAndRefreshUI();
+                return;
+            }
+            throw error;
+        }
+
+        if (data?.goal) {
+            await applyConfirmedServerGoal(data.goal);
+        } else {
+            await loadGoals();
+        }
 
         showToast(`💸 Resgate de ${formatCurrency(amount)} realizado com sucesso!`, 'success');
         closeWithdrawModal();
-        await loadGoals();
-
     } catch (error) {
-        console.error('❌ Erro ao resgatar valor:', error);
-        showToast('Erro ao resgatar valor', 'error');
+        console.error('❌ Erro ao resgatar valor via RPC:', error);
+        showToast(error?.message || 'Erro ao resgatar valor', 'error');
     } finally {
-        btn.disabled = false;
+        inFlightGoalActions.delete(lockKey);
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
         isProcessing = false;
-        btn.innerHTML = originalText;
     }
 }
 
@@ -1993,142 +2636,195 @@ async function submitAddValue(event) {
     }
 
     const id = document.getElementById('addValueGoalId').value;
-    const amount = parseNumberInput(document.getElementById('addValueAmount').value);
+    const amount = roundGoalAmount(parseNumberInput(document.getElementById('addValueAmount').value));
 
     if (!amount || amount <= 0) {
         showToast('Digite um valor válido!', 'error');
         return;
     }
 
-    const goal = allGoals.find(g => g.id === id);
+    const goal = allGoals.find(g => String(g.id) === String(id));
     if (!goal) return;
 
-    const newAmount = goal.current_amount + amount;
-    const completed = newAmount >= goal.target_amount;
-
     const btn = event.target.querySelector('button[type="submit"]');
-    const originalText = btn.innerHTML;
-    btn.disabled = true;
+    const originalText = btn ? btn.innerHTML : '';
+    if (btn) btn.disabled = true;
     isProcessing = true;
-    btn.innerHTML = '<span class="spinner"></span> Salvando...';
+    if (btn) btn.innerHTML = '<span class="spinner"></span> Salvando...';
 
     try {
-        const payload = {
-            current_amount: newAmount,
-            completed: completed,
-            updated_at: new Date().toISOString()
-        };
+        const todayStr = (typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv');
+        const res = await registerGoalDepositFlow({
+            goalId: goal.id,
+            amount,
+            depositDate: todayStr,
+            source: 'manual',
+            note: null
+        });
 
-        if (!navigator.onLine && window.tonuSync) {
-            await window.tonuSync.enqueue('UPDATE_GOAL', { id: id, ...payload });
-            showToast('📦 Valor adicionado localmente! Sincronização pendente.', 'success');
-            closeAddValue();
-            await loadGoals();
-            if (completed) {
-                triggerCelebration(goal.title, newAmount);
+        if (res.ok) {
+            if (!res.queued) {
+                const updated = res.goal || goal;
+                const isDone = isGoalComplete(updated);
+                const msg = isDone ? '🎉 Meta concluída! Parabéns!' : `💰 ${formatCurrency(amount)} adicionado!`;
+                showToast(msg, 'success');
+                if (window.triggerHaptic) window.triggerHaptic(isDone ? 'heavy' : 'success');
             }
-            btn.disabled = false;
-            isProcessing = false;
-            btn.innerHTML = originalText;
-            return;
+            closeAddValue();
         }
-
-        const { error } = await supabaseClient
-            .from('goals')
-            .update(payload)
-            .eq('id', id)
-            .eq('user_id', currentUser.id);
-
-        if (error) throw error;
-
-        // Registra aporte histórico em goal_deposits
-        try {
-            const todayStr = (typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv');
-            await supabaseClient.from('goal_deposits').insert([{
-                goal_id: id,
-                user_id: currentUser.id,
-                amount: amount,
-                deposit_date: todayStr
-            }]);
-        } catch (depErr) {
-            console.warn('⚠️ Erro ao registrar goal_deposits:', depErr);
-        }
-
-        const msg = completed ? '🎉 Meta concluída! Parabéns!' : `💰 ${formatCurrency(amount)} adicionado!`;
-        showToast(msg, 'success');
-        if (window.triggerHaptic) window.triggerHaptic(completed ? 'heavy' : 'success');
-        closeAddValue();
-        await loadGoals();
-        await checkMilestones(goal, newAmount);
-
-    } catch (error) {
-        console.error('❌ Erro ao adicionar valor:', error);
-        showToast('Erro ao adicionar valor', 'error');
     } finally {
-        btn.disabled = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
         isProcessing = false;
-        btn.innerHTML = originalText;
     }
 }
 
 // ============================================
-// CONCLUIR META RAPIDAMENTE (QUICK COMPLETE)
+// CONCLUIR META (FINANCEIRA VIA register_goal_deposit; NÃO FINANCEIRA PRESERVADA)
 // ============================================
-async function quickCompleteGoal(id) {
+async function markGoalAsCompleted(id, options = {}) {
     if (isProcessing) {
         showToast('Aguarde a operação atual terminar...', 'warning');
-        return;
+        return { ok: false };
     }
 
-    const goal = allGoals.find(g => g.id === id);
-    if (!goal) return;
+    const goal = allGoals.find(g => String(g.id) === String(id));
+    if (!goal || goal.deleted_at) return { ok: false };
 
-    const confirmedComplete = await window.TonuConfirm({
-        title: 'Concluir meta?',
-        message: `Deseja marcar a meta "${goal.title}" como 100% concluída?`,
-        confirmText: 'Concluir',
-        danger: false
-    });
-    if (!confirmedComplete) {
-        return;
+    if (!options.skipConfirm) {
+        const confirmedComplete = await window.TonuConfirm({
+            title: 'Concluir meta?',
+            message: `Deseja marcar a meta "${goal.title}" como 100% concluída?`,
+            confirmText: 'Concluir',
+            danger: false
+        });
+        if (!confirmedComplete) return { ok: false, cancelled: true };
     }
 
+    const goalType = goal.type || 'financial';
     isProcessing = true;
 
     try {
+        if (goalType === 'financial') {
+            const target = roundGoalAmount(goal.target_amount || 0);
+            const effectiveCurrent = getGoalEffectiveAvailable(goal);
+            const diff = roundGoalAmount(target - effectiveCurrent);
+
+            if (diff > 0) {
+                const todayStr = (typeof getToday === 'function') ? getToday() : new Date().toLocaleDateString('sv');
+                const depRes = await registerGoalDepositFlow({
+                    goalId: goal.id,
+                    amount: diff,
+                    depositDate: todayStr,
+                    source: 'goal_completion',
+                    note: 'Aporte de conclusão da meta',
+                    movementId: options.movementId || null
+                });
+                if (depRes.ok && !depRes.queued) {
+                    showToast('🎉 Meta financeira concluída com aporte contabilizado!', 'success');
+                    triggerCelebration(goal.title, target);
+                }
+                return depRes;
+            }
+
+            // Diferença <= 0: já possui saldo >= alvo; atualiza apenas flag completed se ainda false, sem alterar current_amount
+            if (!goal.completed) {
+                const payload = { completed: true, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+                const qState = (window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function')
+                    ? await window.tonuSync.hasPendingOrBlockedGoalOps(goal.id, currentUser?.id)
+                    : { hasPending: false, hasFailed: false };
+                const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+                if (!isOnline || qState.hasPending || qState.hasFailed || !supabaseClient) {
+                    if (window.tonuSync && currentUser?.id) {
+                        await window.tonuSync.enqueue('UPDATE_GOAL', { id: goal.id, userId: currentUser.id, ...payload });
+                        await persistConfirmedCacheAndRefreshUI();
+                    }
+                    return { ok: true, queued: true };
+                }
+                const { data, error } = await supabaseClient
+                    .from('goals')
+                    .update(payload)
+                    .eq('id', goal.id)
+                    .eq('user_id', currentUser.id)
+                    .select()
+                    .maybeSingle();
+                if (error) {
+                    if (classifyGoalRpcError(error) === 'transient' && window.tonuSync && currentUser?.id) {
+                        await window.tonuSync.enqueue('UPDATE_GOAL', { id: goal.id, userId: currentUser.id, ...payload });
+                        await persistConfirmedCacheAndRefreshUI();
+                        return { ok: true, queued: true };
+                    }
+                    throw error;
+                }
+                if (data) await applyConfirmedServerGoal(data);
+            }
+            showToast('🎉 Meta concluída com sucesso!', 'success');
+            triggerCelebration(goal.title, target);
+            return { ok: true };
+        }
+
+        // Metas não financeiras: preserva comportamento atual
         const payload = {
             current_amount: goal.target_amount,
             completed: true,
+            completed_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
         };
 
-        if (!navigator.onLine && window.tonuSync) {
-            await window.tonuSync.enqueue('UPDATE_GOAL', { id: id, ...payload });
-            showToast('📦 Meta concluída localmente! Sincronização pendente.', 'success');
-            await loadGoals();
-            triggerCelebration(goal.title, goal.target_amount);
-            isProcessing = false;
-            return;
+        const queueStatus = (window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function')
+            ? await window.tonuSync.hasPendingOrBlockedGoalOps(goal.id, currentUser?.id)
+            : { hasPending: false, hasFailed: false };
+
+        const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+        if (!isOnline || queueStatus.hasPending || queueStatus.hasFailed || !supabaseClient) {
+            if (window.tonuSync && currentUser?.id) {
+                await window.tonuSync.enqueue('UPDATE_GOAL', { id: goal.id, userId: currentUser.id, ...payload });
+                Object.assign(goal, payload);
+                await persistConfirmedCacheAndRefreshUI();
+                showToast('📦 Meta concluída localmente! Sincronização pendente.', 'success');
+                triggerCelebration(goal.title, goal.target_amount);
+            }
+            return { ok: true, queued: true };
         }
 
-        const { error } = await supabaseClient
+        const { data, error } = await supabaseClient
             .from('goals')
             .update(payload)
-            .eq('id', id)
-            .eq('user_id', currentUser.id);
+            .eq('id', goal.id)
+            .eq('user_id', currentUser.id)
+            .select()
+            .maybeSingle();
 
-        if (error) throw error;
+        if (error) {
+            if (classifyGoalRpcError(error) === 'transient' && window.tonuSync && currentUser?.id) {
+                await window.tonuSync.enqueue('UPDATE_GOAL', { id: goal.id, userId: currentUser.id, ...payload });
+                Object.assign(goal, payload);
+                await persistConfirmedCacheAndRefreshUI();
+                showToast('📶 Conexão instável: conclusão salva na fila.', 'info');
+                return { ok: true, queued: true };
+            }
+            throw error;
+        }
+
+        if (data) await applyConfirmedServerGoal(data);
+        else await loadGoals();
 
         showToast('🎉 Meta concluída com sucesso!', 'success');
-        await loadGoals();
         triggerCelebration(goal.title, goal.target_amount);
-
+        return { ok: true };
     } catch (error) {
         console.error('❌ Erro ao concluir meta:', error);
-        showToast('Erro ao concluir meta', 'error');
+        showToast(error?.message || 'Erro ao concluir meta', 'error');
+        return { ok: false, error };
     } finally {
         isProcessing = false;
     }
+}
+
+async function quickCompleteGoal(id) {
+    return await markGoalAsCompleted(id);
 }
 
 // ============================================
@@ -2499,7 +3195,8 @@ async function updateCdiGlobalCard(goals) {
     }
 
     let allDeposits = [];
-    if (window.supabaseClient && currentUser?.id) {
+    const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+    if (isOnline && window.supabaseClient && currentUser?.id) {
         try {
             const { data } = await window.supabaseClient
                 .from('goal_deposits')
@@ -2686,7 +3383,8 @@ async function renderGoalYieldDetails(goal) {
     const cdiPercent = parseFloat(goal.cdi_percent) || 100;
 
     let deposits = [];
-    if (window.supabaseClient && currentUser?.id) {
+    const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+    if (isOnline && window.supabaseClient && currentUser?.id) {
         try {
             const { data } = await window.supabaseClient
                 .from('goal_deposits')
@@ -2809,7 +3507,8 @@ async function saveGoalCdiPercentDirect() {
     goal.cdi_percent = val;
     if (window.supabaseClient && currentUser?.id) {
         try {
-            await window.supabaseClient.from('goals').update({ cdi_percent: val }).eq('id', goal.id).eq('user_id', currentUser.id);
+            const { error } = await window.supabaseClient.from('goals').update({ cdi_percent: val }).eq('id', goal.id).eq('user_id', currentUser.id);
+            if (error) throw error;
             showToast(`Percentual atualizado para ${val}% do CDI! ✅`, 'success');
         } catch (e) {
             console.error(e);
@@ -2823,12 +3522,12 @@ async function submitQuickDeposit(event) {
     if (event) event.preventDefault();
     if (!currentYieldGoalId) return;
 
-    const goal = allGoals.find(g => g.id === currentYieldGoalId);
+    const goal = allGoals.find(g => String(g.id) === String(currentYieldGoalId));
     if (!goal) return;
 
     const amtInput = document.getElementById('quickDepositAmount');
     const dateInput = document.getElementById('quickDepositDate');
-    const rawVal = parseNumberInput(amtInput?.value || '');
+    const rawVal = roundGoalAmount(parseNumberInput(amtInput?.value || ''));
     const depDate = dateInput?.value || (typeof getToday === 'function' ? getToday() : new Date().toLocaleDateString('sv'));
 
     if (!rawVal || rawVal <= 0) {
@@ -2836,71 +3535,238 @@ async function submitQuickDeposit(event) {
         return;
     }
 
-    try {
-        if (window.supabaseClient && currentUser?.id) {
-            await window.supabaseClient.from('goal_deposits').insert([{
-                goal_id: goal.id,
-                user_id: currentUser.id,
-                amount: rawVal,
-                deposit_date: depDate
-            }]);
+    const res = await registerGoalDepositFlow({
+        goalId: goal.id,
+        amount: rawVal,
+        depositDate: depDate,
+        source: 'yield_modal',
+        note: null
+    });
 
-            const newAmount = (Number(goal.current_amount) || 0) + rawVal;
-            const completed = newAmount >= goal.target_amount;
-
-            await window.supabaseClient.from('goals').update({
-                current_amount: newAmount,
-                completed: completed,
-                updated_at: new Date().toISOString()
-            }).eq('id', goal.id).eq('user_id', currentUser.id);
-
-            goal.current_amount = newAmount;
-            goal.completed = completed;
-            await checkMilestones(goal, newAmount);
-        }
-
+    if (res.ok) {
         if (amtInput) amtInput.value = '';
-        showToast(`Aporte de ${formatCurrency(rawVal)} registrado com sucesso! 💰`, 'success');
-        await renderGoalYieldDetails(goal);
-        await loadGoals();
-    } catch (err) {
-        console.error('Erro ao adicionar aporte:', err);
-        showToast('Erro ao registrar aporte', 'error');
+        if (!res.queued) {
+            showToast(`Aporte de ${formatCurrency(rawVal)} registrado com sucesso! 💰`, 'success');
+        }
+        const refreshedGoal = allGoals.find(g => String(g.id) === String(goal.id)) || res.goal || goal;
+        await renderGoalYieldDetails(refreshedGoal);
     }
 }
 
-async function deleteGoalDeposit(depId, amount) {
-    const confirmedDeleteDeposit = await window.TonuConfirm({
-        title: 'Excluir aporte?',
-        message: 'Deseja excluir este aporte do histórico?',
-        confirmText: 'Excluir',
-        danger: true
-    });
-    if (!confirmedDeleteDeposit) return;
-    if (!currentYieldGoalId) return;
+async function deleteGoalDeposit(depId, amount, options = {}) {
+    if (!depId || depId === 'initial') {
+        showToast('Saldo inicial legado não pode ser removido como lote de aporte.', 'info');
+        return { ok: false };
+    }
 
-    const goal = allGoals.find(g => g.id === currentYieldGoalId);
-    if (!goal) return;
+    if (!options.skipConfirm) {
+        const confirmedDeleteDeposit = await window.TonuConfirm({
+            title: 'Estornar aporte?',
+            message: 'Deseja estornar este aporte do histórico?',
+            confirmText: 'Estornar',
+            danger: true
+        });
+        if (!confirmedDeleteDeposit) return { ok: false, cancelled: true };
+    }
+
+    const goal = options.goalId
+        ? allGoals.find(g => String(g.id) === String(options.goalId))
+        : (currentYieldGoalId ? allGoals.find(g => String(g.id) === String(currentYieldGoalId)) : null);
+    const goalId = options.goalId || goal?.id || null;
+
+    const lockKey = `remove-deposit:${depId}`;
+    if (inFlightGoalActions.has(lockKey)) return { ok: false };
+    inFlightGoalActions.add(lockKey);
 
     try {
-        if (window.supabaseClient && currentUser?.id) {
-            await window.supabaseClient.from('goal_deposits').delete().eq('id', depId).eq('user_id', currentUser.id);
-            const newAmount = Math.max(0, (Number(goal.current_amount) || 0) - amount);
-            await window.supabaseClient.from('goals').update({
-                current_amount: newAmount,
-                completed: newAmount >= goal.target_amount,
-                updated_at: new Date().toISOString()
-            }).eq('id', goal.id).eq('user_id', currentUser.id);
-            goal.current_amount = newAmount;
-            goal.completed = newAmount >= goal.target_amount;
+        const queueState = goalId && window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function'
+            ? await window.tonuSync.hasPendingOrBlockedGoalOps(goalId, currentUser?.id)
+            : { hasPending: false, hasFailed: false, hasArchivePending: false };
+
+        if (queueState.hasArchivePending) {
+            showToast('Esta meta aguarda arquivamento.', 'warning');
+            return { ok: false };
         }
-        showToast('Aporte removido com sucesso!', 'info');
-        await renderGoalYieldDetails(goal);
-        await loadGoals();
+
+        const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+        if (!isOnline || queueState.hasPending || queueState.hasFailed || !supabaseClient || !currentUser?.id) {
+            if (!window.tonuSync || !currentUser?.id) {
+                showToast('Sincronização offline indisponível no momento.', 'error');
+                return { ok: false };
+            }
+            const queued = await window.tonuSync.enqueue('REMOVE_GOAL_DEPOSIT', {
+                depositId: depId,
+                movementId: depId,
+                goalId,
+                userId: currentUser.id,
+                amount: roundGoalAmount(amount || 0)
+            });
+            await persistConfirmedCacheAndRefreshUI();
+            showToast('📦 Estorno de aporte salvo na fila para sincronização.', 'info');
+            return { ok: true, queued: true, queueItem: queued };
+        }
+
+        const { data, error } = await supabaseClient.rpc('remove_goal_deposit', {
+            p_deposit_id: depId
+        });
+
+        if (error) {
+            if (classifyGoalRpcError(error) === 'transient' && window.tonuSync && currentUser?.id) {
+                const queued = await window.tonuSync.enqueue('REMOVE_GOAL_DEPOSIT', {
+                    depositId: depId,
+                    movementId: depId,
+                    goalId,
+                    userId: currentUser.id,
+                    amount: roundGoalAmount(amount || 0)
+                });
+                await persistConfirmedCacheAndRefreshUI();
+                showToast('📶 Conexão instável: estorno salvo na fila.', 'info');
+                return { ok: true, queued: true, queueItem: queued };
+            }
+            throw error;
+        }
+
+        if (data?.goal) {
+            const updatedGoal = await applyConfirmedServerGoal(data.goal);
+            if (updatedGoal) await renderGoalYieldDetails(updatedGoal);
+        } else {
+            await loadGoals();
+            const refreshed = goalId ? allGoals.find(g => String(g.id) === String(goalId)) : null;
+            if (refreshed) await renderGoalYieldDetails(refreshed);
+        }
+
+        showToast(data?.already_removed ? 'Aporte já havia sido removido.' : 'Aporte estornado com sucesso!', 'info');
+        return { ok: true, queued: false, data };
     } catch (err) {
-        console.error('Erro ao excluir aporte:', err);
-        showToast('Erro ao excluir aporte', 'error');
+        console.error('Erro ao excluir aporte via RPC:', err);
+        showToast(err?.message || 'Erro ao estornar aporte', 'error');
+        return { ok: false, error: err };
+    } finally {
+        inFlightGoalActions.delete(lockKey);
     }
+}
+
+// ============================================
+// ESTORNO DE RESGATE (V3: remove_goal_withdrawal — sem UI nesta fase)
+// ============================================
+async function removeGoalWithdrawal(withdrawalId, options = {}) {
+    if (!withdrawalId) {
+        return { ok: false, error: new Error('Identificador do resgate é obrigatório') };
+    }
+    if (!currentUser?.id) {
+        return { ok: false, error: new Error('Usuário não autenticado') };
+    }
+
+    if (!options.skipConfirm && typeof window.TonuConfirm === 'function') {
+        const confirmed = await window.TonuConfirm({
+            title: 'Estornar resgate?',
+            message: 'Deseja estornar este resgate e recalcular o histórico FIFO da meta?',
+            confirmText: 'Estornar',
+            danger: true
+        });
+        if (!confirmed) return { ok: false, cancelled: true };
+    }
+
+    const lockKey = `remove-withdrawal:${withdrawalId}`;
+    if (inFlightGoalActions.has(lockKey)) {
+        return { ok: false, error: new Error('Operação já em andamento') };
+    }
+    inFlightGoalActions.add(lockKey);
+
+    try {
+        let goalId = options.goalId || null;
+        let amount = roundGoalAmount(options.amount || 0);
+
+        // Tenta descobrir goalId/amount do resgate quando não informado pelo chamador
+        if ((!goalId || !amount) && supabaseClient && (typeof navigator === 'undefined' || navigator.onLine)) {
+            try {
+                const { data: wdRow } = await supabaseClient
+                    .from('goal_withdrawals')
+                    .select('id, goal_id, amount')
+                    .eq('id', withdrawalId)
+                    .eq('user_id', currentUser.id)
+                    .maybeSingle();
+                if (wdRow) {
+                    goalId = goalId || wdRow.goal_id;
+                    if (!amount) amount = roundGoalAmount(wdRow.amount || 0);
+                }
+            } catch (_) {}
+        }
+
+        const queueState = goalId && window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function'
+            ? await window.tonuSync.hasPendingOrBlockedGoalOps(goalId, currentUser.id)
+            : { hasPending: false, hasFailed: false, hasArchivePending: false };
+
+        if (queueState.hasArchivePending) {
+            showToast('Esta meta aguarda arquivamento e não permite estorno de resgate.', 'warning');
+            return { ok: false, error: new Error('Meta aguardando arquivamento') };
+        }
+
+        const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+        if (!isOnline || queueState.hasPending || queueState.hasFailed || !supabaseClient) {
+            if (!window.tonuSync) {
+                return { ok: false, error: new Error('Sincronização offline indisponível') };
+            }
+            const queued = await window.tonuSync.enqueue('REMOVE_GOAL_WITHDRAWAL', {
+                withdrawalId,
+                movementId: withdrawalId,
+                goalId,
+                userId: currentUser.id,
+                amount
+            });
+            await persistConfirmedCacheAndRefreshUI();
+            showToast('📦 Estorno de resgate salvo na fila para sincronização.', 'info');
+            return { ok: true, queued: true, queueItem: queued };
+        }
+
+        const { data, error } = await supabaseClient.rpc('remove_goal_withdrawal', {
+            p_withdrawal_id: withdrawalId
+        });
+
+        if (error) {
+            if (classifyGoalRpcError(error) === 'transient' && window.tonuSync) {
+                const queued = await window.tonuSync.enqueue('REMOVE_GOAL_WITHDRAWAL', {
+                    withdrawalId,
+                    movementId: withdrawalId,
+                    goalId,
+                    userId: currentUser.id,
+                    amount
+                });
+                await persistConfirmedCacheAndRefreshUI();
+                showToast('📶 Conexão instável: estorno de resgate salvo na fila.', 'info');
+                return { ok: true, queued: true, queueItem: queued };
+            }
+            throw error;
+        }
+
+        if (data?.goal) {
+            await applyConfirmedServerGoal(data.goal);
+        } else {
+            await loadGoals();
+        }
+
+        showToast(data?.already_removed ? 'Resgate já havia sido estornado.' : 'Resgate estornado com recálculo FIFO!', 'success');
+        return { ok: true, queued: false, data };
+    } catch (err) {
+        console.error('❌ Erro ao estornar resgate via RPC:', err);
+        showToast(err?.message || 'Erro ao estornar resgate', 'error');
+        return { ok: false, error: err };
+    } finally {
+        inFlightGoalActions.delete(lockKey);
+    }
+}
+
+async function retryGoalSyncItem(queueId) {
+    if (!window.tonuSync || typeof window.tonuSync.retryFailedGoalItem !== 'function') return;
+    await window.tonuSync.retryFailedGoalItem(queueId);
+    await loadGoals();
+}
+
+async function discardGoalSyncItem(queueId) {
+    if (!window.tonuSync || typeof window.tonuSync.discardFailedGoalItem !== 'function') return;
+    await window.tonuSync.discardFailedGoalItem(queueId);
+    await loadGoals();
+    showToast('Movimentação pendente descartada e saldo reconciliado com o servidor.', 'info');
 }
 
 // ============================================
@@ -2921,6 +3787,10 @@ window.setGoalsFilter = setGoalsFilter;
 window.handleGoalsSearch = handleGoalsSearch;
 window.clearGoalsSearch = clearGoalsSearch;
 window.quickCompleteGoal = quickCompleteGoal;
+window.markGoalAsCompleted = markGoalAsCompleted;
+window.removeGoalWithdrawal = removeGoalWithdrawal;
+window.retryGoalSyncItem = retryGoalSyncItem;
+window.discardGoalSyncItem = discardGoalSyncItem;
 window.triggerCelebration = triggerCelebration;
 window.dismissCelebration = dismissCelebration;
 window.retriggerConfetti = retriggerConfetti;
@@ -2932,4 +3802,4 @@ window.submitQuickDeposit = submitQuickDeposit;
 window.deleteGoalDeposit = deleteGoalDeposit;
 window.updateCdiGlobalCard = updateCdiGlobalCard;
 
-console.log('✅ Goals.js carregado com sucesso (versão segura com CDI, marcos e celebração)!');
+console.log('✅ Goals.js carregado com sucesso (V3 RPCs, FIFO, offline seguro e reconciliação)!');

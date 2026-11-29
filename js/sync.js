@@ -16,6 +16,7 @@
         constructor() {
             this.db = null;
             this.isSyncing = false;
+            this._flushPromise = null;
             this.isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
             this.syncListeners = [];
             this.init();
@@ -71,14 +72,17 @@
             this.ensureSyncStyles();
 
             let pendingCount = 0;
+            let failedGoalCount = 0;
             try {
-                pendingCount = await this.getPendingCount();
+                const queue = await this.getQueue();
+                pendingCount = queue.filter(q => q.status === 'pending').length;
+                failedGoalCount = queue.filter(q => q.status === 'failed_definitive' && this._isGoalLifecycleAction(q.action)).length;
             } catch (_) {}
 
             // Garante que a fila de sincronização NUNCA sobrescreva o badge do ícone do SO
             if (typeof navigator !== 'undefined') {
                 try {
-                    if ('clearAppBadge' in navigator && pendingCount === 0) {
+                    if ('clearAppBadge' in navigator && pendingCount === 0 && failedGoalCount === 0) {
                         navigator.clearAppBadge().catch(() => {});
                         if (typeof window !== 'undefined') {
                             window.dispatchEvent(new CustomEvent('tonu:sync-queue-empty'));
@@ -114,6 +118,9 @@
             if (this.isSyncing) {
                 statusClass = 'syncing';
                 titleText = 'Sincronizando com a nuvem...';
+            } else if (failedGoalCount > 0) {
+                statusClass = 'pending';
+                titleText = `${failedGoalCount} movimentação(ões) de meta com erro definitivo (requer revisão)`;
             } else if (pendingCount > 0) {
                 statusClass = 'pending';
                 titleText = `${pendingCount} alteração(ões) pendente(s) (Clique para sincronizar)`;
@@ -157,10 +164,16 @@
                 e.stopPropagation();
             }
             try {
-                const pendingCount = await this.getPendingCount();
+                const queue = await this.getQueue();
+                const pendingCount = queue.filter(q => q.status === 'pending').length;
+                const failedGoalCount = queue.filter(q => q.status === 'failed_definitive' && this._isGoalLifecycleAction(q.action)).length;
                 if (this.isSyncing) {
                     if (typeof showToast === 'function') {
                         showToast('🔄 Sincronizando dados com a nuvem...', 'info');
+                    }
+                } else if (failedGoalCount > 0) {
+                    if (typeof showToast === 'function') {
+                        showToast(`⚠️ ${failedGoalCount} movimentação(ões) de meta aguardam revisão na fila.`, 'warning');
                     }
                 } else if (pendingCount > 0) {
                     if (this.isOnline) {
@@ -217,46 +230,210 @@
         }
 
         // ==================================================================
-        // 2. ENQUEUE OFFLINE OPERATIONS
+        // 2. GOAL V3 HELPERS, ENQUEUE & ERROR CLASSIFICATION
         // ==================================================================
-        async enqueue(action, data) {
-            if (!this.db) await this.openDatabase();
-
-            // Guarda 2: Idempotência para UPDATE_BILL
-            // Se já existe um UPDATE_BILL pendente para o mesmo bill.id, substitui em vez de empilhar
-            let existingQueueId = null;
-            if (action === 'UPDATE_BILL' && data && data.id) {
-                try {
-                    const queue = await this.getQueue();
-                    const existing = queue.find(q =>
-                        q.action === 'UPDATE_BILL' &&
-                        q.status === 'pending' &&
-                        q.data &&
-                        String(q.data.id) === String(data.id)
-                    );
-                    if (existing && existing.id) {
-                        existingQueueId = existing.id;
-                    }
-                } catch (e) {
-                    console.warn('⚠️ Erro ao verificar idempotência na fila de sync:', e);
+        _generateUUID() {
+            try {
+                if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+                    return crypto.randomUUID();
                 }
+                if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+                    const bytes = new Uint8Array(16);
+                    crypto.getRandomValues(bytes);
+                    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+                    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+                    const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+                    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+                }
+            } catch (_) {}
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+                const r = (Math.random() * 16) | 0;
+                const v = c === 'x' ? r : ((r & 0x3) | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        _isGoalV3Action(action) {
+            return action === 'REGISTER_GOAL_DEPOSIT' ||
+                action === 'REGISTER_GOAL_WITHDRAWAL' ||
+                action === 'REMOVE_GOAL_DEPOSIT' ||
+                action === 'REMOVE_GOAL_WITHDRAWAL' ||
+                action === 'ARCHIVE_GOAL';
+        }
+
+        _isGoalLifecycleAction(action) {
+            return this._isGoalV3Action(action) ||
+                action === 'INSERT_GOAL' ||
+                action === 'UPDATE_GOAL' ||
+                action === 'RENEW_GOAL' ||
+                action === 'DELETE_GOAL';
+        }
+
+        _extractGoalId(item) {
+            if (!item) return null;
+            const d = item.data;
+            if (!d) return null;
+            if (typeof d === 'string') return d;
+            return d.goalId || d.goal_id || d.p_goal_id || d.id || null;
+        }
+
+        _extractMovementKey(action, data) {
+            if (!data || typeof data !== 'object') return null;
+            if (action === 'REGISTER_GOAL_DEPOSIT' || action === 'REGISTER_GOAL_WITHDRAWAL') {
+                return data.movementId || data.p_movement_id || null;
+            }
+            if (action === 'REMOVE_GOAL_DEPOSIT') {
+                return data.depositId || data.p_deposit_id || data.movementId || null;
+            }
+            if (action === 'REMOVE_GOAL_WITHDRAWAL') {
+                return data.withdrawalId || data.p_withdrawal_id || data.movementId || null;
+            }
+            if (action === 'ARCHIVE_GOAL') {
+                return data.goalId || data.p_goal_id || data.id || null;
+            }
+            return null;
+        }
+
+        classifySyncError(error) {
+            if (!error) return 'transient';
+            const status = Number(error.status ?? error.statusCode ?? error.codeStatus ?? 0);
+            const code = String(error.code || '').toUpperCase();
+            const rawMsg = [error.message, error.details, error.hint, error.error_description]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                return 'transient';
             }
 
-            let payloadToStore = data;
-            if (window.TonuCrypto && typeof window.TonuCrypto.encrypt === 'function') {
+            if (
+                rawMsg.includes('failed to fetch') ||
+                rawMsg.includes('networkerror') ||
+                rawMsg.includes('network error') ||
+                rawMsg.includes('load failed') ||
+                rawMsg.includes('err_network') ||
+                rawMsg.includes('err_internet_disconnected') ||
+                rawMsg.includes('econnreset') ||
+                rawMsg.includes('etimedout') ||
+                rawMsg.includes('enotfound') ||
+                rawMsg.includes('timeout') ||
+                rawMsg.includes('timed out') ||
+                rawMsg.includes('aborterror') ||
+                rawMsg.includes('connection refused') ||
+                rawMsg.includes('service unavailable') ||
+                rawMsg.includes('bad gateway') ||
+                rawMsg.includes('gateway timeout')
+            ) {
+                return 'transient';
+            }
+
+            if (status === 408 || status === 429 || (status >= 500 && status <= 599)) {
+                return 'transient';
+            }
+
+            if (
+                code === '23505' ||
+                code === '23503' ||
+                code === '23502' ||
+                code === '23514' ||
+                code === '22P02' ||
+                code === '42501' ||
+                code === 'P0001' ||
+                code === 'PGRST116' ||
+                code === 'PGRST204' ||
+                code === 'PGRST301' ||
+                (status >= 400 && status < 500 && status !== 408 && status !== 429)
+            ) {
+                return 'definitive';
+            }
+
+            if (
+                rawMsg.includes('saldo insuficiente') ||
+                rawMsg.includes('inconsistência') ||
+                rawMsg.includes('consumido') ||
+                rawMsg.includes('conflito de idempotência') ||
+                rawMsg.includes('conflito de identificador') ||
+                rawMsg.includes('não encontrada') ||
+                rawMsg.includes('arquivada') ||
+                rawMsg.includes('sem permissão') ||
+                rawMsg.includes('não autenticado') ||
+                rawMsg.includes('exigem meta classificada como financial') ||
+                rawMsg.includes('maior que zero')
+            ) {
+                return 'definitive';
+            }
+
+            return 'transient';
+        }
+
+        async _prepareDataForStorage(data) {
+            if (data && typeof data === 'object' && data.__encrypted === true) {
+                return data;
+            }
+            if (typeof window !== 'undefined' && window.TonuCrypto && typeof window.TonuCrypto.encrypt === 'function') {
                 try {
-                    payloadToStore = await window.TonuCrypto.encrypt(data);
+                    return await window.TonuCrypto.encrypt(data);
                 } catch (e) {
                     console.warn('⚠️ Erro ao criptografar offline:', e);
                 }
             }
+            return data;
+        }
+
+        async enqueue(action, data, options = {}) {
+            if (!this.db) this.db = await this.openDatabase();
+
+            let normalizedData = (data && typeof data === 'object' && !Array.isArray(data)) ? { ...data } : data;
+            if (this._isGoalV3Action(action) && normalizedData && typeof normalizedData === 'object') {
+                if ((action === 'REGISTER_GOAL_DEPOSIT' || action === 'REGISTER_GOAL_WITHDRAWAL' || action === 'ARCHIVE_GOAL') && !normalizedData.movementId) {
+                    normalizedData.movementId = this._generateUUID();
+                }
+            }
+
+            // Guarda 2: Idempotência para UPDATE_BILL e deduplicação para Goal V3
+            let existingQueueId = null;
+            try {
+                const queue = await this.getQueue();
+                if (action === 'UPDATE_BILL' && normalizedData && normalizedData.id) {
+                    const existing = queue.find(q =>
+                        q.action === 'UPDATE_BILL' &&
+                        q.status === 'pending' &&
+                        q.data &&
+                        String(q.data.id) === String(normalizedData.id)
+                    );
+                    if (existing && existing.id) {
+                        existingQueueId = existing.id;
+                    }
+                } else if (this._isGoalV3Action(action)) {
+                    const mKey = this._extractMovementKey(action, normalizedData);
+                    if (mKey) {
+                        const dup = queue.find(q =>
+                            q.action === action &&
+                            (q.status === 'pending' || q.status === 'failed_definitive') &&
+                            String(this._extractMovementKey(q.action, q.data)) === String(mKey)
+                        );
+                        if (dup) {
+                            return dup;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('⚠️ Erro ao verificar idempotência na fila de sync:', e);
+            }
+
+            const payloadToStore = await this._prepareDataForStorage(normalizedData);
 
             const item = {
                 action: action,
                 data: payloadToStore,
                 timestamp: Date.now(),
                 retries: 0,
-                status: 'pending'
+                status: 'pending',
+                nextRetryAt: 0,
+                lastError: null,
+                errorCategory: null,
+                errorCode: null
             };
 
             if (existingQueueId !== null) {
@@ -270,21 +447,23 @@
 
                 req.onsuccess = (e) => {
                     item.id = e.target.result;
+                    const resolvedItem = { ...item, data: normalizedData };
                     console.log(`📥 Operação offline ${existingQueueId !== null ? 'substituída (idempotente)' : 'enfileirada e protegida'} [ID: ${item.id}]:`, action);
                     this.requestBackgroundSync();
                     this.updateSyncBadgeUI();
 
-                    if (typeof showToast === 'function') {
-                        if (!navigator.onLine) {
+                    if (typeof showToast === 'function' && !options.silentToast) {
+                        if (typeof navigator !== 'undefined' && !navigator.onLine) {
                             showToast('⚡ Ação salva localmente com segurança! Sincronizará ao retornar conexão.', 'info');
                         }
                     }
 
-                    if (navigator.onLine) {
+                    const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : this.isOnline;
+                    if (onlineNow && !options.deferFlush) {
                         setTimeout(() => this.flushQueue(), 50);
                     }
 
-                    resolve(item);
+                    resolve(resolvedItem);
                 };
 
                 req.onerror = (e) => reject(e.target.error);
@@ -292,7 +471,7 @@
         }
 
         async getQueue() {
-            if (!this.db) await this.openDatabase();
+            if (!this.db) this.db = await this.openDatabase();
 
             return new Promise((resolve, reject) => {
                 const tx = this.db.transaction([QUEUE_STORE], 'readonly');
@@ -303,13 +482,14 @@
                     const rawItems = req.result || [];
                     const decryptedItems = await Promise.all(rawItems.map(async item => {
                         let decryptedData = item.data;
-                        if (window.TonuCrypto && typeof window.TonuCrypto.decrypt === 'function') {
+                        if (typeof window !== 'undefined' && window.TonuCrypto && typeof window.TonuCrypto.decrypt === 'function') {
                             try {
                                 decryptedData = await window.TonuCrypto.decrypt(item.data);
                             } catch (err) { }
                         }
                         return { ...item, data: decryptedData };
                     }));
+                    decryptedItems.sort((a, b) => ((a.timestamp || 0) - (b.timestamp || 0)) || ((a.id || 0) - (b.id || 0)));
                     resolve(decryptedItems);
                 };
                 req.onerror = () => reject(req.error);
@@ -319,6 +499,80 @@
         async getPendingCount() {
             const queue = await this.getQueue();
             return queue.filter(q => q.status === 'pending').length;
+        }
+
+        async getGoalQueueState(userId = null) {
+            const queue = await this.getQueue();
+            const goalItems = queue.filter(q => {
+                if (!this._isGoalLifecycleAction(q.action)) return false;
+                if (userId && q.data && q.data.userId && String(q.data.userId) !== String(userId)) return false;
+                if (userId && q.data && q.data.user_id && String(q.data.user_id) !== String(userId)) return false;
+                return true;
+            });
+            const pendingByGoal = {};
+            const failedByGoal = {};
+            for (const item of goalItems) {
+                const gId = this._extractGoalId(item);
+                if (!gId) continue;
+                const key = String(gId);
+                if (item.status === 'pending') {
+                    if (!pendingByGoal[key]) pendingByGoal[key] = [];
+                    pendingByGoal[key].push(item);
+                } else if (item.status === 'failed_definitive') {
+                    if (!failedByGoal[key]) failedByGoal[key] = [];
+                    failedByGoal[key].push(item);
+                }
+            }
+            return {
+                items: goalItems,
+                pendingItems: goalItems.filter(i => i.status === 'pending'),
+                failedItems: goalItems.filter(i => i.status === 'failed_definitive'),
+                pendingByGoal,
+                failedByGoal
+            };
+        }
+
+        async hasPendingOrBlockedGoalOps(goalId, userId = null) {
+            if (!goalId) return { hasPending: false, hasFailed: false, hasArchivePending: false, items: [] };
+            const state = await this.getGoalQueueState(userId);
+            const key = String(goalId);
+            const pending = state.pendingByGoal[key] || [];
+            const failed = state.failedByGoal[key] || [];
+            const hasArchivePending = pending.some(i => i.action === 'ARCHIVE_GOAL' || i.action === 'DELETE_GOAL');
+            return {
+                hasPending: pending.length > 0,
+                hasFailed: failed.length > 0,
+                hasArchivePending,
+                items: [...pending, ...failed]
+            };
+        }
+
+        async retryFailedGoalItem(queueId) {
+            const queue = await this.getQueue();
+            const item = queue.find(q => String(q.id) === String(queueId));
+            if (!item) return null;
+            const updated = {
+                ...item,
+                status: 'pending',
+                nextRetryAt: 0,
+                lastError: null,
+                errorCategory: null
+            };
+            await this.updateQueueItem(updated);
+            this.updateSyncBadgeUI();
+            if (typeof navigator === 'undefined' || navigator.onLine) {
+                await this.flushQueue();
+            }
+            return updated;
+        }
+
+        async discardFailedGoalItem(queueId) {
+            await this.removeQueueItem(queueId);
+            this.updateSyncBadgeUI();
+            if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+                window.dispatchEvent(new CustomEvent('tonu:goals-reconciled', { detail: { discardedQueueId: queueId } }));
+            }
+            return true;
         }
 
         async removeQueueItem(id) {
@@ -334,10 +588,12 @@
 
         async updateQueueItem(item) {
             if (!this.db || !item || !item.id) return;
+            const storedData = await this._prepareDataForStorage(item.data);
+            const payload = { ...item, data: storedData };
             return new Promise((resolve, reject) => {
                 const tx = this.db.transaction([QUEUE_STORE], 'readwrite');
                 const store = tx.objectStore(QUEUE_STORE);
-                const req = store.put(item);
+                const req = store.put(payload);
                 req.onsuccess = () => resolve();
                 req.onerror = () => reject(req.error);
             });
@@ -355,28 +611,100 @@
         }
 
         // ==================================================================
-        // 3. FLUSH SYNC QUEUE
+        // 3. FLUSH SYNC QUEUE (WITH PER-GOAL DEPENDENCY ORDERING & MUTEX)
         // ==================================================================
         async flushQueue() {
-            if (this.isSyncing || !navigator.onLine) return;
+            const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : this.isOnline;
+            if (!onlineNow) return { successCount: 0, failureCount: 0, skippedOffline: true };
+            if (this._flushPromise) return this._flushPromise;
+
+            this._flushPromise = this._runFlushQueue();
+            try {
+                return await this._flushPromise;
+            } finally {
+                this._flushPromise = null;
+            }
+        }
+
+        async _runFlushQueue() {
+            const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : this.isOnline;
+            if (this.isSyncing || !onlineNow) return { successCount: 0, failureCount: 0 };
+
             const queue = await this.getQueue();
             const pending = queue.filter(q => q.status === 'pending');
 
-            if (pending.length === 0) return;
+            if (pending.length === 0) return { successCount: 0, failureCount: 0 };
 
             this.isSyncing = true;
             console.log(`🔄 Iniciando sincronização de ${pending.length} itens pendentes...`);
             this.updateSyncBadgeUI();
 
+            // Metas com erro definitivo ou aguardando backoff bloqueiam operações posteriores da mesma meta
+            const blockedGoalIds = new Set();
+            const now = Date.now();
+            for (const qItem of queue) {
+                if (!this._isGoalLifecycleAction(qItem.action)) continue;
+                const gId = this._extractGoalId(qItem);
+                if (!gId) continue;
+                if (qItem.status === 'failed_definitive') {
+                    blockedGoalIds.add(String(gId));
+                } else if (qItem.status === 'pending' && qItem.nextRetryAt && qItem.nextRetryAt > now) {
+                    blockedGoalIds.add(String(gId));
+                }
+            }
+
             let successCount = 0;
             let failureCount = 0;
+            let goalSuccessCount = 0;
+            let otherSuccessCount = 0;
 
             for (const item of pending) {
+                const isGoalAction = this._isGoalLifecycleAction(item.action);
+                const goalId = isGoalAction ? this._extractGoalId(item) : null;
+
+                if (isGoalAction && goalId && blockedGoalIds.has(String(goalId))) {
+                    continue;
+                }
+
                 try {
-                    const ok = await this.executeSyncAction(item);
+                    const outcome = await this.executeSyncAction(item, { returnDetailedOutcome: isGoalAction });
+                    const ok = isGoalAction ? !!(outcome && outcome.ok) : !!outcome;
+
                     if (ok) {
                         await this.removeQueueItem(item.id);
                         successCount++;
+                        if (isGoalAction) {
+                            goalSuccessCount++;
+                            await this._reconcileGoalFromRpcOutcome(item, outcome);
+                        } else {
+                            otherSuccessCount++;
+                        }
+                    } else if (isGoalAction) {
+                        failureCount++;
+                        const errCategory = outcome?.errorCategory || 'transient';
+                        const errMsg = outcome?.errorMessage || 'Falha ao sincronizar movimentação da meta';
+                        const errCode = outcome?.errorCode || null;
+                        item.retries = (item.retries || 0) + 1;
+                        item.lastError = errMsg;
+                        item.errorCategory = errCategory;
+                        item.errorCode = errCode;
+
+                        if (errCategory === 'definitive') {
+                            item.status = 'failed_definitive';
+                            item.failedAt = Date.now();
+                            await this.updateQueueItem(item);
+                            if (goalId) blockedGoalIds.add(String(goalId));
+                            if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+                                window.dispatchEvent(new CustomEvent('tonu:goal-sync-failed', { detail: { item } }));
+                            }
+                        } else {
+                            const retryAfter = Number(outcome?.retryAfterMs) || 0;
+                            const expBackoff = Math.min(300000, 2000 * Math.pow(2, Math.min(item.retries - 1, 7)));
+                            item.status = 'pending';
+                            item.nextRetryAt = Date.now() + Math.max(retryAfter, expBackoff);
+                            await this.updateQueueItem(item);
+                            if (goalId) blockedGoalIds.add(String(goalId));
+                        }
                     } else {
                         item.retries = (item.retries || 0) + 1;
                         failureCount++;
@@ -391,11 +719,34 @@
                     console.error(`❌ Erro ao sincronizar item #${item.id}:`, err?.message || err);
                     failureCount++;
                     item.retries = (item.retries || 0) + 1;
-                    if (item.retries >= 3) {
-                        console.warn(`⚠️ Item #${item.id} (${item.action}) falhou permanentemente e foi desempilhado da fila.`);
-                        await this.removeQueueItem(item.id);
+
+                    if (isGoalAction) {
+                        const errCategory = this.classifySyncError(err);
+                        item.lastError = err?.message || String(err);
+                        item.errorCategory = errCategory;
+                        item.errorCode = err?.code || err?.status || null;
+                        if (errCategory === 'definitive') {
+                            item.status = 'failed_definitive';
+                            item.failedAt = Date.now();
+                            await this.updateQueueItem(item);
+                            if (goalId) blockedGoalIds.add(String(goalId));
+                            if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+                                window.dispatchEvent(new CustomEvent('tonu:goal-sync-failed', { detail: { item } }));
+                            }
+                        } else {
+                            const expBackoff = Math.min(300000, 2000 * Math.pow(2, Math.min(item.retries - 1, 7)));
+                            item.status = 'pending';
+                            item.nextRetryAt = Date.now() + expBackoff;
+                            await this.updateQueueItem(item);
+                            if (goalId) blockedGoalIds.add(String(goalId));
+                        }
                     } else {
-                        await this.updateQueueItem(item);
+                        if (item.retries >= 3) {
+                            console.warn(`⚠️ Item #${item.id} (${item.action}) falhou permanentemente e foi desempilhado da fila.`);
+                            await this.removeQueueItem(item.id);
+                        } else {
+                            await this.updateQueueItem(item);
+                        }
                     }
                 }
             }
@@ -411,13 +762,57 @@
                         window.billNotificationManager.playChime();
                     }
                 }
-                if (typeof window.loadDashboard === 'function') window.loadDashboard({ forceRefresh: true });
-                if (typeof window.loadTransactions === 'function') window.loadTransactions();
-                if (typeof window.loadBills === 'function') window.loadBills();
-                if (typeof window.loadGoals === 'function') window.loadGoals();
-                if (typeof window.refreshDashboard === 'function') window.refreshDashboard();
-                if (typeof window.loadAllInvestmentData === 'function') window.loadAllInvestmentData();
-                if (typeof window.loadMobileData === 'function') window.loadMobileData({ forceRefresh: true });
+                if (typeof window !== 'undefined') {
+                    if (otherSuccessCount > 0 || goalSuccessCount > 0) {
+                        if (typeof window.loadDashboard === 'function') window.loadDashboard({ forceRefresh: true });
+                    }
+                    if (otherSuccessCount > 0) {
+                        if (typeof window.loadTransactions === 'function') window.loadTransactions();
+                        if (typeof window.loadBills === 'function') window.loadBills();
+                        if (typeof window.refreshDashboard === 'function') window.refreshDashboard();
+                        if (typeof window.loadAllInvestmentData === 'function') window.loadAllInvestmentData();
+                        if (typeof window.loadMobileData === 'function') window.loadMobileData({ forceRefresh: true });
+                    }
+                    if (goalSuccessCount > 0 && typeof window.loadGoals === 'function') {
+                        window.loadGoals();
+                    }
+                }
+            }
+
+            return { successCount, failureCount, goalSuccessCount, otherSuccessCount };
+        }
+
+        async _reconcileGoalFromRpcOutcome(item, outcome) {
+            try {
+                const userId = outcome?.userId || item?.data?.userId || item?.data?.user_id;
+                if (!userId) return;
+                const rpcData = outcome?.data;
+                const serverGoal = rpcData && rpcData.goal ? rpcData.goal : null;
+                const cached = await this.getCachedGoals(userId);
+                let nextList = Array.isArray(cached) ? [...cached] : [];
+
+                if (item.action === 'ARCHIVE_GOAL' || item.action === 'DELETE_GOAL') {
+                    const archivedId = serverGoal?.id || this._extractGoalId(item);
+                    nextList = nextList.filter(g => String(g.id) !== String(archivedId));
+                    await this.setCachedGoals(userId, nextList);
+                } else if (serverGoal && serverGoal.id) {
+                    if (serverGoal.deleted_at) {
+                        nextList = nextList.filter(g => String(g.id) !== String(serverGoal.id));
+                    } else {
+                        const idx = nextList.findIndex(g => String(g.id) === String(serverGoal.id));
+                        if (idx !== -1) nextList[idx] = serverGoal;
+                        else nextList.unshift(serverGoal);
+                    }
+                    await this.setCachedGoals(userId, nextList);
+                }
+
+                if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+                    window.dispatchEvent(new CustomEvent('tonu:goals-reconciled', {
+                        detail: { action: item.action, goal: serverGoal, result: rpcData, item }
+                    }));
+                }
+            } catch (err) {
+                console.warn('⚠️ Erro ao reconciliar cache de metas após sync:', err);
             }
         }
 
@@ -482,10 +877,25 @@
                 ));
         }
 
-        async executeSyncAction(item) {
+        async executeSyncAction(item, options = {}) {
+            const wantDetail = !!options.returnDetailedOutcome;
+            const failOutcome = (error) => {
+                const errObj = error instanceof Error ? error : new Error(error?.message || String(error || 'Erro desconhecido'));
+                if (!wantDetail) throw errObj;
+                return {
+                    ok: false,
+                    errorCategory: this.classifySyncError(error),
+                    errorMessage: error?.message || errObj.message,
+                    errorCode: error?.code || error?.status || error?.statusCode || null,
+                    retryAfterMs: Number(error?.status) === 429 ? 15000 : 0
+                };
+            };
+
             if (!window.supabaseClient) {
                 console.warn('⚠️ Supabase client não disponível para sincronizar');
-                return false;
+                return wantDetail
+                    ? { ok: false, errorCategory: 'transient', errorMessage: 'Supabase client indisponível' }
+                    : false;
             }
 
             const { action, data } = item;
@@ -509,7 +919,9 @@
 
             if (!userId) {
                 console.warn('sync: userId ausente, abortando ação', action);
-                return false;
+                return wantDetail
+                    ? { ok: false, errorCategory: 'transient', errorMessage: 'Sessão de usuário não disponível no momento' }
+                    : false;
             }
 
             switch (action) {
@@ -610,62 +1022,151 @@
                     }
                     return true;
                 }
+                case 'REGISTER_GOAL_DEPOSIT': {
+                    try {
+                        const params = {
+                            p_movement_id: data.movementId || data.p_movement_id,
+                            p_goal_id: data.goalId || data.p_goal_id || data.goal_id,
+                            p_amount: data.amount ?? data.p_amount,
+                            p_deposit_date: data.depositDate || data.p_deposit_date || data.deposit_date || undefined,
+                            p_source: data.source || data.p_source || 'manual',
+                            p_note: data.note ?? data.p_note ?? null
+                        };
+                        const { data: rpcData, error } = await window.supabaseClient.rpc('register_goal_deposit', params);
+                        if (error) return failOutcome(error);
+                        return wantDetail ? { ok: true, data: rpcData, userId } : true;
+                    } catch (err) {
+                        return failOutcome(err);
+                    }
+                }
+                case 'REGISTER_GOAL_WITHDRAWAL': {
+                    try {
+                        const params = {
+                            p_movement_id: data.movementId || data.p_movement_id,
+                            p_goal_id: data.goalId || data.p_goal_id || data.goal_id,
+                            p_amount: data.amount ?? data.p_amount,
+                            p_withdrawal_date: data.withdrawalDate || data.p_withdrawal_date || data.withdrawal_date || undefined,
+                            p_reason: data.reason ?? data.p_reason ?? null
+                        };
+                        const { data: rpcData, error } = await window.supabaseClient.rpc('register_goal_withdrawal', params);
+                        if (error) return failOutcome(error);
+                        return wantDetail ? { ok: true, data: rpcData, userId } : true;
+                    } catch (err) {
+                        return failOutcome(err);
+                    }
+                }
+                case 'REMOVE_GOAL_DEPOSIT': {
+                    try {
+                        const params = {
+                            p_deposit_id: data.depositId || data.p_deposit_id || data.id
+                        };
+                        const { data: rpcData, error } = await window.supabaseClient.rpc('remove_goal_deposit', params);
+                        if (error) return failOutcome(error);
+                        return wantDetail ? { ok: true, data: rpcData, userId } : true;
+                    } catch (err) {
+                        return failOutcome(err);
+                    }
+                }
+                case 'REMOVE_GOAL_WITHDRAWAL': {
+                    try {
+                        const params = {
+                            p_withdrawal_id: data.withdrawalId || data.p_withdrawal_id || data.id
+                        };
+                        const { data: rpcData, error } = await window.supabaseClient.rpc('remove_goal_withdrawal', params);
+                        if (error) return failOutcome(error);
+                        return wantDetail ? { ok: true, data: rpcData, userId } : true;
+                    } catch (err) {
+                        return failOutcome(err);
+                    }
+                }
+                case 'ARCHIVE_GOAL': {
+                    try {
+                        const params = {
+                            p_goal_id: data.goalId || data.p_goal_id || data.id
+                        };
+                        const { data: rpcData, error } = await window.supabaseClient.rpc('archive_goal', params);
+                        if (error) return failOutcome(error);
+                        return wantDetail ? { ok: true, data: rpcData, userId } : true;
+                    } catch (err) {
+                        return failOutcome(err);
+                    }
+                }
                 case 'INSERT_GOAL': {
                     let cleanData = this._sanitizeForInsert(data);
                     let payload = Array.isArray(cleanData) ? cleanData : [cleanData];
                     let insertSucceeded = false;
+                    let lastErr = null;
                     for (let attempt = 0; attempt < 3; attempt++) {
-                        const { error } = await window.supabaseClient.from('goals').insert(payload);
-                        if (!error || this._isDuplicateOrConflictError(error)) {
-                            insertSucceeded = true;
+                        try {
+                            const { error } = await window.supabaseClient.from('goals').insert(payload);
+                            if (!error || this._isDuplicateOrConflictError(error)) {
+                                insertSucceeded = true;
+                                break;
+                            }
+                            const missingCol = this._extractMissingColumn(error);
+                            if (missingCol) {
+                                payload = payload.map(item => {
+                                    const copy = { ...item };
+                                    delete copy[missingCol];
+                                    return copy;
+                                });
+                                continue;
+                            }
+                            lastErr = error;
+                            break;
+                        } catch (err) {
+                            lastErr = err;
                             break;
                         }
-                        const missingCol = this._extractMissingColumn(error);
-                        if (missingCol) {
-                            payload = payload.map(item => {
-                                const copy = { ...item };
-                                delete copy[missingCol];
-                                return copy;
-                            });
-                            continue;
-                        }
-                        throw error;
                     }
-                    return insertSucceeded;
+                    if (!insertSucceeded) return failOutcome(lastErr || new Error('Falha ao inserir meta'));
+                    return wantDetail ? { ok: true, data: { goal: payload[0] }, userId } : true;
                 }
                 case 'RENEW_GOAL':
                 case 'UPDATE_GOAL': {
                     const { id, ...updates } = data;
                     let payload = { ...updates };
                     let updateSucceeded = false;
+                    let lastErr = null;
                     for (let attempt = 0; attempt < 3; attempt++) {
-                        const { error } = await window.supabaseClient
-                            .from('goals')
-                            .update(payload)
-                            .eq('id', id)
-                            .eq('user_id', userId);
-                        if (!error) {
-                            updateSucceeded = true;
+                        try {
+                            const { error } = await window.supabaseClient
+                                .from('goals')
+                                .update(payload)
+                                .eq('id', id)
+                                .eq('user_id', userId);
+                            if (!error) {
+                                updateSucceeded = true;
+                                break;
+                            }
+                            const missingCol = this._extractMissingColumn(error);
+                            if (missingCol) {
+                                delete payload[missingCol];
+                                continue;
+                            }
+                            lastErr = error;
+                            break;
+                        } catch (err) {
+                            lastErr = err;
                             break;
                         }
-                        const missingCol = this._extractMissingColumn(error);
-                        if (missingCol) {
-                            delete payload[missingCol];
-                            continue;
-                        }
-                        throw error;
                     }
-                    return updateSucceeded;
+                    if (!updateSucceeded) return failOutcome(lastErr || new Error('Falha ao atualizar meta'));
+                    return wantDetail ? { ok: true, data: null, userId } : true;
                 }
                 case 'DELETE_GOAL': {
-                    const targetId = data.id || data;
-                    const { error } = await window.supabaseClient
-                        .from('goals')
-                        .delete()
-                        .eq('id', targetId)
-                        .eq('user_id', userId);
-                    if (error) throw error;
-                    return true;
+                    try {
+                        const targetId = data.id || data;
+                        const { error } = await window.supabaseClient
+                            .from('goals')
+                            .delete()
+                            .eq('id', targetId)
+                            .eq('user_id', userId);
+                        if (error) return failOutcome(error);
+                        return wantDetail ? { ok: true, data: null, userId } : true;
+                    } catch (err) {
+                        return failOutcome(err);
+                    }
                 }
                 case 'INSERT_INVESTMENT': {
                     const cleanData = this._sanitizeForInsert(data);
@@ -838,11 +1339,13 @@
 
         async getCachedGoals(userId) {
             const data = await this.getEntityCache(`goals_${userId || 'current'}`);
-            return Array.isArray(data) ? data : [];
+            if (!Array.isArray(data)) return [];
+            return data.filter(g => g && !g.deleted_at);
         }
 
         async setCachedGoals(userId, goals) {
-            return await this.setEntityCache(`goals_${userId || 'current'}`, goals || []);
+            const safeGoals = Array.isArray(goals) ? goals.filter(g => g && !g.deleted_at) : [];
+            return await this.setEntityCache(`goals_${userId || 'current'}`, safeGoals);
         }
 
         async getCachedInvestments(userId) {
@@ -990,8 +1493,11 @@
         }
     }
 
-    // Instância global
-    window.tonuSync = new TonuSyncManager();
+    // Instância global e classe para testes isolados
+    if (typeof window !== 'undefined') {
+        window.TonuSyncManager = TonuSyncManager;
+        window.tonuSync = new TonuSyncManager();
+    }
     console.log('✅ TonuSyncManager PWA carregado com suporte canônico IndexedDB');
 
 })();
