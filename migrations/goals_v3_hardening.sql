@@ -38,12 +38,20 @@ DECLARE
   v_yield_cross integer := 0;
   v_yield_orphan integer := 0;
   v_neg_balance_count integer := 0;
+  v_incomplete_goals_count integer := 0;
+  v_nonfin_mov_count integer := 0;
   v_bad_dep_count integer := 0;
   v_bad_wd_count integer := 0;
   v_dup_dep_req integer := 0;
   v_dup_wd_req integer := 0;
+  v_legacy_dup_dep_groups integer := 0;
   v_neg_opening_count integer := 0;
+  v_uncovered_wd_count integer := 0;
   v_bad_alloc_count integer := 0;
+  v_unallocated_wd_count integer := 0;
+  v_has_deleted_at boolean := false;
+  v_archived_post_mov_count integer := 0;
+  v_archived_no_snapshot_count integer := 0;
 BEGIN
   IF to_regclass('public.goals') IS NULL
      OR to_regclass('public.goal_deposits') IS NULL
@@ -86,20 +94,44 @@ BEGIN
     RAISE EXCEPTION 'Existem % metas com current_amount negativo em public.goals. Corrija antes de aplicar V3.', v_neg_balance_count;
   END IF;
 
+  SELECT COUNT(*) INTO v_incomplete_goals_count
+  FROM public.goals
+  WHERE user_id IS NULL
+     OR title IS NULL
+     OR btrim(title) = ''
+     OR COALESCE(target_amount, 0) < 0
+     OR COALESCE(cdi_percent, 0) < 0;
+
+  IF v_incomplete_goals_count > 0 THEN
+    RAISE EXCEPTION 'Existem % metas com registros incompletos ou inválidos (user_id/title vazio ou target_amount/cdi_percent negativo). Corrija antes de aplicar V3.', v_incomplete_goals_count;
+  END IF;
+
+  SELECT COUNT(*) INTO v_nonfin_mov_count
+  FROM public.goals g
+  WHERE g.type IS DISTINCT FROM 'financial'
+    AND (
+      EXISTS (SELECT 1 FROM public.goal_deposits d WHERE d.goal_id = g.id)
+      OR EXISTS (SELECT 1 FROM public.goal_withdrawals w WHERE w.goal_id = g.id)
+    );
+
+  IF v_nonfin_mov_count > 0 THEN
+    RAISE EXCEPTION 'Existem % metas com type diferente de financial (ex.: NULL ou projeto) que já possuem aportes/resgates. Classifique manualmente após auditoria antes de aplicar V3.', v_nonfin_mov_count;
+  END IF;
+
   SELECT COUNT(*) INTO v_bad_dep_count
   FROM public.goal_deposits
-  WHERE amount IS NULL OR amount <= 0 OR deposit_date IS NULL;
+  WHERE user_id IS NULL OR goal_id IS NULL OR amount IS NULL OR amount <= 0 OR deposit_date IS NULL;
 
   IF v_bad_dep_count > 0 THEN
-    RAISE EXCEPTION 'Existem % aportes inválidos (amount <= 0 ou deposit_date NULL) em public.goal_deposits. Corrija antes de aplicar V3.', v_bad_dep_count;
+    RAISE EXCEPTION 'Existem % aportes inválidos ou incompletos (amount <= 0 ou campos obrigatórios NULL) em public.goal_deposits. Corrija antes de aplicar V3.', v_bad_dep_count;
   END IF;
 
   SELECT COUNT(*) INTO v_bad_wd_count
   FROM public.goal_withdrawals
-  WHERE amount IS NULL OR amount <= 0 OR withdrawal_date IS NULL;
+  WHERE user_id IS NULL OR goal_id IS NULL OR amount IS NULL OR amount <= 0 OR withdrawal_date IS NULL;
 
   IF v_bad_wd_count > 0 THEN
-    RAISE EXCEPTION 'Existem % resgates inválidos (amount <= 0 ou withdrawal_date NULL) em public.goal_withdrawals. Corrija antes de aplicar V3.', v_bad_wd_count;
+    RAISE EXCEPTION 'Existem % resgates inválidos ou incompletos (amount <= 0 ou campos obrigatórios NULL) em public.goal_withdrawals. Corrija antes de aplicar V3.', v_bad_wd_count;
   END IF;
 
   SELECT COUNT(*) INTO v_dup_dep_req
@@ -124,6 +156,19 @@ BEGIN
     RAISE EXCEPTION 'Existem chaves idempotentes duplicadas (% em aportes, % em resgates). Corrija antes de aplicar V3.', v_dup_dep_req, v_dup_wd_req;
   END IF;
 
+  SELECT COUNT(*) INTO v_legacy_dup_dep_groups
+  FROM (
+    SELECT goal_id, user_id, amount, deposit_date, COALESCE(source, 'manual')
+    FROM public.goal_deposits
+    WHERE client_request_id IS NULL
+    GROUP BY goal_id, user_id, amount, deposit_date, COALESCE(source, 'manual')
+    HAVING COUNT(*) > 1
+  ) dup_leg;
+
+  IF v_legacy_dup_dep_groups > 0 THEN
+    RAISE NOTICE 'Diagnóstico V3: % grupo(s) de aportes legados sem client_request_id compartilham (meta, valor, data, origem). Verifique se são aportes recorrentes legítimos ou duplicidades.', v_legacy_dup_dep_groups;
+  END IF;
+
   SELECT COUNT(*) INTO v_neg_opening_count
   FROM public.goals g
   LEFT JOIN (
@@ -143,11 +188,136 @@ BEGIN
     RAISE EXCEPTION 'Existem % metas com saldo líquido das movimentações maior que current_amount (v_legacy_opening < 0). Audite e saneie antes de aplicar V3.', v_neg_opening_count;
   END IF;
 
+  -- Simulação cronológica FIFO prévia (prefix-sum): bloqueia resgates sem cobertura antes de qualquer DDL
+  WITH goal_opening AS (
+    SELECT
+      g.id AS goal_id,
+      g.user_id,
+      round(
+        COALESCE(g.current_amount, 0)
+        - (
+          COALESCE((SELECT SUM(d.amount) FROM public.goal_deposits d WHERE d.goal_id = g.id AND d.user_id = g.user_id), 0)
+          - COALESCE((SELECT SUM(w.amount) FROM public.goal_withdrawals w WHERE w.goal_id = g.id AND w.user_id = g.user_id), 0)
+        ),
+        2
+      ) AS legacy_opening
+    FROM public.goals g
+    WHERE EXISTS (
+      SELECT 1 FROM public.goal_withdrawals w0 WHERE w0.goal_id = g.id AND w0.user_id = g.user_id
+    )
+  ),
+  wd_timeline AS (
+    SELECT
+      w.id,
+      w.goal_id,
+      w.user_id,
+      go.legacy_opening,
+      SUM(w.amount) OVER (
+        PARTITION BY w.goal_id, w.user_id
+        ORDER BY w.withdrawal_date ASC, w.created_at ASC, w.id ASC
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+      ) AS cum_withdrawals,
+      COALESCE((
+        SELECT SUM(d.amount)
+        FROM public.goal_deposits d
+        WHERE d.goal_id = w.goal_id
+          AND d.user_id = w.user_id
+          AND d.deposit_date <= w.withdrawal_date
+      ), 0) AS cum_deposits_on_date
+    FROM public.goal_withdrawals w
+    JOIN goal_opening go ON go.goal_id = w.goal_id AND go.user_id = w.user_id
+  )
+  SELECT COUNT(*) INTO v_uncovered_wd_count
+  FROM wd_timeline
+  WHERE round(cum_withdrawals, 2) > round(legacy_opening + cum_deposits_on_date, 2);
+
+  IF v_uncovered_wd_count > 0 THEN
+    RAISE EXCEPTION 'Existem % resgate(s) histórico(s) sem cobertura FIFO suficiente até a respectiva data de resgate. Saneie as datas/saldos antes de aplicar V3.', v_uncovered_wd_count;
+  END IF;
+
   IF to_regclass('public.goal_withdrawal_allocations') IS NOT NULL THEN
-    EXECUTE 'SELECT COUNT(*) FROM public.goal_withdrawal_allocations WHERE consumed_principal IS NULL OR consumed_principal <= 0 OR allocation_order IS NULL OR allocation_order <= 0'
-      INTO v_bad_alloc_count;
+    EXECUTE $q$
+      SELECT COUNT(*) FROM (
+        SELECT a.id
+        FROM public.goal_withdrawal_allocations a
+        LEFT JOIN public.goals g ON g.id = a.goal_id
+        LEFT JOIN public.goal_withdrawals w ON w.id = a.withdrawal_id
+        LEFT JOIN public.goal_deposits d ON d.id = a.deposit_id
+        WHERE a.consumed_principal IS NULL
+           OR a.consumed_principal <= 0
+           OR a.allocation_order IS NULL
+           OR a.allocation_order <= 0
+           OR a.allocation_source NOT IN ('deposit', 'legacy_untracked')
+           OR (a.allocation_source = 'deposit' AND (a.deposit_id IS NULL OR a.deposit_date_snapshot IS NULL OR a.days_held IS NULL OR a.days_held < 0 OR a.deposit_date_snapshot > a.withdrawal_date_snapshot))
+           OR (a.allocation_source = 'legacy_untracked' AND (a.deposit_id IS NOT NULL OR a.deposit_date_snapshot IS NOT NULL OR a.days_held IS NOT NULL))
+           OR g.id IS NULL OR g.user_id <> a.user_id
+           OR w.id IS NULL OR w.goal_id <> a.goal_id OR w.user_id <> a.user_id
+           OR (a.deposit_id IS NOT NULL AND (d.id IS NULL OR d.goal_id <> a.goal_id OR d.user_id <> a.user_id))
+        UNION ALL
+        SELECT d.id
+        FROM public.goal_deposits d
+        JOIN public.goal_withdrawal_allocations a ON a.deposit_id = d.id
+        GROUP BY d.id, d.amount
+        HAVING round(COALESCE(SUM(a.consumed_principal), 0), 2) > round(d.amount, 2)
+        UNION ALL
+        SELECT w.id
+        FROM public.goal_withdrawals w
+        JOIN public.goal_withdrawal_allocations a ON a.withdrawal_id = w.id
+        GROUP BY w.id, w.amount
+        HAVING round(COALESCE(SUM(a.consumed_principal), 0), 2) <> round(w.amount, 2)
+      ) bad_allocs
+    $q$ INTO v_bad_alloc_count;
+
     IF v_bad_alloc_count > 0 THEN
-      RAISE EXCEPTION 'Existem % alocações FIFO inválidas pré-existentes em public.goal_withdrawal_allocations.', v_bad_alloc_count;
+      RAISE EXCEPTION 'Existem % inconsistência(s) em alocações FIFO pré-existentes em public.goal_withdrawal_allocations.', v_bad_alloc_count;
+    END IF;
+
+    EXECUTE 'SELECT COUNT(*) FROM public.goal_withdrawals w WHERE NOT EXISTS (SELECT 1 FROM public.goal_withdrawal_allocations a WHERE a.withdrawal_id = w.id)'
+      INTO v_unallocated_wd_count;
+  ELSE
+    SELECT COUNT(*) INTO v_unallocated_wd_count FROM public.goal_withdrawals;
+  END IF;
+
+  IF v_unallocated_wd_count > 0 THEN
+    RAISE NOTICE 'Diagnóstico V3: % resgate(s) histórico(s) sem alocação FIFO serão reconstruídos na Seção 9 dentro desta transação.', v_unallocated_wd_count;
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'goals' AND column_name = 'deleted_at'
+  ) INTO v_has_deleted_at;
+
+  IF v_has_deleted_at THEN
+    EXECUTE $q$
+      SELECT COUNT(*)
+      FROM public.goals g
+      WHERE g.deleted_at IS NOT NULL
+        AND (
+          EXISTS (SELECT 1 FROM public.goal_deposits d WHERE d.goal_id = g.id AND d.created_at > g.deleted_at)
+          OR EXISTS (SELECT 1 FROM public.goal_withdrawals w WHERE w.goal_id = g.id AND w.created_at > g.deleted_at)
+        )
+    $q$ INTO v_archived_post_mov_count;
+
+    IF v_archived_post_mov_count > 0 THEN
+      RAISE EXCEPTION 'Existem % meta(s) arquivada(s) com movimentações registradas após deleted_at. Saneie antes de aplicar V3.', v_archived_post_mov_count;
+    END IF;
+
+    IF to_regclass('public.goal_history_archive') IS NOT NULL THEN
+      EXECUTE $q$
+        SELECT COUNT(*)
+        FROM public.goals g
+        WHERE g.deleted_at IS NOT NULL
+          AND COALESCE(g.current_amount, 0) > 0
+          AND NOT EXISTS (
+            SELECT 1 FROM public.goal_history_archive a
+            WHERE a.original_goal_id = g.id AND a.user_id = g.user_id
+          )
+      $q$ INTO v_archived_no_snapshot_count;
+
+      IF v_archived_no_snapshot_count > 0 THEN
+        RAISE NOTICE 'Diagnóstico V3: % meta(s) arquivada(s) com saldo positivo ainda não possuem snapshot em goal_history_archive.', v_archived_no_snapshot_count;
+      END IF;
     END IF;
   END IF;
 END $$;
@@ -780,7 +950,7 @@ CREATE OR REPLACE FUNCTION public.register_goal_deposit(
   p_movement_id uuid,
   p_goal_id uuid,
   p_amount numeric,
-  p_deposit_date date DEFAULT current_date,
+  p_deposit_date date DEFAULT NULL,
   p_source text DEFAULT 'manual',
   p_note text DEFAULT NULL
 )
@@ -794,7 +964,8 @@ DECLARE
   v_goal public.goals%ROWTYPE;
   v_existing public.goal_deposits%ROWTYPE;
   v_dep_amount numeric(12, 2);
-  v_dep_date date := COALESCE(p_deposit_date, current_date);
+  v_has_explicit_date boolean := (p_deposit_date IS NOT NULL);
+  v_dep_date date := COALESCE(p_deposit_date, (timezone('America/Sao_Paulo', now()))::date);
   v_new_amount numeric(12, 2);
   v_is_completed boolean;
   v_completed_at timestamptz;
@@ -811,6 +982,10 @@ BEGIN
   v_dep_amount := round(COALESCE(p_amount, 0), 2);
   IF v_dep_amount <= 0 THEN
     RAISE EXCEPTION 'Valor do aporte deve ser maior que zero';
+  END IF;
+
+  IF v_dep_date < DATE '1900-01-01' OR v_dep_date > DATE '2100-01-01' THEN
+    RAISE EXCEPTION 'Data do aporte inválida (%)', v_dep_date;
   END IF;
 
   SELECT * INTO v_goal
@@ -838,7 +1013,7 @@ BEGIN
     END IF;
     IF v_existing.goal_id <> p_goal_id
        OR v_existing.amount <> v_dep_amount
-       OR v_existing.deposit_date <> v_dep_date THEN
+       OR (v_has_explicit_date AND v_existing.deposit_date <> v_dep_date) THEN
       RAISE EXCEPTION 'Conflito de idempotência: identificador já utilizado com payload diferente'
         USING ERRCODE = '23505';
     END IF;
@@ -906,7 +1081,7 @@ CREATE OR REPLACE FUNCTION public.register_goal_withdrawal(
   p_movement_id uuid,
   p_goal_id uuid,
   p_amount numeric,
-  p_withdrawal_date date DEFAULT current_date,
+  p_withdrawal_date date DEFAULT NULL,
   p_reason text DEFAULT NULL
 )
 RETURNS jsonb
@@ -920,7 +1095,8 @@ DECLARE
   v_existing public.goal_withdrawals%ROWTYPE;
   v_current numeric(12, 2);
   v_wd_amount numeric(12, 2);
-  v_wd_date date := COALESCE(p_withdrawal_date, current_date);
+  v_has_explicit_date boolean := (p_withdrawal_date IS NOT NULL);
+  v_wd_date date := COALESCE(p_withdrawal_date, (timezone('America/Sao_Paulo', now()))::date);
   v_new_amount numeric(12, 2);
   v_is_completed boolean;
   v_completed_at timestamptz;
@@ -936,6 +1112,10 @@ BEGIN
   v_wd_amount := round(COALESCE(p_amount, 0), 2);
   IF v_wd_amount <= 0 THEN
     RAISE EXCEPTION 'Valor do resgate deve ser maior que zero';
+  END IF;
+
+  IF v_wd_date < DATE '1900-01-01' OR v_wd_date > DATE '2100-01-01' THEN
+    RAISE EXCEPTION 'Data do resgate inválida (%)', v_wd_date;
   END IF;
 
   SELECT * INTO v_goal
@@ -963,7 +1143,7 @@ BEGIN
     END IF;
     IF v_existing.goal_id <> p_goal_id
        OR v_existing.amount <> v_wd_amount
-       OR v_existing.withdrawal_date <> v_wd_date THEN
+       OR (v_has_explicit_date AND v_existing.withdrawal_date <> v_wd_date) THEN
       RAISE EXCEPTION 'Conflito de idempotência: identificador já utilizado com payload diferente'
         USING ERRCODE = '23505';
     END IF;
@@ -1291,7 +1471,7 @@ BEGIN
   VALUES (
     v_goal.id, v_user_id, to_jsonb(v_goal),
     v_deposits, v_withdrawals, v_allocations, v_yields,
-    'user_archived_desktop'
+    'user_archived'
   );
 
   RETURN jsonb_build_object('already_archived', false, 'goal', to_jsonb(v_goal));

@@ -2213,6 +2213,7 @@ async function postponeMobileGoal(id, nextYear) {
             .from('goals')
             .update({
                 target_year: targetYear,
+                postponed_to: targetYear,
                 deadline: updatePayload.deadline,
                 updated_at: updatedAt
             })
@@ -2222,13 +2223,17 @@ async function postponeMobileGoal(id, nextYear) {
             .select()
             .maybeSingle();
 
-        if (error && (error.code === 'PGRST204' || (error.message && error.message.includes('target_year')))) {
+        if (error && (error.code === '42703' || error.code === 'PGRST204' || (error.message && (error.message.includes('target_year') || error.message.includes('postponed_to') || error.message.includes('deleted_at'))))) {
+            const fallbackPayload = {
+                deadline: updatePayload.deadline,
+                updated_at: updatedAt
+            };
+            if (!error.message || !error.message.includes('target_year')) {
+                fallbackPayload.target_year = targetYear;
+            }
             const fallbackRes = await window.supabaseClient
                 .from('goals')
-                .update({
-                    deadline: updatePayload.deadline,
-                    updated_at: updatedAt
-                })
+                .update(fallbackPayload)
                 .eq('id', goal.id)
                 .eq('user_id', currentUser.id)
                 .select()

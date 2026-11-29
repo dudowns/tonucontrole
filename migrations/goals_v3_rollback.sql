@@ -12,8 +12,8 @@
 --      gwa_deposit_id_fkey (evita erro 23503 ao excluir aportes/metas na V2).
 --   4. Restaura políticas RLS com escopo estrito TO authenticated (sem {public}),
 --      mantendo deleted_at IS NULL para não ressuscitar metas arquivadas.
---   5. Restaura goals_type_check, DEFAULT 'financial' e remove índice V3,
---      preservando intactos goal_withdrawal_allocations, goal_history_archive e deleted_at.
+--   5. Restaura goals_type_check e DEFAULT 'financial', mantendo idx_goals_user_active,
+--      goal_withdrawal_allocations, goal_history_archive e deleted_at intactos.
 -- ============================================================================
 
 BEGIN;
@@ -218,7 +218,7 @@ CREATE OR REPLACE FUNCTION public.register_goal_deposit(
   p_movement_id uuid,
   p_goal_id uuid,
   p_amount numeric,
-  p_deposit_date date DEFAULT current_date,
+  p_deposit_date date DEFAULT NULL,
   p_source text DEFAULT 'manual',
   p_note text DEFAULT NULL
 )
@@ -231,6 +231,9 @@ DECLARE
   v_user_id uuid := auth.uid();
   v_goal public.goals%ROWTYPE;
   v_existing public.goal_deposits%ROWTYPE;
+  v_dep_amount numeric(12, 2);
+  v_has_explicit_date boolean := (p_deposit_date IS NOT NULL);
+  v_dep_date date := COALESCE(p_deposit_date, (timezone('America/Sao_Paulo', now()))::date);
   v_new_amount numeric(12, 2);
   v_is_completed boolean;
   v_completed_at timestamptz;
@@ -241,8 +244,12 @@ BEGIN
   IF p_movement_id IS NULL THEN
     RAISE EXCEPTION 'Identificador idempotente (p_movement_id) é obrigatório';
   END IF;
-  IF p_amount IS NULL OR p_amount <= 0 THEN
+  v_dep_amount := round(COALESCE(p_amount, 0), 2);
+  IF v_dep_amount <= 0 THEN
     RAISE EXCEPTION 'Valor do aporte deve ser maior que zero';
+  END IF;
+  IF v_dep_date < DATE '1900-01-01' OR v_dep_date > DATE '2100-01-01' THEN
+    RAISE EXCEPTION 'Data do aporte inválida (%)', v_dep_date;
   END IF;
 
   SELECT * INTO v_goal
@@ -262,16 +269,22 @@ BEGIN
   LIMIT 1;
   IF FOUND THEN
     IF v_existing.user_id <> v_user_id THEN
-      RAISE EXCEPTION 'Conflito de identificador de movimentação';
+      RAISE EXCEPTION 'Conflito de identificador de movimentação' USING ERRCODE = '23505';
+    END IF;
+    IF v_existing.goal_id <> p_goal_id
+       OR v_existing.amount <> v_dep_amount
+       OR (v_has_explicit_date AND v_existing.deposit_date <> v_dep_date) THEN
+      RAISE EXCEPTION 'Conflito de idempotência: identificador já utilizado com payload diferente'
+        USING ERRCODE = '23505';
     END IF;
     RETURN jsonb_build_object('already_processed', true, 'goal', to_jsonb(v_goal), 'deposit', to_jsonb(v_existing));
   END IF;
 
   INSERT INTO public.goal_deposits (id, goal_id, user_id, amount, deposit_date, source, note, client_request_id)
-  VALUES (p_movement_id, p_goal_id, v_user_id, round(p_amount, 2), COALESCE(p_deposit_date, current_date), COALESCE(NULLIF(trim(p_source), ''), 'manual'), p_note, p_movement_id)
+  VALUES (p_movement_id, p_goal_id, v_user_id, v_dep_amount, v_dep_date, COALESCE(NULLIF(trim(p_source), ''), 'manual'), p_note, p_movement_id)
   RETURNING * INTO v_existing;
 
-  v_new_amount := round(COALESCE(v_goal.current_amount, 0) + round(p_amount, 2), 2);
+  v_new_amount := round(COALESCE(v_goal.current_amount, 0) + v_dep_amount, 2);
   v_is_completed := (COALESCE(v_goal.target_amount, 0) > 0 AND v_new_amount >= v_goal.target_amount);
   v_completed_at := CASE WHEN v_is_completed THEN COALESCE(v_goal.completed_at, now()) ELSE NULL END;
 
@@ -288,7 +301,7 @@ CREATE OR REPLACE FUNCTION public.register_goal_withdrawal(
   p_movement_id uuid,
   p_goal_id uuid,
   p_amount numeric,
-  p_withdrawal_date date DEFAULT current_date,
+  p_withdrawal_date date DEFAULT NULL,
   p_reason text DEFAULT NULL
 )
 RETURNS jsonb
@@ -302,6 +315,8 @@ DECLARE
   v_existing public.goal_withdrawals%ROWTYPE;
   v_current numeric(12, 2);
   v_wd_amount numeric(12, 2);
+  v_has_explicit_date boolean := (p_withdrawal_date IS NOT NULL);
+  v_wd_date date := COALESCE(p_withdrawal_date, (timezone('America/Sao_Paulo', now()))::date);
   v_new_amount numeric(12, 2);
   v_is_completed boolean;
   v_completed_at timestamptz;
@@ -312,8 +327,12 @@ BEGIN
   IF p_movement_id IS NULL THEN
     RAISE EXCEPTION 'Identificador idempotente (p_movement_id) é obrigatório';
   END IF;
-  IF p_amount IS NULL OR p_amount <= 0 THEN
+  v_wd_amount := round(COALESCE(p_amount, 0), 2);
+  IF v_wd_amount <= 0 THEN
     RAISE EXCEPTION 'Valor do resgate deve ser maior que zero';
+  END IF;
+  IF v_wd_date < DATE '1900-01-01' OR v_wd_date > DATE '2100-01-01' THEN
+    RAISE EXCEPTION 'Data do resgate inválida (%)', v_wd_date;
   END IF;
 
   SELECT * INTO v_goal
@@ -333,19 +352,24 @@ BEGIN
   LIMIT 1;
   IF FOUND THEN
     IF v_existing.user_id <> v_user_id THEN
-      RAISE EXCEPTION 'Conflito de identificador de movimentação';
+      RAISE EXCEPTION 'Conflito de identificador de movimentação' USING ERRCODE = '23505';
+    END IF;
+    IF v_existing.goal_id <> p_goal_id
+       OR v_existing.amount <> v_wd_amount
+       OR (v_has_explicit_date AND v_existing.withdrawal_date <> v_wd_date) THEN
+      RAISE EXCEPTION 'Conflito de idempotência: identificador já utilizado com payload diferente'
+        USING ERRCODE = '23505';
     END IF;
     RETURN jsonb_build_object('already_processed', true, 'goal', to_jsonb(v_goal), 'withdrawal', to_jsonb(v_existing));
   END IF;
 
   v_current := COALESCE(v_goal.current_amount, 0);
-  v_wd_amount := round(p_amount, 2);
   IF v_wd_amount > v_current THEN
     RAISE EXCEPTION 'Saldo insuficiente na meta (disponível: %, solicitado: %)', v_current, v_wd_amount;
   END IF;
 
   INSERT INTO public.goal_withdrawals (id, goal_id, user_id, amount, withdrawal_date, reason, client_request_id)
-  VALUES (p_movement_id, p_goal_id, v_user_id, v_wd_amount, COALESCE(p_withdrawal_date, current_date), p_reason, p_movement_id)
+  VALUES (p_movement_id, p_goal_id, v_user_id, v_wd_amount, v_wd_date, p_reason, p_movement_id)
   RETURNING * INTO v_existing;
 
   v_new_amount := round(v_current - v_wd_amount, 2);
