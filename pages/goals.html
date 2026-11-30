@@ -34,8 +34,8 @@
     <link rel="stylesheet" href="../css/sync.css?v=3.2.1">
     <link rel="stylesheet" href="../css/sync-status.css?v=3.2.1">
     <link rel="stylesheet" href="../css/dark-theme.css?v=3.2.37">
-    <link rel="stylesheet" href="../css/goals-redesign.css?v=2.1.0">
     <link rel="stylesheet" href="../css/post-login-transition.css?v=3.2.9">
+    <link rel="stylesheet" href="../css/goals-redesign.css?v=1.0.0">
 
     <!-- Device Router & Anti-flicker Theme Init -->
     <script src="../js/device-router.js"></script>
@@ -101,7 +101,7 @@
     </style>
 </head>
 
-<body>
+<body class="goals-page">
 
     <!-- ==========================================
     SKIP LINK - ACESSIBILIDADE
@@ -166,14 +166,50 @@
 
         <main class="main-content full" id="mainContent">
             <header class="topbar" role="banner">
-                <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Abrir menu" aria-expanded="false">
-                    <i class="fas fa-bars" aria-hidden="true"></i>
-                </button>
-                <div class="topbar-title">
-                    <div class="sub">Planejamento Financeiro</div>
-                    <h1>Metas</h1>
+                <div class="topbar-left-cluster">
+                    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Abrir menu" aria-expanded="false">
+                        <i class="fas fa-bars" aria-hidden="true"></i>
+                    </button>
+                    <div class="topbar-goal-emblem" aria-hidden="true">
+                        <i class="fas fa-bullseye"></i>
+                    </div>
+                    <div class="topbar-title">
+                        <h1>Metas</h1>
+                        <div class="sub">Acompanhe seus planos e faça seu patrimônio avançar</div>
+                    </div>
                 </div>
                 <div class="topbar-actions">
+                    <div class="header-cycle-control" id="headerCycleControl">
+                        <button type="button" class="header-cycle-trigger" id="goalsCycleTrigger" aria-expanded="false" aria-controls="goalsCyclePopover" title="Selecionar ciclo ou longo prazo">
+                            <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                            <span id="headerCycleDisplay">Ciclo ----</span>
+                            <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="header-cycle-popover hidden" id="goalsCyclePopover" role="region" aria-label="Seleção de ciclo de metas">
+                            <div class="year-stepper-wrap" id="yearStepperWrapper">
+                                <div class="year-stepper">
+                                    <button type="button" class="step-btn" onclick="changeYear(-1)" title="Ano anterior" aria-label="Ano anterior">
+                                        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="current-year-label">
+                                        <span id="labelCurrentYear">----</span>
+                                    </div>
+                                    <button type="button" class="step-btn" onclick="changeYear(1)" title="Próximo ano" aria-label="Próximo ano">
+                                        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <span id="yearStatusBadge" class="year-badge-status status-badge-current">Ciclo Atual</span>
+                            </div>
+                            <div class="view-mode-toggle">
+                                <button type="button" id="btnViewYear" class="view-mode-btn active" onclick="setTemporalMode('year')">
+                                    <i class="fas fa-calendar-alt" aria-hidden="true"></i> Anual
+                                </button>
+                                <button type="button" id="btnViewContinuous" class="view-mode-btn" onclick="setTemporalMode('continuous')">
+                                    <i class="fas fa-infinity" aria-hidden="true"></i> Longo Prazo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                     <button class="theme-toggle-btn" onclick="toggleTheme()" title="Alternar Modo Escuro / Claro"
                         aria-label="Alternar tema">
                         <i class="fas fa-moon" aria-hidden="true"></i>
@@ -191,202 +227,191 @@
             </header>
 
             <!-- ==========================================
-            CONTEÚDO - COMPLETO
+            CONTEÚDO PRINCIPAL - METAS DESKTOP
             ========================================== -->
             <div class="content" id="main-content">
-                <!-- SELETOR DE CICLO TEMPORAL PADRONIZADO (CÁPSULA À ESQUERDA) -->
-                <div class="goals-period-row">
-                    <div class="temporal-control-bar temporal-control-inline" role="region" aria-label="Selecionar ciclo das metas">
-                        <div class="year-stepper-wrap" id="yearStepperWrapper">
-                            <div class="year-stepper">
-                                <button type="button" class="step-btn" onclick="changeYear(-1)" title="Ano anterior" aria-label="Ano anterior">
-                                    <i class="fas fa-chevron-left" aria-hidden="true"></i>
-                                </button>
-                                <div class="current-year-label">
-                                    <i class="far fa-calendar-alt year-label-icon" aria-hidden="true"></i>
-                                    <span id="labelCurrentYear">----</span>
-                                </div>
-                                <button type="button" class="step-btn" onclick="changeYear(1)" title="Próximo ano" aria-label="Próximo ano">
-                                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
-                                </button>
+                <!-- B. QUATRO KPIs INDEPENDENTES -->
+                <section class="goals-hero-card" id="goalsHeroStats" aria-label="Resumo Geral das Metas">
+                    <div class="hero-stats-grid">
+                        <div class="hero-stat-item">
+                            <div class="hero-stat-icon purple" aria-hidden="true">
+                                <i class="fas fa-wallet"></i>
                             </div>
-                            <span id="yearStatusBadge" class="year-badge-status status-badge-current">Ciclo Atual</span>
+                            <div class="hero-stat-data">
+                                <span class="hero-stat-label">Total Poupado</span>
+                                <strong class="hero-stat-value tabular-num" id="statsTotalAccumulated">R$ 0,00</strong>
+                                <span class="kpi-sub-meta" id="kpiSavedSub">Saldo acumulado em metas</span>
+                            </div>
                         </div>
 
-                        <div class="view-mode-toggle" role="group" aria-label="Modo de visualização temporal">
-                            <button type="button" id="btnViewYear" class="view-mode-btn active" onclick="setTemporalMode('year')">
-                                <i class="fas fa-calendar-alt" aria-hidden="true"></i> Anual
-                            </button>
-                            <button type="button" id="btnViewContinuous" class="view-mode-btn" onclick="setTemporalMode('continuous')">
-                                <i class="fas fa-infinity" aria-hidden="true"></i> Longo Prazo
-                            </button>
+                        <div class="hero-stat-item">
+                            <div class="hero-stat-icon blue" aria-hidden="true">
+                                <i class="fas fa-bullseye"></i>
+                            </div>
+                            <div class="hero-stat-data">
+                                <span class="hero-stat-label">Objetivo Global</span>
+                                <strong class="hero-stat-value tabular-num" id="statsGlobalTarget">R$ 0,00</strong>
+                                <span class="kpi-sub-meta" id="kpiTargetSub">0% conquistado</span>
+                            </div>
+                        </div>
+
+                        <div class="hero-stat-item">
+                            <div class="hero-stat-icon green" aria-hidden="true">
+                                <i class="fas fa-trophy"></i>
+                            </div>
+                            <div class="hero-stat-data">
+                                <span class="hero-stat-label">Metas Concluídas</span>
+                                <strong class="hero-stat-value tabular-num" id="statsCompletedCount">0 de 0</strong>
+                                <button type="button" class="kpi-sub-link" id="btnKpiDetails">
+                                    Ver detalhes <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="hero-stat-item highlight">
+                            <div class="hero-stat-progress-wrap">
+                                <div class="hero-stat-progress-header">
+                                    <span class="hero-stat-label"><i class="fas fa-tasks" aria-hidden="true"></i> Progresso Geral</span>
+                                    <strong class="hero-stat-pct tabular-num" id="statsGlobalProgressPct">0%</strong>
+                                </div>
+                                <div class="hero-stat-bar">
+                                    <div class="hero-stat-bar-fill" id="statsGlobalProgressBar" style="width: 0%;"></div>
+                                </div>
+                                <span class="hero-stat-sub" id="statsRemainingGlobal">Faltam R$ 0,00 para todas as metas</span>
+                            </div>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <!-- LINHA HERO ASSIMÉTRICA: PROGRESSO DAS METAS + SIMULAÇÃO CDI -->
-                <div class="goals-overview-grid">
-                    <section class="goals-hero-card" id="goalsHeroStats" aria-label="Resumo Geral das Metas">
-                        <div class="hero-card-header">
-                            <div class="hero-card-title-wrap">
-                                <span class="hero-title-icon" aria-hidden="true">
-                                    <i class="fas fa-bullseye"></i>
-                                </span>
-                                <h2>Progresso das Metas</h2>
-                            </div>
-                            <span class="hero-status-meta">
-                                <i class="fas fa-check-circle" aria-hidden="true"></i>
-                                <span id="statsCompletedCount">0 de 0</span> concluídas
-                            </span>
-                        </div>
-
-                        <div class="hero-stats-grid">
-                            <div class="hero-stat-item hero-stat-primary">
-                                <div class="hero-stat-data">
-                                    <span class="hero-stat-label">Já acumulado</span>
-                                    <strong class="hero-stat-value hero-stat-value--lg" id="statsTotalAccumulated">R$ 0,00</strong>
-                                </div>
-                            </div>
-
-                            <div class="hero-stat-item">
-                                <div class="hero-stat-data">
-                                    <span class="hero-stat-label">Meta total</span>
-                                    <strong class="hero-stat-value" id="statsGlobalTarget">R$ 0,00</strong>
-                                </div>
-                            </div>
-
-                            <div class="hero-stat-item">
-                                <div class="hero-stat-data">
-                                    <span class="hero-stat-label">Concluído</span>
-                                    <strong class="hero-stat-pct" id="statsGlobalProgressPct">0%</strong>
-                                </div>
+                <!-- C + D. REGIÃO ANALÍTICA: EVOLUÇÃO PATRIMONIAL + CARD LATERAL CDI -->
+                <div class="goals-analytics-grid">
+                    <section class="evolution-card" id="goalsEvolutionCard" aria-label="Evolução patrimonial e metas">
+                        <div class="panel-card-header">
+                            <h2 class="panel-card-title">
+                                <i class="fas fa-chart-line" aria-hidden="true"></i>
+                                Seu patrimônio em evolução
+                            </h2>
+                            <div class="evolution-mode-switch" role="tablist" aria-label="Série do gráfico">
+                                <button type="button" class="evolution-mode-btn active" data-chart-mode="patrimony" aria-selected="true">Patrimônio</button>
+                                <button type="button" class="evolution-mode-btn" data-chart-mode="goals" aria-selected="false">Metas</button>
+                                <button type="button" class="evolution-mode-btn" data-chart-mode="cdi" aria-selected="false">CDI</button>
                             </div>
                         </div>
-
-                        <div class="hero-progress-section">
-                            <div class="hero-stat-bar">
-                                <div class="hero-stat-bar-fill" id="statsGlobalProgressBar" style="width: 0%;"></div>
+                        <div class="evolution-chart-wrap">
+                            <canvas id="goalsEvolutionChart" aria-label="Gráfico de evolução patrimonial, metas e CDI"></canvas>
+                            <div class="evolution-empty-state hidden" id="goalsEvolutionEmpty">
+                                <i class="fas fa-chart-area" aria-hidden="true"></i>
+                                <strong id="goalsEvolutionEmptyTitle">Sem histórico suficiente para este modo</strong>
+                                <p id="goalsEvolutionEmptyDesc">Registre aportes nas metas ou atualize sua carteira para acompanhar a evolução real.</p>
                             </div>
-                        </div>
-
-                        <div class="hero-insight-strip">
-                            <i class="far fa-lightbulb" aria-hidden="true"></i>
-                            <span class="hero-stat-sub" id="statsRemainingGlobal">Faltam R$ 0,00 para alcançar todos os sonhos</span>
                         </div>
                     </section>
 
-                    <!-- SIMULAÇÃO CDI COM PROJEÇÃO VISUAL -->
-                    <section class="cdi-yield-banner" id="cdiYieldBanner" aria-label="Simulação CDI das Metas">
-                        <div class="cdi-yield-head">
-                            <div class="cdi-yield-brand">
-                                <div class="cdi-yield-icon" aria-hidden="true">
-                                    <i class="fas fa-chart-line"></i>
-                                </div>
-                                <div>
-                                    <h3 class="cdi-yield-title">Simulação CDI</h3>
-                                </div>
-                            </div>
-                            <span class="cdi-estimate-label">Estimativa</span>
-                        </div>
-
-                        <span class="cdi-yield-status" id="cdiStatusText">
-                            Taxa CDI Atual: ~10,65% a.a. (BCB SGS 12) • 100% CDI
-                        </span>
-
-                        <div class="cdi-overview-body">
-                            <div class="cdi-metrics-col">
-                                <div class="cdi-primary-readout">
-                                    <span class="cdi-net-caption">Saldo líquido estimado</span>
-                                    <div class="cdi-stat-val cdi-stat-val--blue" id="cdiStatLiquido">R$ 0,00</div>
-                                    <div class="cdi-net-yield-line">
-                                        Rend. líquido: <strong id="cdiStatNetYield" class="cdi-stat-val--green">+ R$ 0,00</strong>
-                                    </div>
-                                </div>
-
-                                <div class="cdi-breakdown-mini">
-                                    <div class="cdi-mini-row">
-                                        <span>Aportado</span>
-                                        <strong id="cdiStatAportado">R$ 0,00</strong>
-                                    </div>
-                                    <div class="cdi-mini-row">
-                                        <span>Rend. bruto</span>
-                                        <strong id="cdiStatBruto" class="cdi-stat-val--green">+ R$ 0,00</strong>
-                                    </div>
-                                    <div class="cdi-mini-row">
-                                        <span>IOF est.</span>
-                                        <strong id="cdiStatIOF" class="cdi-stat-val--red">- R$ 0,00</strong>
-                                    </div>
-                                    <div class="cdi-mini-row">
-                                        <span>IR est.</span>
-                                        <strong id="cdiStatIR" class="cdi-stat-val--amber">- R$ 0,00</strong>
-                                    </div>
-                                </div>
+                    <section class="cdi-yield-banner cdi-lateral-card" id="cdiYieldBanner" aria-label="Rendimento CDI das Metas">
+                        <div>
+                            <div class="cdi-lateral-top">
+                                <h2 class="panel-card-title">
+                                    <i class="fas fa-coins" aria-hidden="true"></i>
+                                    Rendimento CDI
+                                </h2>
+                                <button type="button" class="btn-cdi-simulate" id="btnCdiSimulate">
+                                    <i class="fas fa-sliders-h" aria-hidden="true"></i> Simular
+                                </button>
                             </div>
 
-                            <div class="cdi-chart-col">
-                                <div id="cdiProjectionChart" class="cdi-projection-chart">
-                                    <svg viewBox="0 0 240 105" class="cdi-svg-chart" aria-hidden="true">
-                                        <line x1="12" y1="84" x2="228" y2="84" stroke="rgba(37,99,235,0.22)" stroke-width="2" stroke-dasharray="4 4"/>
-                                        <text x="120" y="56" text-anchor="middle" fill="#64748B" font-size="11" font-weight="600">Calculando projeção...</text>
+                            <div class="cdi-lateral-hero">
+                                <div class="cdi-hero-copy">
+                                    <div class="cdi-hero-percent tabular-num" id="cdiHeroPercent">100% do CDI</div>
+                                    <div class="cdi-hero-subtitle">Rendimento bruto estimado:</div>
+                                    <div class="cdi-hero-yield-val cdi-stat-num" id="cdiStatBruto">+ R$ 0,00</div>
+                                </div>
+                                <div class="cdi-hero-illustration" aria-hidden="true">
+                                    <svg viewBox="0 0 112 82" width="112" height="82" fill="none">
+                                        <rect x="8" y="54" width="14" height="22" rx="4" fill="#DBEAFE"/>
+                                        <rect x="27" y="42" width="14" height="34" rx="4" fill="#BFDBFE"/>
+                                        <rect x="46" y="30" width="14" height="46" rx="4" fill="#93C5FD"/>
+                                        <rect x="65" y="18" width="14" height="58" rx="4" fill="#3B82F6"/>
+                                        <path d="M12 49 C34 45, 58 32, 83 11" stroke="#2563EB" stroke-width="3" stroke-linecap="round"/>
+                                        <path d="M75 11 L85 9 L83 19" stroke="#2563EB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <ellipse cx="92" cy="68" rx="13" ry="5" fill="#D97706"/>
+                                        <ellipse cx="92" cy="64" rx="13" ry="5" fill="#F59E0B"/>
+                                        <ellipse cx="92" cy="59" rx="13" ry="5" fill="#FBBF24"/>
+                                        <ellipse cx="92" cy="54" rx="13" ry="5" fill="#FDE68A"/>
                                     </svg>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="cdi-yield-foot">
-                            <span class="cdi-sync-note">
-                                <i class="fas fa-check-circle" aria-hidden="true"></i> IOF e IR regressivos dia a dia útil
-                            </span>
-                            <span class="cdi-disclaimer">Estimativa, não é garantia de retorno.</span>
+                        <div>
+                            <div class="cdi-metrics-strip">
+                                <div class="cdi-mini-stat">
+                                    <span class="cdi-mini-label">Aportado</span>
+                                    <span class="cdi-mini-value cdi-stat-num" id="cdiStatAportado">R$ 0,00</span>
+                                </div>
+                                <div class="cdi-mini-stat">
+                                    <span class="cdi-mini-label">IOF Est.</span>
+                                    <span class="cdi-mini-value iof cdi-stat-num" id="cdiStatIOF">- R$ 0,00</span>
+                                </div>
+                                <div class="cdi-mini-stat">
+                                    <span class="cdi-mini-label">IR Est.</span>
+                                    <span class="cdi-mini-value ir cdi-stat-num" id="cdiStatIR">- R$ 0,00</span>
+                                </div>
+                                <div class="cdi-mini-stat net">
+                                    <span class="cdi-mini-label">Saldo Líquido</span>
+                                    <span class="cdi-mini-value cdi-stat-num" id="cdiStatLiquido">R$ 0,00</span>
+                                </div>
+                            </div>
+                            <div class="cdi-sync-caption">
+                                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                <span id="cdiStatusText">Taxa CDI Atual: ~10,65% a.a. (BCB SGS 12) • 100% CDI</span>
+                            </div>
                         </div>
                     </section>
                 </div>
 
-                <!-- WORKSPACE INFERIOR ASSIMÉTRICO: LISTA DE METAS + COLUNA DE CONTEXTO -->
+                <!-- H + I + E + F. REGIÃO DE ACOMPANHAMENTO -->
                 <div class="goals-workspace-grid">
-                    <div class="goals-main-col">
-                        <div class="goals-toolbar-card">
-                            <div class="goals-section-header">
-                                <div class="goals-section-title">
-                                    <span class="goals-section-icon" aria-hidden="true"><i class="fas fa-list-ul"></i></span>
-                                    <h2>Suas metas</h2>
-                                </div>
-                                <div class="goals-search-wrap">
-                                    <div class="search-input-box">
-                                        <i class="fas fa-search search-icon" aria-hidden="true"></i>
-                                        <input type="text" id="goalsSearchInput" placeholder="Buscar por título ou valor..." oninput="handleGoalsSearch(event)" aria-label="Pesquisar metas">
-                                        <button type="button" class="search-clear-btn hidden" id="goalsSearchClearBtn" onclick="clearGoalsSearch()" title="Limpar busca" aria-label="Limpar busca">
-                                            <i class="fas fa-times" aria-hidden="true"></i>
-                                        </button>
-                                    </div>
-                                </div>
+                    <div class="goals-main-column">
+                        <!-- BARRA DE FILTROS E PESQUISA -->
+                        <div class="goals-toolbar">
+                            <div class="goals-tabs" role="tablist" aria-label="Filtrar metas">
+                                <button type="button" class="goal-tab-btn active" data-filter="all" onclick="setGoalsFilter('all')">
+                                    <i class="fas fa-layer-group" aria-hidden="true"></i>
+                                    Todas <span class="tab-badge" id="badgeFilterAll">0</span>
+                                </button>
+                                <button type="button" class="goal-tab-btn" data-filter="project" onclick="setGoalsFilter('project')">
+                                    <i class="fas fa-tasks" aria-hidden="true"></i>
+                                    Projetos &amp; Hábitos <span class="tab-badge" id="badgeFilterProject">0</span>
+                                </button>
+                                <button type="button" class="goal-tab-btn" data-filter="financial" onclick="setGoalsFilter('financial')">
+                                    <i class="fas fa-piggy-bank" aria-hidden="true"></i>
+                                    Financeiras <span class="tab-badge" id="badgeFilterFinancial">0</span>
+                                </button>
+                                <button type="button" class="goal-tab-btn" data-filter="auto" onclick="setGoalsFilter('auto')">
+                                    <i class="fas fa-chart-pie" aria-hidden="true"></i>
+                                    Dividendos &amp; Patrimônio <span class="tab-badge" id="badgeFilterAuto">0</span>
+                                </button>
+                                <button type="button" class="goal-tab-btn" data-filter="completed" onclick="setGoalsFilter('completed')">
+                                    <i class="fas fa-trophy" aria-hidden="true"></i>
+                                    Concluídas <span class="tab-badge" id="badgeFilterCompleted">0</span>
+                                </button>
                             </div>
 
-                            <div class="goals-toolbar">
-                                <div class="goals-tabs" role="tablist" aria-label="Filtrar metas">
-                                    <button type="button" class="goal-tab-btn active" data-filter="all" onclick="setGoalsFilter('all')">
-                                        <i class="fas fa-layer-group" aria-hidden="true"></i> Todas <span class="tab-badge" id="badgeFilterAll">0</span>
-                                    </button>
-                                    <button type="button" class="goal-tab-btn" data-filter="project" onclick="setGoalsFilter('project')">
-                                        <i class="fas fa-check-double" aria-hidden="true"></i> Projetos <span class="tab-badge" id="badgeFilterProject">0</span>
-                                    </button>
-                                    <button type="button" class="goal-tab-btn" data-filter="financial" onclick="setGoalsFilter('financial')">
-                                        <i class="fas fa-piggy-bank" aria-hidden="true"></i> Dinheiro <span class="tab-badge" id="badgeFilterFinancial">0</span>
-                                    </button>
-                                    <button type="button" class="goal-tab-btn" data-filter="auto" onclick="setGoalsFilter('auto')">
-                                        <i class="fas fa-bolt" aria-hidden="true"></i> Automáticas <span class="tab-badge" id="badgeFilterAuto">0</span>
-                                    </button>
-                                    <button type="button" class="goal-tab-btn" data-filter="completed" onclick="setGoalsFilter('completed')">
-                                        <i class="fas fa-trophy" aria-hidden="true"></i> Concluídas <span class="tab-badge" id="badgeFilterCompleted">0</span>
+                            <div class="goals-search-wrap">
+                                <div class="search-input-box">
+                                    <i class="fas fa-search search-icon" aria-hidden="true"></i>
+                                    <input type="text" id="goalsSearchInput" placeholder="Buscar por título ou valor..." oninput="handleGoalsSearch(event)" aria-label="Pesquisar metas">
+                                    <button type="button" class="search-clear-btn hidden" id="goalsSearchClearBtn" onclick="clearGoalsSearch()" title="Limpar busca" aria-label="Limpar busca">
+                                        <i class="fas fa-times" aria-hidden="true"></i>
                                     </button>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- LISTA DE METAS -->
+                        <!-- GRADE DE CARDS DE METAS -->
                         <div class="goals-grid" id="goalsContainer">
                             <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
-                                <span class="empty-icon">🎯</span>
+                                <span class="empty-icon" aria-hidden="true"><i class="fas fa-bullseye"></i></span>
                                 <h3>Nenhuma meta ainda</h3>
                                 <p>Defina seus objetivos financeiros e acompanhe seu progresso!</p>
                                 <button class="btn btn-primary" onclick="openModal()" style="margin-top:10px; font-size:13px;"
@@ -397,64 +422,56 @@
                         </div>
                     </div>
 
-                    <!-- RAIL CONTEXTUAL DIREITO: PRÓXIMO MARCO & ÚLTIMOS APORTES -->
-                    <aside class="goals-side-rail" aria-label="Destaques e Histórico">
-                        <section class="side-rail-card milestone-card" aria-label="Próximo marco">
-                            <div class="rail-card-header">
-                                <span class="rail-icon star" aria-hidden="true"><i class="fas fa-star"></i></span>
-                                <h3>Próximo marco</h3>
+                    <!-- E + F. COLUNA LATERAL: CONQUISTAS DO ANO + ÚLTIMOS APORTES -->
+                    <aside class="goals-side-rail" aria-label="Resumo de conquistas e movimentações recentes">
+                        <section class="side-rail-card" id="goalsConquestsPanel" aria-label="Conquistas do Ano">
+                            <div class="side-rail-header">
+                                <h2 class="side-rail-title" id="cycleTitle">
+                                    <i class="fas fa-trophy" aria-hidden="true"></i> Conquistas do Ano
+                                </h2>
+                                <button type="button" class="side-rail-action-link" id="btnConquestsSeeAll">
+                                    Ver todas <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                </button>
                             </div>
-
-                            <div class="milestone-headline" id="nextMilestoneHeadline">Calculando marco...</div>
-                            <div class="milestone-track">
-                                <div class="milestone-fill" id="nextMilestoneBar" style="width: 0%;"></div>
-                            </div>
-                            <div class="milestone-meta">
-                                <span id="nextMilestoneRemaining">Carregando saldo...</span>
-                                <span class="milestone-deadline" id="nextMilestoneDeadline">—</span>
-                            </div>
-
-                            <div class="cycle-summary-banner" aria-label="Resumo do Ciclo">
-                                <div class="cycle-summary-copy">
-                                    <h2 id="cycleTitle"><i class="fas fa-trophy" style="color: #F59E0B;"></i> Checklist de Conquistas</h2>
-                                    <p id="cycleSubtitle">Objetivos prioritários definidos para este ciclo</p>
-                                </div>
+                            <div class="conquests-score-row">
+                                <p class="cycle-subtitle-inline" id="cycleSubtitle">Objetivos prioritários do ciclo</p>
                                 <div class="cycle-score-box">
-                                    <div class="cycle-score-value" id="cycleScoreText">0 / 0</div>
+                                    <div class="cycle-score-value tabular-num" id="cycleScoreText">0 / 0</div>
                                     <div class="cycle-score-label" id="cycleScorePct">0% Conquistadas</div>
                                 </div>
                             </div>
+                            <ul class="conquests-list" id="conquestsList"></ul>
+                            <div class="side-rail-empty" id="conquestsEmpty">Nenhuma meta cadastrada neste ciclo ainda.</div>
                         </section>
 
-                        <section class="side-rail-card deposits-card" aria-label="Últimos aportes">
-                            <div class="rail-card-header-split">
-                                <div class="rail-card-header">
-                                    <span class="rail-icon history" aria-hidden="true"><i class="fas fa-clock-rotate-left"></i></span>
-                                    <h3>Últimos aportes</h3>
-                                </div>
-                                <button type="button" class="rail-link-btn" id="recentDepositsHistoryBtn">
+                        <section class="side-rail-card" id="goalsRecentDepositsPanel" aria-label="Últimos Aportes">
+                            <div class="side-rail-header">
+                                <h2 class="side-rail-title">
+                                    <i class="fas fa-history" aria-hidden="true"></i> Últimos Aportes
+                                </h2>
+                                <button type="button" class="side-rail-action-link" id="btnRecentSeeHistory">
                                     Ver histórico <i class="fas fa-arrow-right" aria-hidden="true"></i>
                                 </button>
                             </div>
-
-                            <div id="recentDepositsTimeline" class="recent-deposits-timeline">
-                                <div class="recent-deposits-empty">Nenhum aporte registrado ainda.</div>
-                            </div>
+                            <ul class="recent-deposits-list hidden" id="recentDepositsList"></ul>
+                            <div class="side-rail-empty" id="recentDepositsEmpty">Nenhuma movimentação registrada ainda.</div>
                         </section>
                     </aside>
                 </div>
 
-                <!-- FAIXA DE DICA E AÇÃO RÁPIDA -->
-                <section class="goals-tip-banner" aria-label="Dica do TonuControle">
+                <!-- G. DICA DO TONUCONTROLE -->
+                <section class="goals-tip-banner" id="goalsTipBanner" aria-label="Dica do TonuControle">
                     <div class="goals-tip-content">
-                        <span class="goals-tip-icon" aria-hidden="true"><i class="fas fa-chart-line"></i></span>
-                        <div>
+                        <div class="goals-tip-icon" aria-hidden="true">
+                            <i class="fas fa-lightbulb"></i>
+                        </div>
+                        <div class="goals-tip-text">
                             <strong>Dica do TonuControle</strong>
-                            <p id="goalsDynamicTipText">Investir regularmente, mesmo que pouco, faz uma grande diferença no longo prazo.</p>
+                            <span id="goalsTipText">Mantenha a disciplina nos aportes. Contribuições constantes em metas com rendimento CDI potencializam seus objetivos no longo prazo.</span>
                         </div>
                     </div>
-                    <button type="button" class="btn-tip-action" id="btnOpenPrimaryCdi" disabled>
-                        Analisar rendimento CDI <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    <button type="button" class="goals-tip-btn" id="btnTipSimulate">
+                        Simular rendimento <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </button>
                 </section>
             </div>
@@ -680,7 +697,7 @@
     ========================================== -->
     <div class="modal-overlay" id="goalYieldOverlay" onclick="if(event.target === this) closeGoalYieldModal()" role="dialog"
         aria-modal="true" aria-labelledby="goalYieldTitle">
-        <div class="modal hidden" id="goalYieldModal">
+        <div class="modal hidden" id="goalYieldModal" style="max-width: 760px; width: 95%;">
             <div class="modal-header">
                 <div>
                     <div class="sub"><i class="fas fa-chart-line" style="margin-right:4px;"></i> Rentabilidade da Meta</div>
@@ -690,59 +707,59 @@
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="modal-body yield-modal-body">
+            <div class="modal-body" style="padding: 16px 20px;">
                 <!-- Header informativo da meta -->
-                <div class="yield-modal-banner">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; background:linear-gradient(135deg, rgba(37,99,235,0.08) 0%, rgba(16,185,129,0.08) 100%); border-radius:12px; border:1px solid rgba(37,99,235,0.22); margin-bottom:14px;">
                     <div>
-                        <span class="yield-modal-eyebrow">Meta</span>
-                        <h4 id="yieldGoalTitle" class="yield-modal-goal-title">Reserva</h4>
+                        <span style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--color-text-muted); letter-spacing:0.04em;">Meta</span>
+                        <h4 id="yieldGoalTitle" style="margin:2px 0 0; font-size:15px; font-weight:700; color:var(--color-text);">Reserva</h4>
                     </div>
-                    <div class="yield-modal-rate-box">
-                        <span class="yield-rate-label">Rentabilidade:</span>
-                        <input type="number" id="yieldModalCdiPercentInput" class="yield-rate-input" value="100" min="1" max="500">
-                        <span class="yield-rate-unit">% do CDI</span>
-                        <button type="button" class="btn btn-outline btn-sm yield-rate-save-btn" onclick="saveGoalCdiPercentDirect()">Salvar %</button>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="font-size:12px; font-weight:600; color:var(--color-text-muted);">Rentabilidade:</span>
+                        <input type="number" id="yieldModalCdiPercentInput" value="100" min="1" max="500" style="width:70px; padding:4px 8px; font-size:12px; font-weight:700; border-radius:6px; border:1px solid var(--color-border); text-align:center;">
+                        <span style="font-size:12px; font-weight:700; color:var(--color-text);">% do CDI</span>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="saveGoalCdiPercentDirect()" style="padding:4px 10px; font-size:11px;">Salvar %</button>
                     </div>
                 </div>
 
                 <!-- Grid com os 6 cards de métricas solicitados -->
-                <div class="yield-metrics-grid">
-                    <div class="yield-metric-card">
-                        <div class="yield-metric-label">Aportado</div>
-                        <div id="yieldStatDeposited" class="yield-metric-value">R$ 0,00</div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap:10px; margin-bottom:16px;">
+                    <div style="background:var(--color-bg); padding:10px 12px; border-radius:10px; border:1px solid var(--color-border); text-align:center;">
+                        <div style="font-size:10px; color:var(--color-text-muted); font-weight:600; text-transform:uppercase;">Aportado</div>
+                        <div id="yieldStatDeposited" style="font-size:13.5px; font-weight:700; color:var(--color-text); margin-top:3px;">R$ 0,00</div>
                     </div>
-                    <div class="yield-metric-card yield-metric-card--green">
-                        <div class="yield-metric-label">Rendimento</div>
-                        <div id="yieldStatGrossYield" class="yield-metric-value">+R$ 0,00</div>
+                    <div style="background:rgba(0,184,148,0.06); padding:10px 12px; border-radius:10px; border:1px solid rgba(0,184,148,0.25); text-align:center;">
+                        <div style="font-size:10px; color:#00B894; font-weight:700; text-transform:uppercase;">Rendimento</div>
+                        <div id="yieldStatGrossYield" style="font-size:13.5px; font-weight:800; color:#00B894; margin-top:3px;">+R$ 0,00</div>
                     </div>
-                    <div class="yield-metric-card">
-                        <div class="yield-metric-label">Saldo Bruto</div>
-                        <div id="yieldStatGrossTotal" class="yield-metric-value">R$ 0,00</div>
+                    <div style="background:var(--color-bg); padding:10px 12px; border-radius:10px; border:1px solid var(--color-border); text-align:center;">
+                        <div style="font-size:10px; color:var(--color-text-muted); font-weight:600; text-transform:uppercase;">Saldo Bruto</div>
+                        <div id="yieldStatGrossTotal" style="font-size:13.5px; font-weight:700; color:var(--color-text); margin-top:3px;">R$ 0,00</div>
                     </div>
-                    <div class="yield-metric-card yield-metric-card--red">
-                        <div class="yield-metric-label">IOF Estimado</div>
-                        <div id="yieldStatIOF" class="yield-metric-value">-R$ 0,00</div>
+                    <div style="background:rgba(239,68,68,0.05); padding:10px 12px; border-radius:10px; border:1px solid rgba(239,68,68,0.2); text-align:center;">
+                        <div style="font-size:10px; color:#ef4444; font-weight:600; text-transform:uppercase;">IOF Estimado</div>
+                        <div id="yieldStatIOF" style="font-size:13.5px; font-weight:700; color:#ef4444; margin-top:3px;">-R$ 0,00</div>
                     </div>
-                    <div class="yield-metric-card yield-metric-card--red">
-                        <div class="yield-metric-label">IR Estimado</div>
-                        <div id="yieldStatIR" class="yield-metric-value">-R$ 0,00</div>
+                    <div style="background:rgba(239,68,68,0.05); padding:10px 12px; border-radius:10px; border:1px solid rgba(239,68,68,0.2); text-align:center;">
+                        <div style="font-size:10px; color:#ef4444; font-weight:600; text-transform:uppercase;">IR Estimado</div>
+                        <div id="yieldStatIR" style="font-size:13.5px; font-weight:700; color:#ef4444; margin-top:3px;">-R$ 0,00</div>
                     </div>
-                    <div class="yield-metric-card yield-metric-card--blue">
-                        <div class="yield-metric-label">Saldo Líquido</div>
-                        <div id="yieldStatNetTotal" class="yield-metric-value">R$ 0,00</div>
+                    <div style="background:rgba(37,99,235,0.08); padding:10px 12px; border-radius:10px; border:1px solid rgba(37,99,235,0.28); text-align:center;">
+                        <div style="font-size:10px; color:#2563EB; font-weight:800; text-transform:uppercase;">Saldo Líquido</div>
+                        <div id="yieldStatNetTotal" style="font-size:13.5px; font-weight:800; color:#2563EB; margin-top:3px;">R$ 0,00</div>
                     </div>
                 </div>
 
                 <!-- Formulário para Registrar Novo Aporte -->
-                <div class="yield-deposit-card">
-                    <span class="yield-deposit-title">
-                        <i class="fas fa-plus-circle cdi-note-icon-green"></i> Registrar Novo Aporte na Meta
+                <div style="background:var(--color-bg); padding:12px 14px; border-radius:10px; border:1px solid var(--color-border); margin-bottom:16px;">
+                    <span style="font-size:11px; font-weight:700; color:var(--color-text); display:block; margin-bottom:8px;">
+                        <i class="fas fa-plus-circle" style="color:#00B894; margin-right:4px;"></i> Registrar Novo Aporte na Meta
                     </span>
-                    <form id="goalDepositForm" class="yield-deposit-form" onsubmit="submitQuickDeposit(event)">
+                    <form id="goalDepositForm" onsubmit="submitQuickDeposit(event)" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                         <input type="hidden" id="quickDepositGoalId">
-                        <input type="text" id="quickDepositAmount" class="yield-deposit-input" placeholder="Valor (ex: 250,00)" required>
-                        <input type="date" id="quickDepositDate" class="yield-deposit-date" required>
-                        <button type="submit" class="btn btn-primary btn-sm yield-deposit-submit">
+                        <input type="text" id="quickDepositAmount" placeholder="Valor (ex: 250,00)" required style="flex:1; min-width:130px; padding:6px 10px; font-size:12.5px; border-radius:6px; border:1px solid var(--color-border);">
+                        <input type="date" id="quickDepositDate" required style="width:140px; padding:6px 10px; font-size:12.5px; border-radius:6px; border:1px solid var(--color-border);">
+                        <button type="submit" class="btn btn-primary btn-sm" style="padding:6px 14px; font-size:12px;">
                             <i class="fas fa-check"></i> Adicionar Aporte
                         </button>
                     </form>
@@ -750,23 +767,23 @@
 
                 <!-- Histórico de Aportes -->
                 <div>
-                    <h5 class="yield-history-title">Histórico de Aportes & Rendimento</h5>
-                    <div class="yield-table-wrap">
-                        <table class="yield-table">
+                    <h5 style="font-size:12px; font-weight:700; color:var(--color-text-muted); text-transform:uppercase; margin:0 0 8px; letter-spacing:0.04em;">Histórico de Aportes & Rendimento</h5>
+                    <div style="max-height: 220px; overflow-y:auto; border:1px solid var(--color-border); border-radius:8px;">
+                        <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
                             <thead>
-                                <tr>
-                                    <th>Data</th>
-                                    <th>Aporte</th>
-                                    <th>Tempo</th>
-                                    <th>Bruto</th>
-                                    <th>IOF / IR</th>
-                                    <th>Líquido</th>
-                                    <th>Ação</th>
+                                <tr style="background:var(--color-bg); border-bottom:1px solid var(--color-border); text-align:left; color:var(--color-text-muted);">
+                                    <th style="padding:8px 10px;">Data</th>
+                                    <th style="padding:8px 10px;">Aporte</th>
+                                    <th style="padding:8px 10px;">Tempo</th>
+                                    <th style="padding:8px 10px;">Bruto</th>
+                                    <th style="padding:8px 10px;">IOF / IR</th>
+                                    <th style="padding:8px 10px;">Líquido</th>
+                                    <th style="padding:8px 10px; text-align:right;">Ação</th>
                                 </tr>
                             </thead>
                             <tbody id="goalDepositsTableBody">
                                 <tr>
-                                    <td colspan="7" class="yield-table-empty">Nenhum aporte registrado ainda.</td>
+                                    <td colspan="7" style="text-align:center; padding:16px; color:var(--color-text-muted);">Nenhum aporte registrado ainda.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -830,24 +847,573 @@
     <script src="../js/financial-tools.js"></script>
     <script src="../js/sync.js"></script>
     <script src="../js/notifications.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
     <script src="../js/goals.js?v=3.2.5"></script>
     <script src="../js/sw-register.js"></script>
 
     <script>
         // ==========================================
-        // DOM READY - INICIALIZAR TEMA
+        // CONTROLADOR VISUAL ESTRUTURAL (SEM ALTERAR js/goals.js)
         // ==========================================
-        document.addEventListener('DOMContentLoaded', function () {
-            const savedTheme = localStorage.getItem('tonu_theme') || 'light';
-            if (savedTheme === 'dark') {
-                document.body.classList.add('dark-theme');
-                document.documentElement.setAttribute('data-theme', 'dark');
-                document.querySelector('.theme-toggle-btn i')?.classList.replace('fa-moon', 'fa-sun');
-            }
-            console.log('✅ Goals.html refatorado com acessibilidade e PWA');
-        });
-    </script>
+        (function () {
+            let evolutionChartInstance = null;
+            let activeChartMode = 'patrimony';
+            let cachedUser = null;
+            let cachedSnapshots = [];
+            let cachedGoalsList = [];
+            let cachedDepositsList = [];
+            let cachedWithdrawalsList = [];
+            let dataRefreshTimer = null;
 
+            function esc(str) {
+                if (typeof window.stripHTML === 'function') return window.stripHTML(String(str || ''));
+                return String(str || '').replace(/[&<>"']/g, function (m) {
+                    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+                });
+            }
+
+            function fmtMoney(val) {
+                if (typeof window.formatCurrency === 'function') return window.formatCurrency(Number(val) || 0);
+                return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+
+            function fmtDate(val) {
+                if (!val) return '';
+                if (typeof window.formatDate === 'function') return window.formatDate(val);
+                const iso = String(val).slice(0, 10);
+                const p = iso.split('-');
+                return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
+            }
+
+            function parseMoneyText(txt) {
+                if (typeof window.parseBrazilianNumber === 'function') return window.parseBrazilianNumber(txt);
+                const clean = String(txt || '').replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.');
+                const n = parseFloat(clean);
+                return Number.isFinite(n) ? n : 0;
+            }
+
+            function getActiveCycleState() {
+                const isContinuous = document.getElementById('btnViewContinuous')?.classList.contains('active');
+                const yearText = (document.getElementById('labelCurrentYear')?.textContent || '').trim();
+                const yearNum = parseInt(yearText, 10) || new Date().getFullYear();
+                return { mode: isContinuous ? 'continuous' : 'year', year: yearNum };
+            }
+
+            function syncHeaderCycleDisplay() {
+                const displayEl = document.getElementById('headerCycleDisplay');
+                if (!displayEl) return;
+                const state = getActiveCycleState();
+                displayEl.textContent = state.mode === 'continuous' ? 'Longo Prazo' : ('Ciclo ' + state.year);
+            }
+
+            function syncKpiSubCaptions() {
+                const acc = parseMoneyText(document.getElementById('statsTotalAccumulated')?.textContent);
+                const tgt = parseMoneyText(document.getElementById('statsGlobalTarget')?.textContent);
+                const pct = tgt > 0 ? Math.min(100, (acc / tgt) * 100) : 0;
+                const elTargetSub = document.getElementById('kpiTargetSub');
+                if (elTargetSub) {
+                    elTargetSub.textContent = pct.toFixed(1).replace('.', ',') + '% conquistado';
+                }
+                const elSavedSub = document.getElementById('kpiSavedSub');
+                if (elSavedSub) {
+                    const countText = (document.getElementById('statsCompletedCount')?.textContent || '').trim();
+                    elSavedSub.textContent = countText ? ('Metas ativas: ' + countText) : 'Saldo confirmado em metas';
+                }
+            }
+
+            function cleanRenderedGoalCards() {
+                const container = document.getElementById('goalsContainer');
+                if (!container) return;
+                const cards = container.querySelectorAll('.goal-card');
+                cards.forEach(function (card) {
+                    card.querySelectorAll('.goal-category-tag span, .goal-status-badge, .goal-insight-pill span, .goal-progress-meta span:first-child').forEach(function (el) {
+                        const hasIcon = el.querySelector('i') || el.closest('.goal-insight-pill')?.querySelector('i');
+                        const raw = el.innerHTML;
+                        const cleaned = raw.replace(/^(?:\s*(?:📌|📈|🏦|🏆|⏳|🔄|✅|🎯|📊|⏰|🎉|💰|🛡️|✈️|🚗|🏠|🎓|📱)\s*)+/gu, '')
+                            .replace(/(<i[^>]*><\/i>)\s*(?:📌|📈|🏦|🏆|⏳|🔄|✅|🎯|📊|⏰|🎉|💰)\s*/gu, '$1 ');
+                        if (cleaned !== raw && (hasIcon || el.classList.contains('goal-status-badge') || el.closest('.goal-category-tag'))) {
+                            el.innerHTML = cleaned.trim();
+                        }
+                    });
+                    card.querySelectorAll('.goal-val-current, .goal-val-target, .goal-progress-pct').forEach(function (n) {
+                        n.classList.add('tabular-num');
+                    });
+                });
+            }
+
+            async function resolveUser() {
+                if (cachedUser?.id) return cachedUser;
+                try {
+                    if (typeof window.getAuthenticatedUser === 'function') {
+                        const u = await window.getAuthenticatedUser();
+                        if (u?.id) { cachedUser = u; return u; }
+                    }
+                    if (window.supabaseClient?.auth) {
+                        const { data } = await window.supabaseClient.auth.getSession();
+                        if (data?.session?.user?.id) { cachedUser = data.session.user; return cachedUser; }
+                    }
+                    const s = sessionStorage.getItem('tonu_user');
+                    if (s) {
+                        const p = JSON.parse(s);
+                        const u = p.user || p;
+                        if (u?.id) { cachedUser = u; return u; }
+                    }
+                } catch (_) {}
+                return null;
+            }
+
+            async function fetchRealGoalsCompanionData() {
+                const user = await resolveUser();
+                if (!user?.id) return;
+
+                let goals = [];
+                if (window.tonuSync && typeof window.tonuSync.getCachedGoals === 'function') {
+                    try {
+                        const c = await window.tonuSync.getCachedGoals(user.id);
+                        if (Array.isArray(c)) goals = c.filter(g => g && !g.deleted_at);
+                    } catch (_) {}
+                }
+
+                const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+                if (isOnline && window.supabaseClient) {
+                    const [goalsRes, snapRes, depRes, wdRes] = await Promise.allSettled([
+                        window.supabaseClient.from('goals').select('id,title,type,category,current_amount,target_amount,completed,completed_at,deadline,target_year,cdi_percent,milestones_fired,created_at,deleted_at').eq('user_id', user.id).is('deleted_at', null).order('created_at', { ascending: false }),
+                        window.supabaseClient.from('portfolio_snapshots').select('total_equity,total_invested,date,created_at').eq('user_id', user.id).order('date', { ascending: true }),
+                        window.supabaseClient.from('goal_deposits').select('id,goal_id,amount,deposit_date,source,created_at').eq('user_id', user.id).order('deposit_date', { ascending: false }).limit(120),
+                        window.supabaseClient.from('goal_withdrawals').select('id,goal_id,amount,withdrawal_date,created_at').eq('user_id', user.id).order('withdrawal_date', { ascending: false }).limit(120)
+                    ]);
+
+                    if (goalsRes.status === 'fulfilled' && !goalsRes.value.error && Array.isArray(goalsRes.value.data)) {
+                        goals = goalsRes.value.data.filter(g => g && !g.deleted_at);
+                    }
+                    if (snapRes.status === 'fulfilled' && !snapRes.value.error && Array.isArray(snapRes.value.data)) {
+                        cachedSnapshots = snapRes.value.data;
+                    }
+                    if (depRes.status === 'fulfilled' && !depRes.value.error && Array.isArray(depRes.value.data)) {
+                        cachedDepositsList = depRes.value.data;
+                    }
+                    if (wdRes.status === 'fulfilled' && !wdRes.value.error && Array.isArray(wdRes.value.data)) {
+                        cachedWithdrawalsList = wdRes.value.data;
+                    }
+                }
+
+                cachedGoalsList = goals;
+                renderSidePanels();
+                renderCdiHeroRate();
+                renderEvolutionChart();
+                updateContextualTip();
+            }
+
+            function renderCdiHeroRate() {
+                const heroPctEl = document.getElementById('cdiHeroPercent');
+                if (!heroPctEl) return;
+                const financialWithBalance = cachedGoalsList.filter(g => (g.type === 'financial' || !g.type) && Number(g.current_amount) > 0);
+                if (financialWithBalance.length === 0) {
+                    heroPctEl.textContent = '100% do CDI';
+                    return;
+                }
+                let weightedSum = 0;
+                let totalBal = 0;
+                financialWithBalance.forEach(g => {
+                    const bal = Number(g.current_amount) || 0;
+                    const pct = parseFloat(g.cdi_percent) || 100;
+                    weightedSum += bal * pct;
+                    totalBal += bal;
+                });
+                const avgPct = totalBal > 0 ? Math.round(weightedSum / totalBal) : 100;
+                heroPctEl.textContent = avgPct + '% do CDI';
+            }
+
+            function renderSidePanels() {
+                const state = getActiveCycleState();
+                const cycleGoals = cachedGoalsList.filter(function (g) {
+                    const gy = typeof window.resolveGoalYear === 'function' ? window.resolveGoalYear(g) : (g.target_year || new Date().getFullYear());
+                    return state.mode === 'continuous' ? gy === 'continuous' : gy === state.year;
+                });
+
+                // E. Conquistas do Ano
+                const cListEl = document.getElementById('conquestsList');
+                const cEmptyEl = document.getElementById('conquestsEmpty');
+                if (cListEl && cEmptyEl) {
+                    if (cycleGoals.length === 0) {
+                        cListEl.innerHTML = '';
+                        cListEl.classList.add('hidden');
+                        cEmptyEl.classList.remove('hidden');
+                    } else {
+                        const sorted = [...cycleGoals].sort((a, b) => {
+                            const ad = typeof window.isGoalComplete === 'function' ? (window.isGoalComplete(a) ? 1 : 0) : (a.completed ? 1 : 0);
+                            const bd = typeof window.isGoalComplete === 'function' ? (window.isGoalComplete(b) ? 1 : 0) : (b.completed ? 1 : 0);
+                            if (ad !== bd) return bd - ad;
+                            const ap = Number(a.target_amount) > 0 ? (Number(a.current_amount) / Number(a.target_amount)) : 0;
+                            const bp = Number(b.target_amount) > 0 ? (Number(b.current_amount) / Number(b.target_amount)) : 0;
+                            return bp - ap;
+                        }).slice(0, 5);
+
+                        cListEl.innerHTML = sorted.map(function (g) {
+                            const done = typeof window.isGoalComplete === 'function' ? window.isGoalComplete(g) : !!g.completed;
+                            const tgt = Number(g.target_amount) || 0;
+                            const cur = Number(g.current_amount) || 0;
+                            const pct = done ? 100 : (tgt > 0 ? Math.min(100, Math.round((cur / tgt) * 100)) : 0);
+                            const milestones = Array.isArray(g.milestones_fired) ? g.milestones_fired.length : 0;
+                            const metaLabel = done ? 'Concluída' : (milestones > 0 ? (pct + '% · ' + milestones + ' marcos') : (pct + '%'));
+                            return '<li class="conquest-item ' + (done ? 'is-done' : 'is-pending') + '">' +
+                                '<div class="conquest-item-left">' +
+                                    '<span class="conquest-item-icon ' + (done ? 'done' : 'pending') + '" aria-hidden="true">' +
+                                        '<i class="fas ' + (done ? 'fa-check' : 'fa-lock') + '"></i>' +
+                                    '</span>' +
+                                    '<span class="conquest-item-title" title="' + esc(g.title) + '">' + esc(g.title) + '</span>' +
+                                '</div>' +
+                                '<span class="conquest-item-meta">' + esc(metaLabel) + '</span>' +
+                            '</li>';
+                        }).join('');
+                        cListEl.classList.remove('hidden');
+                        cEmptyEl.classList.add('hidden');
+                    }
+                }
+
+                // F. Últimos Aportes
+                const rListEl = document.getElementById('recentDepositsList');
+                const rEmptyEl = document.getElementById('recentDepositsEmpty');
+                if (rListEl && rEmptyEl) {
+                    const goalById = new Map(cachedGoalsList.map(g => [String(g.id), g]));
+                    const movements = [];
+                    cachedDepositsList.forEach(function (d) {
+                        movements.push({
+                            kind: 'deposit',
+                            id: d.id,
+                            goalId: d.goal_id,
+                            goalTitle: goalById.get(String(d.goal_id))?.title || 'Meta Financeira',
+                            amount: Number(d.amount) || 0,
+                            date: d.deposit_date || (d.created_at ? d.created_at.slice(0, 10) : ''),
+                            createdAt: d.created_at || d.deposit_date || ''
+                        });
+                    });
+                    cachedWithdrawalsList.forEach(function (w) {
+                        movements.push({
+                            kind: 'withdrawal',
+                            id: w.id,
+                            goalId: w.goal_id,
+                            goalTitle: goalById.get(String(w.goal_id))?.title || 'Meta Financeira',
+                            amount: Number(w.amount) || 0,
+                            date: w.withdrawal_date || (w.created_at ? w.created_at.slice(0, 10) : ''),
+                            createdAt: w.created_at || w.withdrawal_date || ''
+                        });
+                    });
+                    movements.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+                    const recent = movements.slice(0, 5);
+
+                    if (recent.length === 0) {
+                        rListEl.innerHTML = '';
+                        rListEl.classList.add('hidden');
+                        rEmptyEl.classList.remove('hidden');
+                    } else {
+                        rListEl.innerHTML = recent.map(function (m) {
+                            const isW = m.kind === 'withdrawal';
+                            const sign = isW ? '- ' : '+ ';
+                            const typeLabel = isW ? 'Resgate' : 'Aporte';
+                            return '<li class="recent-deposit-item ' + (isW ? 'is-withdrawal' : '') + '">' +
+                                '<div class="recent-deposit-top">' +
+                                    '<span>' + esc(fmtDate(m.date)) + '</span>' +
+                                    '<span class="recent-deposit-amt tabular-num">' + sign + esc(fmtMoney(m.amount)) + '</span>' +
+                                '</div>' +
+                                '<div class="recent-deposit-meta">' +
+                                    '<span class="recent-deposit-goal" title="' + esc(m.goalTitle) + '">' + esc(m.goalTitle) + '</span>' +
+                                    '<span>' + esc(typeLabel) + '</span>' +
+                                '</div>' +
+                            '</li>';
+                        }).join('');
+                        rListEl.classList.remove('hidden');
+                        rEmptyEl.classList.add('hidden');
+                    }
+                }
+            }
+
+            function renderEvolutionChart() {
+                const canvas = document.getElementById('goalsEvolutionChart');
+                const emptyBox = document.getElementById('goalsEvolutionEmpty');
+                const emptyTitle = document.getElementById('goalsEvolutionEmptyTitle');
+                const emptyDesc = document.getElementById('goalsEvolutionEmptyDesc');
+                if (!canvas || !emptyBox) return;
+
+                const state = getActiveCycleState();
+                const isDark = document.body.classList.contains('dark-theme') || document.documentElement.getAttribute('data-theme') === 'dark';
+                let labels = [];
+                let datasets = [];
+
+                if (activeChartMode === 'patrimony') {
+                    const filtered = cachedSnapshots.filter(function (s) {
+                        if (!s || !s.date) return false;
+                        if (state.mode === 'continuous') return true;
+                        return parseInt(String(s.date).slice(0, 4), 10) === state.year;
+                    });
+                    if (filtered.length >= 2) {
+                        labels = filtered.map(s => fmtDate(s.date));
+                        datasets = [{
+                            label: 'Patrimônio Total',
+                            data: filtered.map(s => Number(s.total_equity) || 0),
+                            borderColor: '#2563EB',
+                            backgroundColor: isDark ? 'rgba(37, 99, 235, 0.22)' : 'rgba(37, 99, 235, 0.12)',
+                            fill: true,
+                            tension: 0.32,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#FFFFFF',
+                            pointBorderColor: '#2563EB',
+                            pointBorderWidth: 2
+                        }];
+                    } else if (emptyTitle && emptyDesc) {
+                        emptyTitle.textContent = filtered.length === 1
+                            ? ('Patrimônio atual registrado: ' + fmtMoney(filtered[0].total_equity))
+                            : 'Sem snapshots patrimoniais suficientes';
+                        emptyDesc.textContent = 'A curva de evolução patrimonial aparece automaticamente quando houver pelo menos 2 registros históricos na aba Investimentos.';
+                    }
+                } else if (activeChartMode === 'goals') {
+                    const monthlyNet = new Map();
+                    cachedDepositsList.forEach(function (d) {
+                        const dt = String(d.deposit_date || '').slice(0, 7);
+                        if (!dt) return;
+                        if (state.mode === 'year' && parseInt(dt.slice(0, 4), 10) !== state.year) return;
+                        monthlyNet.set(dt, (monthlyNet.get(dt) || 0) + (Number(d.amount) || 0));
+                    });
+                    cachedWithdrawalsList.forEach(function (w) {
+                        const dt = String(w.withdrawal_date || '').slice(0, 7);
+                        if (!dt) return;
+                        if (state.mode === 'year' && parseInt(dt.slice(0, 4), 10) !== state.year) return;
+                        monthlyNet.set(dt, (monthlyNet.get(dt) || 0) - (Number(w.amount) || 0));
+                    });
+                    const months = Array.from(monthlyNet.keys()).sort();
+                    if (months.length >= 1) {
+                        let running = 0;
+                        const series = months.map(function (ym) {
+                            running = Math.max(0, running + (monthlyNet.get(ym) || 0));
+                            return Math.round(running * 100) / 100;
+                        });
+                        const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+                        labels = months.map(function (ym) {
+                            const parts = ym.split('-');
+                            const mIdx = parseInt(parts[1], 10) - 1;
+                            return (monthNames[mIdx] || parts[1]) + '/' + parts[0].slice(2);
+                        });
+                        datasets = [{
+                            label: 'Acumulado Líquido em Metas',
+                            data: series,
+                            borderColor: '#10B981',
+                            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.10)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#FFFFFF',
+                            pointBorderColor: '#10B981',
+                            pointBorderWidth: 2
+                        }];
+                    } else if (emptyTitle && emptyDesc) {
+                        emptyTitle.textContent = 'Sem movimentações de metas neste ciclo';
+                        emptyDesc.textContent = 'Faça um aporte ou resgate em suas metas financeiras para construir a evolução acumulada real.';
+                    }
+                } else if (activeChartMode === 'cdi') {
+                    const aportado = parseMoneyText(document.getElementById('cdiStatAportado')?.textContent);
+                    const bruto = parseMoneyText(document.getElementById('cdiStatBruto')?.textContent);
+                    const liquido = parseMoneyText(document.getElementById('cdiStatLiquido')?.textContent);
+                    if (aportado > 0) {
+                        labels = ['Principal Aportado', 'Com Rend. Bruto', 'Saldo Líquido Est.'];
+                        datasets = [{
+                            label: 'Comparativo CDI (R$)',
+                            data: [aportado, aportado + bruto, liquido],
+                            borderColor: '#2563EB',
+                            backgroundColor: ['rgba(59, 130, 246, 0.72)', 'rgba(16, 185, 129, 0.78)', 'rgba(37, 99, 235, 0.92)'],
+                            borderRadius: 8
+                        }];
+                    } else if (emptyTitle && emptyDesc) {
+                        emptyTitle.textContent = 'Sem saldo aplicado em metas CDI';
+                        emptyDesc.textContent = 'Adicione aportes em uma meta financeira para comparar o capital aplicado com o rendimento CDI líquido.';
+                    }
+                }
+
+                if (datasets.length === 0 || typeof window.Chart !== 'function') {
+                    if (evolutionChartInstance) {
+                        evolutionChartInstance.destroy();
+                        evolutionChartInstance = null;
+                    }
+                    canvas.style.display = 'none';
+                    emptyBox.classList.remove('hidden');
+                    return;
+                }
+
+                emptyBox.classList.add('hidden');
+                canvas.style.display = 'block';
+                if (evolutionChartInstance) {
+                    evolutionChartInstance.destroy();
+                }
+
+                const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.18)';
+                const tickColor = isDark ? '#94A3B8' : '#64748B';
+
+                evolutionChartInstance = new window.Chart(canvas.getContext('2d'), {
+                    type: activeChartMode === 'cdi' ? 'bar' : 'line',
+                    data: { labels: labels, datasets: datasets },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        return (ctx.dataset.label || '') + ': ' + fmtMoney(ctx.parsed.y);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: tickColor, font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' } }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: gridColor },
+                                ticks: {
+                                    color: tickColor,
+                                    font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' },
+                                    callback: function (value) {
+                                        if (value >= 1000) return 'R$ ' + Math.round(value / 1000) + ' mil';
+                                        return 'R$ ' + value;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function updateContextualTip() {
+                const tipEl = document.getElementById('goalsTipText');
+                if (!tipEl) return;
+                const acc = parseMoneyText(document.getElementById('statsTotalAccumulated')?.textContent);
+                const tgt = parseMoneyText(document.getElementById('statsGlobalTarget')?.textContent);
+                const rem = Math.max(0, tgt - acc);
+                if (tgt > 0 && rem === 0) {
+                    tipEl.textContent = 'Você atingiu 100% do objetivo global das suas metas! Considere revisar o próximo ciclo ou criar uma nova meta.';
+                } else if (rem > 0) {
+                    tipEl.textContent = 'Faltam ' + fmtMoney(rem) + ' para concluir seu objetivo global. Aportes mensais regulares aceleram o rendimento composto no CDI.';
+                } else {
+                    tipEl.textContent = 'Mantenha a disciplina nos aportes. Contribuições constantes em metas com rendimento CDI potencializam seus objetivos no longo prazo.';
+                }
+            }
+
+            function openPreferredSimulationModal() {
+                const targetGoal = cachedGoalsList.find(g => (g.type === 'financial' || !g.type) && Number(g.current_amount) > 0)
+                    || cachedGoalsList.find(g => g.type === 'financial' || !g.type);
+                if (targetGoal && typeof window.openGoalYieldModal === 'function') {
+                    window.openGoalYieldModal(targetGoal.id);
+                    return;
+                }
+                if (typeof window.openModal === 'function') {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Crie uma meta financeira para simular aportes e rendimento CDI.', 'info');
+                    }
+                    window.openModal();
+                }
+            }
+
+            function scheduleCompanionRefresh() {
+                if (dataRefreshTimer) clearTimeout(dataRefreshTimer);
+                dataRefreshTimer = setTimeout(function () {
+                    syncHeaderCycleDisplay();
+                    syncKpiSubCaptions();
+                    fetchRealGoalsCompanionData();
+                }, 120);
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                const savedTheme = localStorage.getItem('tonu_theme') || 'light';
+                if (savedTheme === 'dark') {
+                    document.body.classList.add('dark-theme');
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    document.querySelector('.theme-toggle-btn i')?.classList.replace('fa-moon', 'fa-sun');
+                }
+
+                const cycleTrigger = document.getElementById('goalsCycleTrigger');
+                const cyclePopover = document.getElementById('goalsCyclePopover');
+                if (cycleTrigger && cyclePopover) {
+                    cycleTrigger.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        const willOpen = cyclePopover.classList.contains('hidden');
+                        cyclePopover.classList.toggle('hidden', !willOpen);
+                        cycleTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                    });
+                    document.addEventListener('click', function (ev) {
+                        if (!cyclePopover.classList.contains('hidden') && !ev.target.closest('#headerCycleControl')) {
+                            cyclePopover.classList.add('hidden');
+                            cycleTrigger.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+                }
+
+                document.querySelectorAll('.evolution-mode-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        activeChartMode = btn.dataset.chartMode || 'patrimony';
+                        document.querySelectorAll('.evolution-mode-btn').forEach(function (b) {
+                            const isActive = b === btn;
+                            b.classList.toggle('active', isActive);
+                            b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                        });
+                        renderEvolutionChart();
+                    });
+                });
+
+                document.getElementById('btnCdiSimulate')?.addEventListener('click', openPreferredSimulationModal);
+                document.getElementById('btnTipSimulate')?.addEventListener('click', openPreferredSimulationModal);
+                document.getElementById('btnRecentSeeHistory')?.addEventListener('click', openPreferredSimulationModal);
+
+                const focusCompleted = function () {
+                    if (typeof window.setGoalsFilter === 'function') window.setGoalsFilter('completed');
+                    document.getElementById('goalsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                };
+                document.getElementById('btnKpiDetails')?.addEventListener('click', focusCompleted);
+                document.getElementById('btnConquestsSeeAll')?.addEventListener('click', function () {
+                    if (typeof window.setGoalsFilter === 'function') window.setGoalsFilter('all');
+                    document.getElementById('goalsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+
+                const goalsContainer = document.getElementById('goalsContainer');
+                if (goalsContainer && typeof MutationObserver === 'function') {
+                    new MutationObserver(function () {
+                        cleanRenderedGoalCards();
+                        scheduleCompanionRefresh();
+                    }).observe(goalsContainer, { childList: true });
+                }
+
+                const watchIds = ['labelCurrentYear', 'statsTotalAccumulated', 'cdiStatLiquido'];
+                watchIds.forEach(function (id) {
+                    const el = document.getElementById(id);
+                    if (el && typeof MutationObserver === 'function') {
+                        new MutationObserver(function () {
+                            syncHeaderCycleDisplay();
+                            syncKpiSubCaptions();
+                            if (id === 'cdiStatLiquido' && activeChartMode === 'cdi') {
+                                renderEvolutionChart();
+                            }
+                            if (id === 'labelCurrentYear') {
+                                renderSidePanels();
+                                renderEvolutionChart();
+                            }
+                        }).observe(el, { childList: true, characterData: true, subtree: true });
+                    }
+                });
+
+                if (typeof MutationObserver === 'function') {
+                    new MutationObserver(function () {
+                        renderEvolutionChart();
+                    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+                }
+
+                window.addEventListener('tonu:goals-reconciled', scheduleCompanionRefresh);
+
+                syncHeaderCycleDisplay();
+                setTimeout(fetchRealGoalsCompanionData, 350);
+            });
+        })();
+    </script>
 </body>
 
 </html>

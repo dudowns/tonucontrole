@@ -1,795 +1,34 @@
 /* ==========================================================================
-   TONUCONTROLE — REDESIGN DE METAS (DESKTOP) — BLUE FINANCE PREMIUM
-   Escopo estrito: pages/goals.html (preserva Mobile Aurora e demais telas)
-   Identidade: Blue Finance Premium (Padrão aprovado Dashboard, Transações & Contas)
-   Temas suportados: Claro e Escuro
+   TONUCONTROLE — REDESIGN ESTRUTURAL DA TELA METAS DESKTOP
+   Escopo estrito: pages/goals.html (Blue Finance Premium, Light & Dark)
+   Mobile Aurora (pages/mobile/goals.html) e js/goals.js preservados intactos.
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   1. BASE ESTRUTURAL DE OVERVIEW, CDI, RAIL LATERAL E MODAL CDI
-   -------------------------------------------------------------------------- */
-.goals-period-row {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    margin-bottom: 14px;
-}
-
-.goals-overview-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
-    margin-bottom: 18px;
-}
-
-.goals-workspace-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 18px;
-    align-items: start;
-}
-
-.goals-main-col {
-    min-width: 0;
-}
-
-.goals-side-rail {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    min-width: 0;
-}
-
-/* Simulação CDI Card & Projection Visual */
-.cdi-yield-banner {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 16px;
-    padding: 18px 20px;
-    margin-bottom: 0;
-    box-shadow: 0 2px 10px rgba(23, 37, 84, 0.04);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.cdi-yield-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding-bottom: 0;
-    margin-bottom: 0;
-    border-bottom: none;
-}
-
-.cdi-yield-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.cdi-yield-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: #EFF6FF;
-    border: 1px solid #DBEAFE;
-    color: #2563EB;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    flex-shrink: 0;
-}
-
-.cdi-yield-title {
-    font-size: 15px;
-    font-weight: 800;
-    margin: 0;
+body.goals-page {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #F4F7FC;
     color: #172554;
-    letter-spacing: -0.015em;
 }
 
-.cdi-estimate-label {
-    font-size: 11px;
-    font-weight: 700;
-    color: #1E40AF;
-    background: #EFF6FF;
-    border: 1px solid #DBEAFE;
-    border-radius: 9999px;
-    padding: 2px 10px;
-    white-space: nowrap;
-}
-
-.cdi-yield-status {
-    display: block;
-    font-size: 11.5px;
-    font-weight: 500;
-    color: #64748B;
-    line-height: 1.35;
-    margin: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.cdi-overview-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-    gap: 14px;
-    align-items: center;
-}
-
-.cdi-metrics-col {
-    min-width: 0;
-}
-
-.cdi-primary-readout {
-    margin-bottom: 10px;
-}
-
-.cdi-net-caption {
-    display: block;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: #64748B;
-    margin-bottom: 2px;
-}
-
-.cdi-stat-val {
-    font-size: 14px;
-    font-weight: 800;
-    color: #172554;
-    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.025em;
-}
-
-.cdi-stat-val--blue {
-    font-size: 22px;
-    font-weight: 800;
-    color: #1E40AF;
-    line-height: 1.15;
-}
-
-.cdi-net-yield-line {
-    font-size: 12px;
-    font-weight: 600;
-    color: #475569;
-    margin-top: 3px;
+body.goals-page .tabular-num,
+body.goals-page .hero-stat-value,
+body.goals-page .hero-stat-pct,
+body.goals-page .goal-val-current,
+body.goals-page .goal-val-target,
+body.goals-page .goal-progress-pct,
+body.goals-page .cycle-score-value,
+body.goals-page .cdi-stat-num,
+body.goals-page .recent-deposit-amt,
+body.goals-page #goalYieldModal td,
+body.goals-page #goalYieldModal [id^="yieldStat"] {
     font-variant-numeric: tabular-nums;
 }
 
-.cdi-stat-val--green { color: #059669; }
-.cdi-stat-val--red { color: #E11D48; }
-.cdi-stat-val--amber { color: #D97706; }
-
-.cdi-breakdown-mini {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px 14px;
-    padding-top: 9px;
-    border-top: 1px solid #EEF2F7;
-}
-
-.cdi-mini-row {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-    font-size: 11px;
-    color: #64748B;
-    font-weight: 500;
-}
-
-.cdi-mini-row strong {
-    font-size: 12.5px;
-    font-weight: 700;
-    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: #172554;
-}
-
-.cdi-mini-row strong.cdi-stat-val--green { color: #059669; }
-.cdi-mini-row strong.cdi-stat-val--red { color: #E11D48; }
-.cdi-mini-row strong.cdi-stat-val--amber { color: #D97706; }
-
-.cdi-chart-col {
-    position: relative;
-    min-width: 0;
-}
-
-.cdi-projection-chart {
-    position: relative;
-    background: linear-gradient(180deg, #F5F9FF 0%, #FAFBFD 100%);
-    border: 1px solid #DCE6F7;
-    border-radius: 13px;
-    padding: 24px 8px 6px;
-}
-
-.cdi-chart-pill {
-    position: absolute;
-    top: 7px;
-    right: 9px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #1E40AF;
-    background: #FFFFFF;
-    border: 1px solid #DCE6F7;
-    border-radius: 8px;
-    padding: 2px 8px;
-    white-space: nowrap;
-    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-    font-variant-numeric: tabular-nums;
-    box-shadow: 0 2px 6px rgba(23, 37, 84, 0.05);
-}
-
-.cdi-svg-chart {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-.cdi-yield-foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 9px;
-    border-top: 1px solid #EEF2F7;
-    font-size: 11px;
-    color: #64748B;
-}
-
-.cdi-sync-note {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: #475569;
-    font-weight: 600;
-}
-
-.cdi-sync-note i {
-    color: #10B981;
-}
-
-.cdi-disclaimer {
-    color: #64748B;
-}
-
-/* Cards da coluna direita */
-.side-rail-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 16px;
-    padding: 16px 18px;
-    box-shadow: 0 2px 10px rgba(23, 37, 84, 0.04);
-}
-
-.rail-card-header-split {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-}
-
-.rail-card-header {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-
-.milestone-card .rail-card-header {
-    margin-bottom: 10px;
-}
-
-.rail-card-header h3 {
-    margin: 0;
-    font-size: 14.5px;
-    font-weight: 800;
-    color: #172554;
-    letter-spacing: -0.015em;
-}
-
-.rail-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 9px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12.5px;
-    flex-shrink: 0;
-}
-
-.rail-icon.star {
-    background: #FFFBEB;
-    border: 1px solid #FDE68A;
-    color: #D97706;
-}
-
-.rail-icon.history {
-    background: #EFF6FF;
-    border: 1px solid #DBEAFE;
-    color: #2563EB;
-}
-
-.rail-link-btn {
-    border: none;
-    background: transparent;
-    color: #2563EB;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    padding: 4px 7px;
-    border-radius: 8px;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-    transition: background-color 0.16s ease, color 0.16s ease;
-}
-
-.rail-link-btn:hover:not(:disabled) {
-    background: #EFF6FF;
-    color: #1E40AF;
-}
-
-.rail-link-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.milestone-headline {
-    font-size: 15.5px;
-    font-weight: 800;
-    color: #172554;
-    letter-spacing: -0.015em;
-    line-height: 1.3;
-    margin-bottom: 9px;
-}
-
-.milestone-track {
-    width: 100%;
-    height: 8px;
-    background: #EFF6FF;
-    border: 1px solid #DBEAFE;
-    border-radius: 999px;
-    overflow: hidden;
-    margin-bottom: 9px;
-}
-
-.milestone-fill {
-    height: 100%;
-    background: var(--gradient-primary, linear-gradient(90deg, #3730A3 0%, #4338CA 52%, #2563EB 100%));
-    border-radius: 999px;
-    transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.milestone-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    font-size: 12px;
-    color: #475569;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-.milestone-deadline {
-    font-size: 11.5px;
-    color: #64748B;
-    font-weight: 600;
-}
-
-/* Timeline de últimos aportes */
-.recent-deposits-timeline {
-    display: flex;
-    flex-direction: column;
-    gap: 13px;
-    position: relative;
-}
-
-.recent-deposit-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    position: relative;
-}
-
-.recent-deposit-item:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: 4px;
-    top: 14px;
-    bottom: -13px;
-    width: 1.5px;
-    background: #DCE6F7;
-}
-
-.recent-deposit-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #2563EB;
-    margin-top: 5px;
-    flex-shrink: 0;
-    box-shadow: 0 0 0 3px #EFF6FF;
-}
-
-.recent-deposit-info {
-    min-width: 0;
-}
-
-.recent-deposit-top {
-    font-size: 12.5px;
-    color: #172554;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-.recent-deposit-top strong {
-    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-    font-weight: 800;
-    color: #172554;
-}
-
-.recent-deposit-goal {
-    font-size: 12px;
-    color: #64748B;
-    margin-top: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.recent-deposits-empty {
-    font-size: 12.5px;
-    color: #64748B;
-    padding: 4px 0;
-}
-
-/* Faixa inferior Dica do TonuControle (alinhada ao banner de Contas) */
-.goals-tip-banner {
-    margin-top: 18px;
-    background: linear-gradient(135deg, #EFF6FF 0%, #F5F9FF 100%);
-    border: 1px solid #BFDBFE;
-    border-radius: 15px;
-    padding: 13px 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 14px;
-    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.05);
-}
-
-.goals-tip-content {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    flex: 1;
-}
-
-.goals-tip-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-    background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%));
-    color: #FFFFFF;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 15px;
-    flex-shrink: 0;
-    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.22);
-}
-
-.goals-tip-content strong {
-    display: block;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #172554;
-}
-
-.goals-tip-content p {
-    margin: 2px 0 0;
-    font-size: 12.5px;
-    color: #475569;
-    line-height: 1.4;
-}
-
-.btn-tip-action {
-    border: 1px solid #BFDBFE;
-    background: #FFFFFF;
-    color: #1E40AF;
-    border-radius: 10px;
-    height: 34px;
-    padding: 0 14px;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    white-space: nowrap;
-    flex-shrink: 0;
-    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.08);
-    transition: all 0.18s ease;
-}
-
-.btn-tip-action:hover:not(:disabled) {
-    background: #2563EB;
-    color: #FFFFFF;
-    border-color: #2563EB;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
-}
-
-.btn-tip-action:disabled {
-    opacity: 0.48;
-    cursor: not-allowed;
-}
-
-/* Modal de Rendimento CDI (#goalYieldModal) */
-#goalYieldModal {
-    max-width: 780px !important;
-    width: 95% !important;
-}
-
-.yield-modal-body {
-    padding: 18px 22px !important;
-}
-
-.yield-modal-banner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 14px 18px;
-    background: #F5F9FF;
-    border-radius: 14px;
-    border: 1px solid #DCE6F7;
-    margin-bottom: 16px;
-}
-
-.yield-modal-eyebrow {
-    font-size: 11px;
-    text-transform: uppercase;
-    font-weight: 700;
-    color: #64748B;
-    letter-spacing: 0.05em;
-}
-
-.yield-modal-goal-title {
-    margin: 2px 0 0;
-    font-size: 16px;
-    font-weight: 800;
-    color: #172554;
-}
-
-.yield-modal-rate-box {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.yield-rate-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: #64748B;
-}
-
-.yield-rate-input {
-    width: 72px;
-    padding: 6px 8px;
-    font-size: 13px;
-    font-weight: 700;
-    border-radius: 10px;
-    border: 1px solid #DCE6F7;
-    color: #172554;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-}
-
-.yield-rate-unit {
-    font-size: 12px;
-    font-weight: 700;
-    color: #172554;
-}
-
-.yield-rate-save-btn {
-    padding: 6px 12px !important;
-    font-size: 11.5px !important;
-    min-height: 30px !important;
-}
-
-.yield-metrics-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-@media (max-width: 600px) {
-    .yield-metrics-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .cdi-overview-body {
-        grid-template-columns: 1fr;
-    }
-}
-
-.yield-metric-card {
-    background: #F5F9FF;
-    padding: 11px 10px;
-    border-radius: 13px;
-    border: 1px solid #DCE6F7;
-    text-align: center;
-}
-
-.yield-metric-card--green {
-    background: #ECFDF5;
-    border-color: #A7F3D0;
-}
-
-.yield-metric-card--red {
-    background: #FFF1F2;
-    border-color: #FECDD3;
-}
-
-.yield-metric-card--blue {
-    background: #EFF6FF;
-    border-color: #BFDBFE;
-}
-
-.yield-metric-label {
-    font-size: 10.5px;
-    color: #64748B;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
-.yield-metric-card--green .yield-metric-label { color: #047857; }
-.yield-metric-card--red .yield-metric-label { color: #BE123C; }
-.yield-metric-card--blue .yield-metric-label { color: #1E40AF; }
-
-.yield-metric-value {
-    font-size: 14px;
-    font-weight: 800;
-    color: #172554;
-    margin-top: 4px;
-    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-    font-variant-numeric: tabular-nums;
-}
-
-.yield-metric-card--green .yield-metric-value { color: #059669; }
-.yield-metric-card--red .yield-metric-value { color: #E11D48; }
-.yield-metric-card--blue .yield-metric-value { color: #1E40AF; }
-
-.yield-deposit-card {
-    background: #F5F9FF;
-    padding: 14px 16px;
-    border-radius: 14px;
-    border: 1px solid #DCE6F7;
-    margin-bottom: 16px;
-}
-
-.yield-deposit-title {
-    font-size: 12px;
-    font-weight: 700;
-    color: #172554;
-    display: block;
-    margin-bottom: 10px;
-}
-
-#goalYieldModal .yield-deposit-form {
-    display: flex !important;
-    flex-direction: row !important;
-    gap: 10px !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    height: auto !important;
-    overflow: visible !important;
-}
-
-.yield-deposit-input {
-    flex: 1;
-    min-width: 140px;
-    padding: 8px 12px;
-    font-size: 13px;
-    border-radius: 10px;
-    border: 1px solid #DCE6F7;
-    background: #FFFFFF;
-    color: #172554;
-}
-
-.yield-deposit-date {
-    width: 150px;
-    padding: 8px 10px;
-    font-size: 13px;
-    border-radius: 10px;
-    border: 1px solid #DCE6F7;
-    background: #FFFFFF;
-    color: #172554;
-}
-
-.yield-deposit-submit {
-    padding: 8px 16px !important;
-    font-size: 12.5px !important;
-}
-
-.yield-history-title {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #64748B;
-    text-transform: uppercase;
-    margin: 0 0 8px;
-    letter-spacing: 0.05em;
-}
-
-.yield-table-wrap {
-    max-height: 230px;
-    overflow-y: auto;
-    border: 1px solid #DCE6F7;
-    border-radius: 13px;
-    background: #FFFFFF;
-}
-
-.yield-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-}
-
-.yield-table thead tr {
-    background: #F8FAFF;
-    border-bottom: 1px solid #DCE6F7;
-    text-align: left;
-    color: #64748B;
-}
-
-.yield-table th {
-    padding: 10px 12px;
-    font-weight: 700;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
-.yield-table td {
-    padding: 9px 12px !important;
-    vertical-align: middle;
-    font-variant-numeric: tabular-nums;
-}
-
-.yield-table th:last-child,
-.yield-table td:last-child {
-    text-align: right !important;
-    padding-right: 14px !important;
-}
-
-.yield-table-empty {
-    text-align: center;
-    padding: 18px;
-    color: #64748B;
-}
-
-/* --------------------------------------------------------------------------
-   2. DESKTOP REDESIGN (>= 1024px) — PADRONIZAÇÃO TONUCONTROLE BLUE FINANCE
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+   LAYOUT DESKTOP (>= 1024px)
+   ========================================================================== */
 @media (min-width: 1024px) {
-    @keyframes goalsSoftEnter {
+    @keyframes goalsPageEnter {
         from {
             opacity: 0;
             transform: translateY(6px);
@@ -800,36 +39,26 @@
         }
     }
 
-    body {
-        background: #F4F7FC;
-        color: #172554;
-        font-family: var(--font-sans, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif);
-    }
-
-    body .main-content {
-        background: #F4F7FC !important;
+    body.goals-page .main-content {
+        background:
+            radial-gradient(640px 210px at 88% -20px, rgba(37, 99, 235, 0.10), rgba(37, 99, 235, 0) 72%),
+            #F4F7FC !important;
         transition: margin-left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
                     width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
                     background-color 0.3s ease !important;
     }
 
-    body .main-content > .content {
+    body.goals-page .main-content > .content {
         max-width: 1440px;
         margin: 0 auto;
-        padding: 16px 24px 36px;
-        animation: goalsSoftEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        padding: 16px 24px 32px;
+        animation: goalsPageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     /* ----------------------------------------------------------------------
-       SIDEBAR & LOGO — MESMO PADRÃO APROVADO DE DASHBOARD / TRANSAÇÕES / CONTAS
+       SIDEBAR BLUE FINANCE PREMIUM
        ---------------------------------------------------------------------- */
-    body .sidebar {
-        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-                    background-color 0.3s ease,
-                    border-color 0.3s ease !important;
-    }
-
-    body .sidebar-brand {
+    body.goals-page .sidebar-brand {
         margin: 12px 12px 6px !important;
         padding: 11px 14px !important;
         gap: 11px !important;
@@ -838,2290 +67,1555 @@
         border: 1px solid rgba(37, 99, 235, 0.16) !important;
         box-shadow: 0 2px 10px rgba(37, 99, 235, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
         color: #1E3A8A !important;
-        transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
     }
 
-    body .sidebar-brand:hover {
-        border-color: rgba(37, 99, 235, 0.28) !important;
-        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-    }
-
-    body .sidebar-brand .brand-icon {
+    body.goals-page .sidebar-brand .brand-icon {
         width: 34px !important;
         height: 34px !important;
         padding: 2px !important;
         border-radius: 10px !important;
         background: rgba(255, 255, 255, 0.95) !important;
         border: 1px solid rgba(37, 99, 235, 0.14) !important;
-        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12) !important;
-        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease !important;
     }
 
-    body .sidebar-brand:hover .brand-icon {
-        transform: scale(1.04) !important;
-        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.16) !important;
-    }
-
-    body .sidebar-brand .brand-icon img {
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: contain !important;
-    }
-
-    body .sidebar-brand h2 {
+    body.goals-page .sidebar-brand h2 {
         font-size: 16.5px !important;
         font-weight: 800 !important;
         letter-spacing: -0.025em !important;
         color: #172554 !important;
-        line-height: 1.15 !important;
     }
 
-    body .sidebar-nav {
+    body.goals-page .sidebar-nav {
         padding: 10px 10px 8px !important;
         gap: 4px !important;
     }
 
-    body .sidebar-nav a {
+    body.goals-page .sidebar-nav a {
         position: relative !important;
         padding: 10px 14px 10px 16px !important;
         border-radius: 11px !important;
-        transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                    color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        transition: background-color 0.2s ease, color 0.2s ease !important;
     }
 
-    body .sidebar-nav a::before {
-        content: "";
-        position: absolute;
-        left: 4px;
-        top: 50%;
-        width: 3px;
-        height: 18px;
-        border-radius: 999px;
-        background: linear-gradient(180deg, #2563EB 0%, #4338CA 100%);
-        opacity: 0;
-        transform: translateY(-50%) scaleY(0.45);
-        transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-        pointer-events: none;
-    }
-
-    body .sidebar-nav a:hover {
-        background: rgba(37, 99, 235, 0.08) !important;
+    body.goals-page .sidebar-nav a.active {
+        background: #EFF6FF !important;
         color: #1D4ED8 !important;
-        transform: translateX(3px) !important;
-    }
-
-    body .sidebar-nav a:hover i {
-        transform: scale(1.06) !important;
-    }
-
-    body .sidebar-nav a:active {
-        transform: translateX(1px) scale(0.985) !important;
-        transition-duration: 0.1s !important;
-    }
-
-    body .sidebar-nav a.active {
-        background: linear-gradient(135deg, rgba(219, 234, 254, 0.88) 0%, rgba(224, 231, 255, 0.72) 100%) !important;
-        color: #1E3A8A !important;
-        box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.14), 0 2px 8px rgba(37, 99, 235, 0.07) !important;
-        transform: translateX(0) !important;
-    }
-
-    body .sidebar-nav a.active::before {
-        opacity: 1;
-        transform: translateY(-50%) scaleY(1);
-    }
-
-    body .sidebar-nav a.active:hover {
-        background: linear-gradient(135deg, rgba(219, 234, 254, 0.96) 0%, rgba(224, 231, 255, 0.84) 100%) !important;
-        color: #1E3A8A !important;
-        transform: translateX(0) !important;
-    }
-
-    body .sidebar-nav a i {
-        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                    color 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
-    }
-
-    body .sidebar-user-profile,
-    body .sidebar-footer .btn-sair {
-        transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                    color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        font-weight: 700 !important;
     }
 
     /* ----------------------------------------------------------------------
-       TOPBAR PADRONIZADA (MESMA ALTURA, TIPOGRAFIA E BOTÕES DE CONTAS/TRANSAÇÕES)
+       A. CABEÇALHO INTEGRADO COM SELETOR DE CICLO
        ---------------------------------------------------------------------- */
-    body header.topbar {
-        background: #FFFFFF !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        border-bottom: 1px solid #E2E8F0 !important;
+    body.goals-page header.topbar {
+        background: rgba(255, 255, 255, 0.86) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid #DCE6F7 !important;
         padding: 12px 24px !important;
-        min-height: 60px;
-        gap: 12px !important;
-        flex-wrap: nowrap;
+        min-height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        position: sticky;
+        top: 0;
+        z-index: 40;
     }
 
-    body header.topbar .menu-toggle {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: #FFFFFF;
-        border: 1px solid #DCE6F7;
-        color: #475569;
-        box-shadow: 0 2px 8px rgba(23, 37, 84, 0.04);
+    body.goals-page .topbar-left-cluster {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
     }
 
-    body header.topbar .menu-toggle:hover {
-        background: #EFF6FF;
-        border-color: #2563EB;
+    body.goals-page .topbar-goal-emblem {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+        border: 1px solid rgba(37, 99, 235, 0.22);
         color: #2563EB;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex-shrink: 0;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.10);
     }
 
-    body header.topbar .topbar-title {
+    body.goals-page header.topbar .topbar-title {
         display: flex;
         flex-direction: column;
         gap: 1px;
         min-width: 0;
     }
 
-    body header.topbar .topbar-title .sub {
-        font-size: 11px !important;
-        font-weight: 700 !important;
-        letter-spacing: 0.06em !important;
-        text-transform: uppercase !important;
-        color: #64748B !important;
-        line-height: 1.25 !important;
+    body.goals-page header.topbar .topbar-title h1 {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: #172554;
+        line-height: 1.15;
         margin: 0;
     }
 
-    body header.topbar .topbar-title h1 {
-        font-size: 20px !important;
-        font-weight: 800 !important;
-        letter-spacing: -0.02em !important;
-        color: #172554 !important;
-        line-height: 1.2 !important;
-        margin: 0;
+    body.goals-page header.topbar .topbar-title .sub {
+        font-size: 12px;
+        font-weight: 500;
+        color: #64748B;
+        letter-spacing: 0;
+        text-transform: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    body header.topbar .topbar-actions {
+    body.goals-page header.topbar .topbar-actions {
         display: flex;
         align-items: center;
-        flex-wrap: nowrap;
         gap: 8px;
-    }
-
-    body header.topbar .topbar-actions .theme-toggle-btn,
-    body header.topbar .topbar-actions .notif-bell-btn {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        min-height: 36px !important;
-        border-radius: 50% !important;
-        background: #FFFFFF !important;
-        border: 1px solid #DCE6F7 !important;
-        color: #475569 !important;
-        box-shadow: 0 2px 8px rgba(23, 37, 84, 0.04) !important;
-        transition: all 0.18s ease !important;
-    }
-
-    body header.topbar .topbar-actions .theme-toggle-btn:hover,
-    body header.topbar .topbar-actions .notif-bell-btn:hover {
-        background: #EFF6FF !important;
-        border-color: #2563EB !important;
-        color: #2563EB !important;
-        transform: translateY(-1px) !important;
-    }
-
-    body header.topbar .topbar-actions .btn.btn-primary {
-        height: 36px !important;
-        min-height: 36px !important;
-        padding: 0 16px !important;
-        border-radius: 9999px !important;
-        background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%)) !important;
-        border: none !important;
-        color: #FFFFFF !important;
-        font-size: 13px !important;
-        font-weight: 700 !important;
-        white-space: nowrap;
         flex-shrink: 0;
-        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.26) !important;
     }
 
-    body header.topbar .topbar-actions .btn.btn-primary:hover {
-        background: var(--gradient-primary-hover, linear-gradient(135deg, #312E81 0%, #3730A3 52%, #1D4ED8 100%)) !important;
-        box-shadow: 0 8px 18px rgba(37, 99, 235, 0.34) !important;
-        transform: translateY(-1px) !important;
+    /* Seletor de Ciclo integrado ao cabeçalho */
+    body.goals-page .header-cycle-control {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
     }
 
-    /* ----------------------------------------------------------------------
-       SELETOR DE CICLO TEMPORAL — CÁPSULA COMPACTA À ESQUERDA (REF. CONTAS)
-       ---------------------------------------------------------------------- */
-    .temporal-control-bar.temporal-control-inline {
+    body.goals-page .header-cycle-trigger {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 9999px;
         background: #FFFFFF;
         border: 1px solid #DCE6F7;
-        border-radius: 9999px;
-        padding: 3px 5px;
-        margin-bottom: 0;
-        box-shadow: 0 2px 8px rgba(23, 37, 84, 0.045);
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: nowrap;
-        width: fit-content;
-    }
-
-    .temporal-control-bar.temporal-control-inline:hover {
-        border-color: rgba(37, 99, 235, 0.34);
-        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
-    }
-
-    .temporal-control-inline .year-stepper-wrap {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .temporal-control-inline .year-stepper {
-        background: transparent;
-        border: none;
-        border-radius: 9999px;
-        padding: 0;
-        gap: 2px;
-        display: inline-flex;
-        align-items: center;
-    }
-
-    .temporal-control-inline .step-btn {
-        width: 26px;
-        height: 26px;
-        border-radius: 9999px;
-        font-size: 10.5px;
-        color: #475569;
-    }
-
-    .temporal-control-inline .step-btn:hover:not(:disabled) {
-        background: #EFF6FF;
-        color: #2563EB;
-        box-shadow: none;
-    }
-
-    .temporal-control-inline .current-year-label {
-        font-size: 13px;
-        font-weight: 800;
-        padding: 0 6px;
         color: #172554;
-        font-variant-numeric: tabular-nums;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 7px;
+        cursor: pointer;
+        white-space: nowrap;
+        box-shadow: 0 1px 4px rgba(23, 37, 84, 0.05);
+        transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .temporal-control-inline .year-label-icon {
-        font-size: 11.5px;
+    body.goals-page .header-cycle-trigger:hover,
+    body.goals-page .header-cycle-trigger[aria-expanded="true"] {
+        background: #EFF6FF;
+        border-color: rgba(37, 99, 235, 0.45);
+        color: #1D4ED8;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+    }
+
+    body.goals-page .header-cycle-trigger i.fa-calendar-alt {
         color: #2563EB;
-    }
-
-    .temporal-control-inline .year-badge-status {
-        font-size: 11px;
-        font-weight: 700;
-        padding: 3px 9px;
-        border-radius: 9999px;
-        white-space: nowrap;
-        text-transform: none;
-        letter-spacing: 0;
-    }
-
-    .temporal-control-inline .view-mode-toggle {
-        background: #F4F7FC;
-        border: 1px solid #DCE6F7;
-        padding: 2px;
-        border-radius: 9999px;
-        gap: 2px;
-        display: inline-flex;
-        align-items: center;
-    }
-
-    .temporal-control-inline .view-mode-btn {
-        border-radius: 9999px;
-        padding: 4px 12px;
         font-size: 12px;
-        font-weight: 700;
-        color: #475569;
-        white-space: nowrap;
-        flex-shrink: 0;
     }
 
-    .temporal-control-inline .view-mode-btn:hover {
-        color: #1E40AF;
-        background: rgba(37, 99, 235, 0.08);
+    body.goals-page .header-cycle-trigger i.fa-chevron-down {
+        font-size: 10px;
+        color: #64748B;
+        transition: transform 0.2s ease;
     }
 
-    .temporal-control-inline .view-mode-btn.active {
-        background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%));
-        color: #FFFFFF;
-        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.26);
+    body.goals-page .header-cycle-trigger[aria-expanded="true"] i.fa-chevron-down {
+        transform: rotate(180deg);
     }
 
-    /* ----------------------------------------------------------------------
-       BLOCO HERO ASSIMÉTRICO: PROGRESSO DAS METAS + SIMULAÇÃO CDI
-       ---------------------------------------------------------------------- */
-    .goals-overview-grid {
-        grid-template-columns: 1.35fr 1fr;
-        gap: 16px;
-        align-items: stretch;
-        margin-bottom: 18px;
-    }
-
-    .goals-hero-card {
+    body.goals-page .header-cycle-popover {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        width: 276px;
+        padding: 12px;
+        border-radius: 14px;
         background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 16px;
-        padding: 20px 22px;
-        margin-bottom: 0;
-        box-shadow: 0 2px 10px rgba(23, 37, 84, 0.04);
+        border: 1px solid #DCE6F7;
+        box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+        z-index: 60;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-        gap: 14px;
-    }
-
-    .goals-hero-card::before {
-        display: none;
-        content: none;
-    }
-
-    .hero-card-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .hero-card-title-wrap {
-        display: flex;
-        align-items: center;
         gap: 10px;
     }
 
-    .hero-title-icon {
-        width: 34px;
-        height: 34px;
+    body.goals-page .header-cycle-popover.hidden {
+        display: none !important;
+    }
+
+    body.goals-page .header-cycle-popover .year-stepper-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    body.goals-page .header-cycle-popover .year-stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #F4F7FC;
+        border: 1px solid #DCE6F7;
+        border-radius: 999px;
+        padding: 2px 4px;
+    }
+
+    body.goals-page .header-cycle-popover .current-year-label {
+        font-size: 14px;
+        font-weight: 800;
+        color: #172554;
+        padding: 0 8px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    body.goals-page .header-cycle-popover .year-badge-status {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+    }
+
+    body.goals-page .header-cycle-popover .view-mode-toggle {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        background: #F4F7FC;
+        padding: 3px;
         border-radius: 10px;
-        background: #EFF6FF;
-        border: 1px solid #DBEAFE;
-        color: #2563EB;
+        border: 1px solid #DCE6F7;
+    }
+
+    body.goals-page .header-cycle-popover .view-mode-btn {
+        justify-content: center;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+    }
+
+    body.goals-page .header-cycle-popover .view-mode-btn.active {
+        background: linear-gradient(135deg, #2563EB 0%, #1E40AF 100%);
+        color: #FFFFFF;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+    }
+
+    body.goals-page header.topbar .theme-toggle-btn,
+    body.goals-page header.topbar .notif-bell-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 9999px;
+        border: 1px solid #DCE6F7;
+        background: #FFFFFF;
+        color: #475569;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 14px;
-        flex-shrink: 0;
+        transition: all 0.2s ease;
     }
 
-    .hero-card-header h2 {
-        margin: 0;
+    body.goals-page header.topbar .theme-toggle-btn:hover,
+    body.goals-page header.topbar .notif-bell-btn:hover {
+        background: #EFF6FF;
+        border-color: rgba(37, 99, 235, 0.4);
+        color: #2563EB;
+    }
+
+    body.goals-page header.topbar .topbar-actions .btn-primary {
+        height: 36px;
+        padding: 0 16px;
+        border-radius: 9999px;
+        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+        border: 1px solid transparent;
+        color: #FFFFFF;
+        font-size: 12.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    body.goals-page header.topbar .topbar-actions .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.34);
+    }
+
+    /* ----------------------------------------------------------------------
+       B. QUATRO KPIs INDEPENDENTES
+       ---------------------------------------------------------------------- */
+    body.goals-page #goalsHeroStats.goals-hero-card {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin-bottom: 14px !important;
+        overflow: visible !important;
+    }
+
+    body.goals-page #goalsHeroStats.goals-hero-card::before {
+        display: none !important;
+    }
+
+    body.goals-page .hero-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    body.goals-page .hero-stat-item {
+        background: #FFFFFF;
+        border: 1px solid #DCE6F7;
+        border-radius: 16px;
+        padding: 14px 16px;
+        box-shadow: 0 2px 10px rgba(23, 37, 84, 0.04);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    body.goals-page .hero-stat-item:hover {
+        border-color: rgba(37, 99, 235, 0.32);
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08);
+        transform: translateY(-1px);
+    }
+
+    body.goals-page .hero-stat-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
         font-size: 16px;
+    }
+
+    body.goals-page .hero-stat-icon.purple {
+        background: #EFF6FF;
+        color: #2563EB;
+        border: 1px solid rgba(37, 99, 235, 0.16);
+    }
+
+    body.goals-page .hero-stat-icon.blue {
+        background: #E0F2FE;
+        color: #0284C7;
+        border: 1px solid rgba(2, 132, 199, 0.16);
+    }
+
+    body.goals-page .hero-stat-icon.green {
+        background: #FEF3C7;
+        color: #D97706;
+        border: 1px solid rgba(217, 119, 6, 0.16);
+    }
+
+    body.goals-page .hero-stat-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: none;
+        letter-spacing: 0;
+        color: #64748B;
+        margin-bottom: 2px;
+    }
+
+    body.goals-page .hero-stat-value {
+        font-size: 18px;
         font-weight: 800;
         color: #172554;
         letter-spacing: -0.02em;
+        line-height: 1.2;
     }
 
-    .hero-status-meta {
+    body.goals-page .kpi-sub-meta {
+        font-size: 11px;
+        font-weight: 600;
+        color: #059669;
+        margin-top: 3px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.goals-page .kpi-sub-link {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #2563EB;
+        background: transparent;
+        border: none;
+        padding: 0;
+        margin-top: 3px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-family: inherit;
+        width: fit-content;
+    }
+
+    body.goals-page .kpi-sub-link:hover {
+        color: #1D4ED8;
+        text-decoration: underline;
+    }
+
+    body.goals-page .hero-stat-item.highlight {
+        background: #FFFFFF;
+        border: 1px solid #DCE6F7;
+        border-radius: 16px;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+    }
+
+    body.goals-page .hero-stat-progress-header {
+        margin-bottom: 7px;
+    }
+
+    body.goals-page .hero-stat-progress-header .hero-stat-label {
         display: inline-flex;
         align-items: center;
         gap: 6px;
         font-size: 12px;
         font-weight: 700;
-        color: #047857;
-        background: #ECFDF5;
-        border: 1px solid #A7F3D0;
-        border-radius: 9999px;
-        padding: 3px 10px;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-    }
-
-    /* 3 KPIs separados por hairlines verticais (sem caixas aninhadas) */
-    .hero-stats-grid {
-        display: grid;
-        grid-template-columns: 1.25fr 1fr 0.75fr;
-        gap: 0;
-        align-items: center;
-    }
-
-    .hero-stat-item {
-        padding: 2px 18px 2px 0;
-        display: block;
-    }
-
-    .hero-stat-item + .hero-stat-item {
-        padding-left: 20px;
-        border-left: 1px solid #DCE6F7;
-    }
-
-    .hero-stat-data {
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-        min-width: 0;
-    }
-
-    .hero-stat-label {
-        font-size: 12px;
-        font-weight: 600;
-        color: #64748B;
-        text-transform: none;
-        letter-spacing: 0.01em;
-        margin: 0;
-    }
-
-    .hero-stat-value {
-        font-size: 20px;
-        font-weight: 800;
         color: #172554;
-        letter-spacing: -0.025em;
-        font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-        font-variant-numeric: tabular-nums;
-        line-height: 1.15;
+        margin-bottom: 0;
     }
 
-    .hero-stat-value--lg {
-        font-size: 27px;
+    body.goals-page .hero-stat-pct {
+        font-size: 16px;
         font-weight: 800;
-        color: #172554;
-    }
-
-    .hero-stat-pct {
-        font-size: 23px;
-        font-weight: 800;
-        color: #10B981;
-        font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-        font-variant-numeric: tabular-nums;
-        line-height: 1.15;
-    }
-
-    .hero-progress-section {
-        width: 100%;
-    }
-
-    .hero-stat-bar {
-        height: 9px;
-        background: #EFF6FF;
-        border: 1px solid #DBEAFE;
-        border-radius: 9999px;
-        margin: 0;
-        overflow: hidden;
-    }
-
-    .hero-stat-bar-fill {
-        height: 100%;
-        border-radius: 9999px;
-        background: var(--gradient-primary, linear-gradient(90deg, #3730A3 0%, #4338CA 52%, #2563EB 100%));
-        box-shadow: 0 1px 6px rgba(37, 99, 235, 0.24);
-    }
-
-    .hero-insight-strip {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 10px 14px;
-        border-radius: 12px;
-        background: #EFF6FF;
-        border: 1px solid #DBEAFE;
-        color: #1E3A8A;
-        font-size: 12.5px;
-    }
-
-    .hero-insight-strip i {
         color: #2563EB;
-        font-size: 14px;
-        flex-shrink: 0;
     }
 
-    .hero-insight-strip .hero-stat-sub {
-        color: #1E3A8A;
-        font-size: 12.5px;
-        font-weight: 600;
-        white-space: normal;
-        overflow: visible;
+    body.goals-page .hero-stat-bar {
+        height: 8px;
+        background: #E7EEF9;
+        margin-bottom: 6px;
+    }
+
+    body.goals-page .hero-stat-bar-fill {
+        background: linear-gradient(90deg, #2563EB 0%, #3B82F6 100%);
     }
 
     /* ----------------------------------------------------------------------
-       WORKSPACE INFERIOR ASSIMÉTRICO (SUAS METAS + RAIL DIREITO)
+       C + D. REGIÃO ANALÍTICA (GRÁFICO EVOLUÇÃO + CARD CDI LATERAL)
        ---------------------------------------------------------------------- */
-    .goals-workspace-grid {
-        grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
-        gap: 18px;
-        align-items: start;
+    body.goals-page .goals-analytics-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.62fr) minmax(320px, 1fr);
+        gap: 14px;
+        margin-bottom: 14px;
+        align-items: stretch;
     }
 
-    @media (max-width: 1180px) {
-        .goals-overview-grid {
-            grid-template-columns: 1.2fr 1fr;
-            gap: 14px;
-        }
-        .goals-workspace-grid {
-            grid-template-columns: minmax(0, 1.6fr) minmax(270px, 1fr);
-            gap: 14px;
-        }
-        .hero-stat-value--lg {
-            font-size: 23px;
-        }
-    }
-
-    /* Toolbar unificada acima da lista (alinhada à .bills-list-toolbar) */
-    .goals-toolbar-card {
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 15px;
-        padding: 12px 16px;
-        margin-bottom: 12px;
-        box-shadow: 0 2px 10px rgba(23, 37, 84, 0.035);
+    body.goals-page .evolution-card,
+    body.goals-page #cdiYieldBanner.cdi-lateral-card {
+        background: #FFFFFF !important;
+        border: 1px solid #DCE6F7 !important;
+        border-radius: 16px !important;
+        padding: 16px 18px !important;
+        margin-bottom: 0 !important;
+        box-shadow: 0 2px 12px rgba(23, 37, 84, 0.04) !important;
         display: flex;
         flex-direction: column;
-        gap: 10px;
-    }
-
-    .goals-section-header {
-        display: flex;
         justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 0;
+        min-width: 0;
     }
 
-    .goals-section-title {
+    body.goals-page .panel-card-header {
         display: flex;
         align-items: center;
-        gap: 9px;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
     }
 
-    .goals-section-icon {
-        width: 30px;
-        height: 30px;
-        border-radius: 9px;
-        background: #EFF6FF;
-        border: 1px solid #DBEAFE;
-        color: #2563EB;
+    body.goals-page .panel-card-title {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        font-size: 13.5px;
-    }
-
-    .goals-section-title h2 {
-        margin: 0;
-        font-size: 15.5px;
+        gap: 8px;
+        font-size: 14.5px;
         font-weight: 800;
         color: #172554;
-        letter-spacing: -0.015em;
+        margin: 0;
     }
 
-    .goals-search-wrap {
-        max-width: 280px;
-        min-width: 220px;
+    body.goals-page .panel-card-title i {
+        color: #2563EB;
+        font-size: 14px;
     }
 
-    .search-input-box input {
-        height: 36px;
-        border-radius: 10px;
-        padding: 0 32px 0 34px;
-        background: #F8FAFC;
-        border: 1px solid #DCE6F7;
-        font-size: 12.5px;
-        font-weight: 500;
-        color: #172554;
-        box-shadow: none;
-    }
-
-    .search-input-box .search-icon {
-        left: 12px;
-        font-size: 12.5px;
-        color: #64748B;
-    }
-
-    .search-input-box input:focus {
-        background: #FFFFFF;
-        border-color: #2563EB;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-    }
-
-    /* Abas de filtro segmentadas limpas (padrão Contas) */
-    .goals-toolbar {
-        margin-bottom: 0;
-        gap: 10px;
-    }
-
-    .goals-tabs {
-        background: #F8FAFC;
-        border: 1px solid #DCE6F7;
-        border-radius: 10px;
-        padding: 3px;
+    body.goals-page .evolution-mode-switch {
+        display: inline-flex;
+        align-items: center;
         gap: 3px;
-        box-shadow: none;
-        flex-wrap: wrap;
+        padding: 3px;
+        border-radius: 9999px;
+        background: #F4F7FC;
+        border: 1px solid #DCE6F7;
+    }
+
+    body.goals-page .evolution-mode-btn {
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 9999px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.18s ease;
+    }
+
+    body.goals-page .evolution-mode-btn:hover {
+        color: #172554;
+    }
+
+    body.goals-page .evolution-mode-btn.active {
+        background: #2563EB;
+        color: #FFFFFF;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+    }
+
+    body.goals-page .evolution-chart-wrap {
+        position: relative;
+        height: 215px;
+        min-height: 215px;
         width: 100%;
     }
 
-    .goal-tab-btn {
-        border-radius: 7px;
-        padding: 5px 12px;
-        font-size: 12.5px;
+    body.goals-page .evolution-empty-state {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 20px;
+        background: #F8FAFF;
+        border: 1px dashed #CBD9F0;
+        border-radius: 12px;
+        color: #475569;
+        gap: 6px;
+    }
+
+    body.goals-page .evolution-empty-state.hidden {
+        display: none !important;
+    }
+
+    body.goals-page .evolution-empty-state i {
+        font-size: 22px;
+        color: #2563EB;
+        opacity: 0.75;
+    }
+
+    body.goals-page .evolution-empty-state strong {
+        font-size: 13px;
+        color: #172554;
+    }
+
+    body.goals-page .evolution-empty-state p {
+        font-size: 12px;
+        max-width: 340px;
+        margin: 0;
+        color: #64748B;
+    }
+
+    /* Card Lateral CDI */
+    body.goals-page .cdi-lateral-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    body.goals-page .btn-cdi-simulate {
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 9999px;
+        background: #EFF6FF;
+        border: 1px solid rgba(37, 99, 235, 0.28);
+        color: #1D4ED8;
+        font-family: inherit;
+        font-size: 12px;
         font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.18s ease;
+    }
+
+    body.goals-page .btn-cdi-simulate:hover {
+        background: #2563EB;
+        border-color: #2563EB;
+        color: #FFFFFF;
+    }
+
+    body.goals-page .cdi-lateral-hero {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    body.goals-page .cdi-hero-copy {
+        min-width: 0;
+    }
+
+    body.goals-page .cdi-hero-percent {
+        font-size: 22px;
+        font-weight: 800;
+        color: #172554;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+    }
+
+    body.goals-page .cdi-hero-subtitle {
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        margin-top: 4px;
+    }
+
+    body.goals-page .cdi-hero-yield-val {
+        font-size: 24px;
+        font-weight: 800;
+        color: #16A34A;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+        margin-top: 2px;
+    }
+
+    body.goals-page .cdi-hero-illustration {
+        width: 112px;
+        height: 82px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    body.goals-page .cdi-metrics-strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        padding-top: 10px;
+        border-top: 1px solid #E9EFF9;
+    }
+
+    body.goals-page .cdi-mini-stat {
+        background: #F8FAFF;
+        border: 1px solid #E5EDF9;
+        border-radius: 10px;
+        padding: 7px 8px;
+        min-width: 0;
+    }
+
+    body.goals-page .cdi-mini-stat.net {
+        background: #EFF6FF;
+        border-color: rgba(37, 99, 235, 0.22);
+    }
+
+    body.goals-page .cdi-mini-label {
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        color: #64748B;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.goals-page .cdi-mini-value {
+        display: block;
+        font-size: 12px;
+        font-weight: 800;
+        color: #172554;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.goals-page .cdi-mini-value.iof {
+        color: #DC2626;
+    }
+
+    body.goals-page .cdi-mini-value.ir {
+        color: #D97706;
+    }
+
+    body.goals-page .cdi-mini-stat.net .cdi-mini-value {
+        color: #1D4ED8;
+    }
+
+    body.goals-page .cdi-sync-caption {
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: #64748B;
+        font-weight: 600;
+    }
+
+    body.goals-page .cdi-sync-caption i {
+        color: #16A34A;
+    }
+
+    /* ----------------------------------------------------------------------
+       H + I + E + F. REGIÃO DE ACOMPANHAMENTO (METAS + PAINEL LATERAL)
+       ---------------------------------------------------------------------- */
+    body.goals-page .goals-workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 2.25fr) minmax(275px, 0.9fr);
+        gap: 14px;
+        align-items: start;
+    }
+
+    body.goals-page .goals-main-column {
+        min-width: 0;
+    }
+
+    /* Barra de Filtros e Pesquisa */
+    body.goals-page .goals-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+    }
+
+    body.goals-page .goals-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        background: #FFFFFF;
+        padding: 4px;
+        border-radius: 12px;
+        border: 1px solid #DCE6F7;
+        box-shadow: 0 2px 8px rgba(23, 37, 84, 0.035);
+    }
+
+    body.goals-page .goal-tab-btn {
+        padding: 6px 11px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 600;
         color: #475569;
         white-space: nowrap;
         flex-shrink: 0;
     }
 
-    .goal-tab-btn i {
+    body.goals-page .goal-tab-btn i {
         font-size: 11.5px;
         opacity: 0.85;
     }
 
-    .goal-tab-btn:hover {
-        background: #EFF6FF;
-        color: #1E40AF;
-    }
-
-    .goal-tab-btn.active {
-        background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%));
+    body.goals-page .goal-tab-btn.active {
+        background: #2563EB;
         color: #FFFFFF;
         border-color: transparent;
-        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
     }
 
-    .goal-tab-btn.active i {
-        opacity: 1;
-    }
-
-    .goal-tab-btn.active::after {
+    body.goals-page .goal-tab-btn.active::after {
         display: none;
-        content: none;
     }
 
-    .goal-tab-btn .tab-badge {
-        background: rgba(23, 37, 84, 0.08);
-        color: #475569;
-        border-radius: 6px;
+    body.goals-page .goal-tab-btn .tab-badge {
+        background: rgba(15, 23, 42, 0.07);
+        color: inherit;
+        font-size: 10.5px;
         padding: 1px 6px;
-        font-size: 11px;
-        font-weight: 700;
         font-variant-numeric: tabular-nums;
     }
 
-    .goal-tab-btn.active .tab-badge {
+    body.goals-page .goal-tab-btn.active .tab-badge {
         background: rgba(255, 255, 255, 0.22);
         color: #FFFFFF;
     }
 
-    /* ----------------------------------------------------------------------
-       CARDS DE METAS — LINHAS COMPACTAS PADRÃO BLUE FINANCE (REF. CONTAS)
-       ---------------------------------------------------------------------- */
-    .goals-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 10px;
+    body.goals-page .goals-search-wrap {
+        flex: 1 1 200px;
+        max-width: 260px;
+        min-width: 185px;
     }
 
-    .goal-card {
+    body.goals-page .search-input-box input {
+        height: 38px;
+        border-radius: 12px;
+        border-color: #DCE6F7;
         background: #FFFFFF;
-        border-radius: 15px;
-        padding: 14px 18px;
-        border: 1px solid #E2E8F0;
-        border-top: 1px solid #E2E8F0;
-        box-shadow: inset 3px 0 0 var(--goal-accent-color, #2563EB), 0 2px 10px rgba(23, 37, 84, 0.04);
+        font-size: 12.5px;
+    }
+
+    /* Grade de Metas: 3 colunas em Desktop Amplo (>=1360px), 2 colunas em 1024-1359px */
+    body.goals-page #goalsContainer.goals-grid {
         display: grid;
-        grid-template-columns: minmax(210px, 1fr) minmax(270px, 1.4fr);
-        grid-template-rows: auto auto auto;
-        column-gap: 20px;
-        row-gap: 6px;
-        align-items: center;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    @media (min-width: 1024px) and (max-width: 1359px) {
+        body.goals-page #goalsContainer.goals-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        body.goals-page .hero-stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    /* Card de Meta alinhado ao padrão Blue Finance */
+    body.goals-page .goal-card {
+        background: #FFFFFF;
+        border: 1px solid #DCE6F7;
+        border-top: 2.5px solid var(--goal-accent-color, #2563EB);
+        border-radius: 16px;
+        padding: 14px 15px;
+        box-shadow: 0 2px 10px rgba(23, 37, 84, 0.04);
+        min-width: 0;
         cursor: pointer;
-        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-                    box-shadow 0.2s ease,
-                    border-color 0.2s ease,
-                    background-color 0.2s ease;
     }
 
-    .goal-card:hover {
-        background: #FAFBFD;
-        transform: translateY(-1px);
-        box-shadow: inset 3px 0 0 var(--goal-accent-color, #2563EB), 0 8px 20px rgba(23, 37, 84, 0.075);
-        border-color: rgba(37, 99, 235, 0.28);
+    body.goals-page .goal-card:hover {
+        border-color: rgba(37, 99, 235, 0.34);
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.09);
     }
 
-    .goal-card.completed {
-        background: linear-gradient(90deg, rgba(16, 185, 129, 0.04) 0%, #FFFFFF 45%);
-        border-color: rgba(16, 185, 129, 0.26);
-        box-shadow: inset 3px 0 0 #10B981, 0 2px 10px rgba(23, 37, 84, 0.04);
+    body.goals-page .goal-card.completed {
+        background: linear-gradient(180deg, #FFFFFF 0%, rgba(16, 185, 129, 0.04) 100%);
+        border-top-color: #10B981;
     }
 
-    .goal-card:has(.auto-sync-tag.dividends) {
-        --goal-accent-color: #10B981;
-    }
-
-    .goal-card:has(.auto-sync-tag.wealth) {
-        --goal-accent-color: #4338CA;
-    }
-
-    .goal-card:has(.project-toggle-btn) {
-        --goal-accent-color: #38BDF8;
-    }
-
-    /* Coluna 1 (Esquerda, linhas 1–2): Ícone Squircle + Categoria + Título + Status */
-    .goal-card-top {
-        grid-column: 1;
-        grid-row: 1 / span 2;
-        display: grid;
-        grid-template-columns: 40px minmax(0, 1fr);
-        grid-template-rows: auto auto;
-        column-gap: 12px;
-        row-gap: 4px;
-        align-items: center;
-        margin-bottom: 0;
-    }
-
-    .goal-badge-icon,
-    .project-toggle-btn {
-        grid-column: 1;
-        grid-row: 1 / span 2;
-        width: 40px;
-        height: 40px;
-        border-radius: 11px;
-        font-size: 15px;
-        box-shadow: none;
-    }
-
-    .project-toggle-btn {
-        border: 2px solid #93C5FD;
-        background: #EFF6FF;
-        color: rgba(37, 99, 235, 0.32);
-    }
-
-    .project-toggle-btn:hover {
-        border-color: #2563EB;
-        color: #2563EB;
-        background: #DBEAFE;
-    }
-
-    .project-toggle-btn.checked {
-        border-color: #059669;
-        background: #10B981;
-        color: #FFFFFF;
-    }
-
-    .goal-title-wrap {
-        grid-column: 2;
-        grid-row: 1;
-        min-width: 0;
-    }
-
-    .goal-category-tag {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: none;
-        letter-spacing: 0;
-        margin-bottom: 2px;
-        color: #64748B;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-
-    /* Evita duplo ícone quando js/goals.js combina FontAwesome + emoji no mesmo span */
-    .goal-category-tag i {
-        display: none !important;
-    }
-
-    .goal-card-title {
-        font-size: 14.5px;
-        font-weight: 800;
-        color: #172554;
-        letter-spacing: -0.015em;
-        line-height: 1.25;
-    }
-
-    .goal-status-badge {
-        grid-column: 2;
-        grid-row: 2;
-        justify-self: start;
-        border-radius: 9999px;
-        padding: 2px 9px;
-        font-size: 11px;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .goal-status-badge.in-progress {
-        background: #EFF6FF;
-        border: 1px solid #DBEAFE;
-        color: #1E40AF;
-    }
-
-    .goal-status-badge.completed-badge {
-        background: #ECFDF5;
-        border: 1px solid #A7F3D0;
-        color: #047857;
-    }
-
-    /* Coluna 2 (Direita, Linha 1): Valores financeiros compactos */
-    .goal-finance-row {
-        grid-column: 2;
-        grid-row: 1;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: transparent !important;
-        border: none !important;
-        border-radius: 0 !important;
-        display: flex !important;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 14px;
-    }
-
-    .goal-val-box {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 1px;
-        min-width: 0;
-    }
-
-    .goal-val-box[style*="text-align: right"] {
-        align-items: flex-end;
-    }
-
-    .goal-val-label {
-        display: block;
-        font-size: 11px;
-        font-weight: 600;
-        color: #64748B;
-        text-transform: none;
-        letter-spacing: 0;
-        margin: 0 0 2px;
-        white-space: nowrap;
-    }
-
-    .goal-finance-row > div > strong {
-        display: block;
-        font-size: 13.5px;
+    body.goals-page .goal-card-title {
+        font-size: 14px;
         font-weight: 700;
         color: #172554;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
         line-height: 1.3;
     }
 
-    .goal-card.completed .goal-finance-row > div > strong {
-        color: #059669;
+    body.goals-page .goal-status-badge {
+        font-size: 10.5px;
+        padding: 2px 8px;
+        border-radius: 9999px;
     }
 
-    .goal-val-current {
-        font-size: 16.5px;
-        font-weight: 800;
-        color: #172554;
-        font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-        font-variant-numeric: tabular-nums;
-        letter-spacing: -0.02em;
-        white-space: nowrap;
-        line-height: 1.2;
-    }
-
-    .goal-val-target {
-        font-size: 14px;
-        font-weight: 700;
-        color: #475569;
-        font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        line-height: 1.2;
-    }
-
-    /* Coluna 2 (Direita, Linha 2): Barra de progresso */
-    .goal-progress-box {
-        grid-column: 2;
-        grid-row: 2;
-        margin: 0;
-    }
-
-    .goal-progress-meta {
-        font-size: 11.5px;
-        font-weight: 600;
-        color: #64748B;
-        margin-bottom: 4px;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .goal-progress-pct {
-        font-size: 12px;
-        font-weight: 800;
-        font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .goal-progress-track {
-        height: 7px;
+    body.goals-page .goal-status-badge.in-progress {
         background: #EFF6FF;
-        border: 1px solid #DBEAFE;
-        border-radius: 9999px;
+        color: #2563EB;
     }
 
-    .goal-progress-fill {
-        border-radius: 9999px;
+    body.goals-page .goal-status-badge.completed-badge {
+        background: #ECFDF5;
+        color: #047857;
     }
 
-    /* Linha 3 da Row: Meta-info / Sync em linha única limpa à esquerda + Ações à direita */
-    body .goal-card .goal-insight-pill,
-    body .goal-card .auto-sync-tag,
-    body .goal-card .auto-sync-tag.dividends,
-    body .goal-card .auto-sync-tag.wealth {
-        grid-column: 1;
-        grid-row: 3;
-        background: transparent !important;
-        border: none !important;
-        border-radius: 0 !important;
-        padding: 8px 0 0 !important;
-        margin: 0 !important;
-        font-size: 11.5px;
-        font-weight: 600;
-        color: #64748B !important;
-        width: 100% !important;
-        min-width: 0;
-        justify-content: space-between !important;
-        flex-wrap: nowrap !important;
-        gap: 8px !important;
+    body.goals-page .goal-val-current {
+        font-size: 16px;
+        color: #172554;
     }
 
-    body .goal-card .auto-sync-tag > span {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        flex: 0 1 auto;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+    body.goals-page .goal-val-target {
+        font-size: 12px;
+        color: #64748B;
     }
 
-    body .goal-card .auto-sync-tag.dividends > span i {
-        color: #10B981;
-    }
-
-    body .goal-card .auto-sync-tag.wealth > span i {
-        color: #4338CA;
-    }
-
-    body .goal-card .auto-sync-tag button {
-        white-space: nowrap !important;
-        flex-shrink: 0 !important;
-        pointer-events: auto;
-        background: #EFF6FF !important;
-        border: 1px solid #DBEAFE !important;
-        color: #1E40AF !important;
-        border-radius: 8px !important;
-        padding: 3px 9px !important;
-        font-size: 11px !important;
-        font-weight: 700 !important;
-        line-height: 1.2 !important;
-        transition: background-color 0.16s ease, border-color 0.16s ease;
-    }
-
-    body .goal-card .auto-sync-tag button:hover {
-        background: #DBEAFE !important;
-        border-color: #93C5FD !important;
-    }
-
-    body .goal-card .auto-sync-tag.dividends button {
-        background: #ECFDF5 !important;
-        border-color: #A7F3D0 !important;
-        color: #047857 !important;
-    }
-
-    body .goal-card .auto-sync-tag.dividends button:hover {
-        background: #D1FAE5 !important;
-        border-color: #6EE7B7 !important;
-    }
-
-    .goal-actions-bar {
-        grid-column: 2;
-        grid-row: 3;
-        justify-self: end;
+    body.goals-page .goal-actions-bar {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 6px;
-        padding-top: 8px;
-        border-top: none;
-        width: 100%;
-    }
-
-    /* Quando não há insight/sync (Project card), ações ficam alinhadas à direita ocupando largura inteira */
-    .goal-card:not(:has(.goal-insight-pill)):not(:has(.auto-sync-tag)) .goal-actions-bar {
-        grid-column: 1 / -1;
-        border-top: 1px solid #EEF2F7;
+        gap: 5px;
         padding-top: 9px;
+        border-top: 1px solid #EDF2FA;
     }
 
-    .goal-card:has(.goal-insight-pill) .goal-insight-pill,
-    .goal-card:has(.goal-insight-pill) .goal-actions-bar,
-    .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-    .goal-card:has(.auto-sync-tag) .goal-actions-bar {
-        border-top: 1px solid #EEF2F7 !important;
-        padding-top: 9px !important;
-    }
-
-    @media (min-width: 1141px) {
-        body .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-        body .goal-card:has(.auto-sync-tag) .auto-sync-tag.dividends,
-        body .goal-card:has(.auto-sync-tag) .auto-sync-tag.wealth {
-            grid-column: 1 / -1;
-            grid-row: 3;
-            width: 100% !important;
-            justify-content: flex-start !important;
-            gap: 10px !important;
-            padding-right: 220px !important;
-            z-index: 2;
-            pointer-events: none;
-            border-top-color: transparent !important;
-        }
-
-        body .goal-card:has(.goal-insight-pill) .goal-insight-pill {
-            grid-column: 1 / -1;
-            grid-row: 3;
-            width: 100% !important;
-            justify-content: flex-start !important;
-            padding-right: 400px !important;
-            z-index: 2;
-            pointer-events: none;
-            border-top-color: transparent !important;
-        }
-
-        body .goal-card:has(.auto-sync-tag) .goal-actions-bar,
-        body .goal-card:has(.goal-insight-pill) .goal-actions-bar {
-            grid-column: 1 / -1;
-            grid-row: 3;
-            width: 100%;
-            justify-content: flex-end;
-            pointer-events: none;
-        }
-
-        body .goal-card:has(.auto-sync-tag) .goal-actions-bar > *,
-        body .goal-card:has(.goal-insight-pill) .goal-actions-bar > * {
-            pointer-events: auto;
-        }
-    }
-
-    .btn-card-action {
-        height: 30px;
+    body.goals-page .btn-card-action {
+        height: 29px;
+        padding: 0 9px;
         border-radius: 8px;
-        font-size: 12px;
-        font-weight: 700;
-        padding: 0 11px;
-        white-space: nowrap;
-        flex: 0 0 auto !important;
-    }
-
-    .btn-card-action.btn-deposit {
-        background: #10B981;
-        color: #FFFFFF;
-        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.24);
-    }
-
-    .btn-card-action.btn-deposit:hover {
-        background: #059669;
-    }
-
-    .btn-card-action.btn-withdraw {
-        background: #F8FAFC;
-        color: #172554;
-        border: 1px solid #DCE6F7;
-    }
-
-    .btn-card-action.btn-withdraw:hover {
-        background: #FFF1F2;
-        color: #E11D48;
-        border-color: #FECDD3;
-    }
-
-    .btn-card-icon-only {
-        width: 30px;
-        height: 30px;
-        border-radius: 8px;
-        border: 1px solid #DCE6F7;
-        background: #F8FAFC;
-        color: #475569;
         font-size: 11.5px;
-        flex-shrink: 0;
-    }
-
-    .btn-card-icon-only:hover {
-        background: #EFF6FF;
-        color: #1E40AF;
-        border-color: #93C5FD;
-    }
-
-    .btn-card-icon-only.danger:hover {
-        background: #FFF1F2;
-        color: #E11D48;
-        border-color: #FECDD3;
-    }
-
-    .btn-postpone-action {
-        height: 30px;
-        border-radius: 8px;
-        padding: 0 11px;
         white-space: nowrap;
-        border-color: #DCE6F7;
-        background: #F8FAFC;
-        color: #475569;
     }
 
-    /* Checklist de Conquistas integrado no widget de Próximo Marco */
-    .milestone-card .cycle-summary-banner {
-        margin-top: 13px;
-        margin-bottom: 0;
-        padding: 12px 0 0;
-        border: none;
-        border-left: none;
-        border-top: 1px solid #EEF2F7;
-        border-radius: 0;
-        background: transparent;
+    body.goals-page .btn-card-action.btn-deposit {
+        background: #EFF6FF;
+        color: #1D4ED8;
+        border: 1px solid rgba(37, 99, 235, 0.25);
         box-shadow: none;
+    }
+
+    body.goals-page .btn-card-action.btn-deposit:hover {
+        background: #2563EB;
+        color: #FFFFFF;
+    }
+
+    body.goals-page .btn-card-action.btn-withdraw {
+        background: #F8FAFC;
+        color: #334155;
+        border: 1px solid #DCE6F7;
+    }
+
+    /* ----------------------------------------------------------------------
+       COLUNA LATERAL DIREITA (CONQUISTAS DO ANO + ÚLTIMOS APORTES)
+       ---------------------------------------------------------------------- */
+    body.goals-page .goals-side-rail {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    body.goals-page .side-rail-card {
+        background: #FFFFFF;
+        border: 1px solid #DCE6F7;
+        border-radius: 16px;
+        padding: 15px 16px;
+        box-shadow: 0 2px 10px rgba(23, 37, 84, 0.04);
+    }
+
+    body.goals-page .side-rail-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
+        margin-bottom: 10px;
     }
 
-    .milestone-card .cycle-summary-banner h2 {
-        font-size: 13px;
+    body.goals-page .side-rail-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 14px;
         font-weight: 800;
         color: #172554;
-        gap: 6px;
+        margin: 0;
     }
 
-    .milestone-card .cycle-summary-banner p {
+    body.goals-page .side-rail-title i.fa-trophy {
+        color: #F59E0B;
+    }
+
+    body.goals-page .side-rail-title i.fa-history {
+        color: #2563EB;
+    }
+
+    body.goals-page .side-rail-action-link {
         font-size: 11.5px;
+        font-weight: 700;
+        color: #2563EB;
+        background: transparent;
+        border: none;
+        padding: 2px 4px;
+        cursor: pointer;
+        font-family: inherit;
+        white-space: nowrap;
+    }
+
+    body.goals-page .side-rail-action-link:hover {
+        text-decoration: underline;
+    }
+
+    body.goals-page .conquests-score-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #F8FAFF;
+        border: 1px solid #E5EDF9;
+        margin-bottom: 10px;
+    }
+
+    body.goals-page .conquests-score-row .cycle-subtitle-inline {
+        font-size: 11px;
         color: #64748B;
-        margin-top: 2px;
+        font-weight: 600;
+        margin: 0;
     }
 
-    .milestone-card .cycle-score-box {
-        background: #EFF6FF;
-        border: 1px solid #DBEAFE;
-        border-radius: 11px;
-        padding: 6px 11px;
-        text-align: center;
+    body.goals-page .conquests-score-row .cycle-score-box {
+        text-align: right;
     }
 
-    .milestone-card .cycle-score-value {
-        font-size: 14.5px;
+    body.goals-page .conquests-score-row .cycle-score-value {
+        font-size: 14px;
         font-weight: 800;
-        color: #1E40AF;
-        font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+        color: #10B981;
+    }
+
+    body.goals-page .conquests-score-row .cycle-score-label {
+        font-size: 10px;
+        font-weight: 700;
+        color: #64748B;
+    }
+
+    body.goals-page .conquests-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    body.goals-page .conquest-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+        color: #172554;
+        font-weight: 600;
+    }
+
+    body.goals-page .conquest-item-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    body.goals-page .conquest-item-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 9999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+    }
+
+    body.goals-page .conquest-item-icon.done {
+        background: #16A34A;
+        color: #FFFFFF;
+    }
+
+    body.goals-page .conquest-item-icon.pending {
+        background: #E2E8F0;
+        color: #64748B;
+    }
+
+    body.goals-page .conquest-item-title {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.goals-page .conquest-item.is-pending .conquest-item-title {
+        color: #475569;
+    }
+
+    body.goals-page .conquest-item-meta {
+        font-size: 11px;
+        font-weight: 700;
+        color: #64748B;
+        flex-shrink: 0;
         font-variant-numeric: tabular-nums;
     }
 
-    .milestone-card .cycle-score-label {
-        font-size: 10px;
-        font-weight: 600;
-        color: #475569;
-        text-transform: none;
-        letter-spacing: 0;
+    /* Últimos Aportes */
+    body.goals-page .recent-deposits-list {
+        list-style: none;
+        margin: 0;
+        padding: 0 0 0 14px;
+        border-left: 1.5px solid #DCE6F7;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
     }
 
-    .empty-state {
+    body.goals-page .recent-deposit-item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    body.goals-page .recent-deposit-item::before {
+        content: "";
+        position: absolute;
+        left: -18.5px;
+        top: 5px;
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background: #2563EB;
+        border: 2px solid #FFFFFF;
+        box-shadow: 0 0 0 1px #BFDBFE;
+    }
+
+    body.goals-page .recent-deposit-item.is-withdrawal::before {
+        background: #F43F5E;
+        box-shadow: 0 0 0 1px #FECDD3;
+    }
+
+    body.goals-page .recent-deposit-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #172554;
+    }
+
+    body.goals-page .recent-deposit-amt {
+        color: #172554;
+        white-space: nowrap;
+    }
+
+    body.goals-page .recent-deposit-item.is-withdrawal .recent-deposit-amt {
+        color: #E11D48;
+    }
+
+    body.goals-page .recent-deposit-meta {
+        font-size: 11px;
+        color: #64748B;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    body.goals-page .recent-deposit-goal {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.goals-page .side-rail-empty {
+        padding: 14px 10px;
+        text-align: center;
+        border-radius: 10px;
+        background: #F8FAFF;
+        border: 1px dashed #CBD9F0;
+        font-size: 12px;
+        color: #64748B;
+    }
+
+    /* ----------------------------------------------------------------------
+       G. DICA DO TONUCONTROLE (REGIÃO INFERIOR)
+       ---------------------------------------------------------------------- */
+    body.goals-page .goals-tip-banner {
+        margin-top: 16px;
+        background: linear-gradient(135deg, #EFF6FF 0%, #E8F1FF 100%);
+        border: 1px solid #CFE0FA;
+        border-radius: 14px;
+        padding: 12px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+    }
+
+    body.goals-page .goals-tip-content {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    body.goals-page .goals-tip-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
         background: #FFFFFF;
-        border: 1px dashed #93C5FD;
-        border-radius: 16px;
+        border: 1px solid rgba(37, 99, 235, 0.20);
+        color: #2563EB;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
     }
 
-    .modal {
-        border-radius: 18px !important;
-        border: 1px solid #DCE6F7 !important;
+    body.goals-page .goals-tip-text strong {
+        display: block;
+        font-size: 13px;
+        font-weight: 800;
+        color: #1E3A8A;
     }
 
-    .type-card-opt {
-        border-radius: 12px;
-        padding: 11px 10px;
+    body.goals-page .goals-tip-text span {
+        display: block;
+        font-size: 12px;
+        color: #334155;
+    }
+
+    body.goals-page .goals-tip-btn {
+        height: 32px;
+        padding: 0 14px;
+        border-radius: 9999px;
+        background: #FFFFFF;
+        border: 1px solid rgba(37, 99, 235, 0.28);
+        color: #1D4ED8;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: all 0.18s ease;
+    }
+
+    body.goals-page .goals-tip-btn:hover {
+        background: #2563EB;
+        color: #FFFFFF;
+        border-color: #2563EB;
     }
 }
 
-/* Responsividade fina em 1024px–1140px para garantir ZERO corte nas rows */
-@media (min-width: 1024px) and (max-width: 1140px) {
-    .goal-card {
+/* ==========================================================================
+   MODO RESPONSIVO (< 1024px caso Desktop HTML seja aberto em janela estreita)
+   ========================================================================== */
+@media (max-width: 1023px) {
+    body.goals-page .goals-analytics-grid,
+    body.goals-page .goals-workspace-grid,
+    body.goals-page .hero-stats-grid {
+        display: grid;
         grid-template-columns: 1fr;
-        grid-template-rows: auto;
+        gap: 12px;
     }
-    .goal-card-top,
-    .goal-finance-row,
-    .goal-progress-box,
-    body .goal-card .goal-insight-pill,
-    body .goal-card .auto-sync-tag,
-    .goal-actions-bar {
-        grid-column: 1 !important;
-        grid-row: auto !important;
+
+    body.goals-page .header-cycle-popover {
+        position: static;
+        width: 100%;
+        margin-top: 8px;
     }
-    .goal-actions-bar {
-        justify-content: flex-start;
+
+    body.goals-page .cdi-metrics-strip {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+    }
+
+    body.goals-page .goals-tip-banner {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #EFF6FF;
+        border: 1px solid #CFE0FA;
     }
 }
 
-/* --------------------------------------------------------------------------
-   3. TEMA ESCURO COMPLETO (LIGHT/DARK PARITY — TOKENS BLUE FINANCE)
-   -------------------------------------------------------------------------- */
-html.dark .cdi-yield-banner,
-html.dark-theme .cdi-yield-banner,
-body.dark-theme .cdi-yield-banner,
-[data-theme="dark"] .cdi-yield-banner,
-html.dark .side-rail-card,
-html.dark-theme .side-rail-card,
-body.dark-theme .side-rail-card,
-[data-theme="dark"] .side-rail-card {
+/* ==========================================================================
+   TEMA ESCURO — BLUE FINANCE DARK (#0B1120 / #131C31 / #223254)
+   ========================================================================== */
+html.dark-theme body.goals-page,
+body.dark-theme.goals-page,
+[data-theme="dark"] body.goals-page {
+    background: #0B1120 !important;
+    color: #F8FAFC;
+}
+
+html.dark-theme body.goals-page .main-content,
+body.dark-theme.goals-page .main-content,
+[data-theme="dark"] body.goals-page .main-content {
+    background:
+        radial-gradient(640px 220px at 88% -20px, rgba(37, 99, 235, 0.16), rgba(37, 99, 235, 0) 72%),
+        #0B1120 !important;
+}
+
+html.dark-theme body.goals-page .sidebar-brand,
+body.dark-theme.goals-page .sidebar-brand,
+[data-theme="dark"] body.goals-page .sidebar-brand {
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.42) 0%, rgba(37, 99, 235, 0.22) 56%, rgba(19, 28, 49, 0.92) 100%) !important;
+    border-color: rgba(96, 165, 250, 0.24) !important;
+    color: #F8FAFC !important;
+}
+
+html.dark-theme body.goals-page .sidebar-brand h2,
+body.dark-theme.goals-page .sidebar-brand h2,
+[data-theme="dark"] body.goals-page .sidebar-brand h2 {
+    color: #F8FAFC !important;
+}
+
+html.dark-theme body.goals-page .sidebar-nav a.active,
+body.dark-theme.goals-page .sidebar-nav a.active,
+[data-theme="dark"] body.goals-page .sidebar-nav a.active {
+    background: rgba(37, 99, 235, 0.18) !important;
+    color: #60A5FA !important;
+}
+
+html.dark-theme body.goals-page header.topbar,
+body.dark-theme.goals-page header.topbar,
+[data-theme="dark"] body.goals-page header.topbar {
+    background: rgba(19, 28, 49, 0.88) !important;
+    border-bottom-color: #223254 !important;
+}
+
+html.dark-theme body.goals-page .topbar-goal-emblem,
+body.dark-theme.goals-page .topbar-goal-emblem,
+[data-theme="dark"] body.goals-page .topbar-goal-emblem {
+    background: rgba(37, 99, 235, 0.20);
+    border-color: rgba(96, 165, 250, 0.28);
+    color: #60A5FA;
+}
+
+html.dark-theme body.goals-page header.topbar .topbar-title h1,
+body.dark-theme.goals-page header.topbar .topbar-title h1,
+[data-theme="dark"] body.goals-page header.topbar .topbar-title h1 {
+    color: #F8FAFC !important;
+}
+
+html.dark-theme body.goals-page header.topbar .topbar-title .sub,
+body.dark-theme.goals-page header.topbar .topbar-title .sub,
+[data-theme="dark"] body.goals-page header.topbar .topbar-title .sub {
+    color: #94A3B8 !important;
+}
+
+html.dark-theme body.goals-page .header-cycle-trigger,
+body.dark-theme.goals-page .header-cycle-trigger,
+[data-theme="dark"] body.goals-page .header-cycle-trigger,
+html.dark-theme body.goals-page header.topbar .theme-toggle-btn,
+body.dark-theme.goals-page header.topbar .theme-toggle-btn,
+[data-theme="dark"] body.goals-page header.topbar .theme-toggle-btn,
+html.dark-theme body.goals-page header.topbar .notif-bell-btn,
+body.dark-theme.goals-page header.topbar .notif-bell-btn,
+[data-theme="dark"] body.goals-page header.topbar .notif-bell-btn {
     background: #131C31 !important;
     border-color: #223254 !important;
-    box-shadow: 0 4px 16px rgba(2, 6, 23, 0.28) !important;
-}
-
-html.dark .cdi-yield-icon,
-html.dark-theme .cdi-yield-icon,
-body.dark-theme .cdi-yield-icon,
-[data-theme="dark"] .cdi-yield-icon,
-html.dark .rail-icon.history,
-html.dark-theme .rail-icon.history,
-body.dark-theme .rail-icon.history,
-[data-theme="dark"] .rail-icon.history {
-    background: rgba(37, 99, 235, 0.2) !important;
-    border-color: rgba(96, 165, 250, 0.3) !important;
-    color: #93C5FD !important;
-}
-
-html.dark .rail-icon.star,
-html.dark-theme .rail-icon.star,
-body.dark-theme .rail-icon.star,
-[data-theme="dark"] .rail-icon.star {
-    background: rgba(245, 158, 11, 0.18) !important;
-    border-color: rgba(251, 191, 36, 0.3) !important;
-    color: #FBBF24 !important;
-}
-
-html.dark .cdi-estimate-label,
-html.dark-theme .cdi-estimate-label,
-body.dark-theme .cdi-estimate-label,
-[data-theme="dark"] .cdi-estimate-label {
-    background: #1A2540 !important;
-    border-color: #2B3D63 !important;
-    color: #93C5FD !important;
-}
-
-html.dark .cdi-yield-title,
-html.dark-theme .cdi-yield-title,
-body.dark-theme .cdi-yield-title,
-[data-theme="dark"] .cdi-yield-title,
-html.dark .rail-card-header h3,
-html.dark-theme .rail-card-header h3,
-body.dark-theme .rail-card-header h3,
-[data-theme="dark"] .rail-card-header h3,
-html.dark .milestone-headline,
-html.dark-theme .milestone-headline,
-body.dark-theme .milestone-headline,
-[data-theme="dark"] .milestone-headline,
-html.dark .recent-deposit-top,
-html.dark-theme .recent-deposit-top,
-body.dark-theme .recent-deposit-top,
-[data-theme="dark"] .recent-deposit-top,
-html.dark .recent-deposit-top strong,
-html.dark-theme .recent-deposit-top strong,
-body.dark-theme .recent-deposit-top strong,
-[data-theme="dark"] .recent-deposit-top strong,
-html.dark .cdi-stat-val,
-html.dark-theme .cdi-stat-val,
-body.dark-theme .cdi-stat-val,
-[data-theme="dark"] .cdi-stat-val,
-html.dark .cdi-mini-row strong,
-html.dark-theme .cdi-mini-row strong,
-body.dark-theme .cdi-mini-row strong,
-[data-theme="dark"] .cdi-mini-row strong,
-html.dark .goals-tip-content strong,
-html.dark-theme .goals-tip-content strong,
-body.dark-theme .goals-tip-content strong,
-[data-theme="dark"] .goals-tip-content strong {
-    color: #F1F5F9 !important;
-}
-
-html.dark .cdi-yield-status,
-html.dark-theme .cdi-yield-status,
-body.dark-theme .cdi-yield-status,
-[data-theme="dark"] .cdi-yield-status,
-html.dark .cdi-net-caption,
-html.dark-theme .cdi-net-caption,
-body.dark-theme .cdi-net-caption,
-[data-theme="dark"] .cdi-net-caption,
-html.dark .cdi-mini-row,
-html.dark-theme .cdi-mini-row,
-body.dark-theme .cdi-mini-row,
-[data-theme="dark"] .cdi-mini-row,
-html.dark .cdi-yield-foot,
-html.dark-theme .cdi-yield-foot,
-body.dark-theme .cdi-yield-foot,
-[data-theme="dark"] .cdi-yield-foot,
-html.dark .cdi-disclaimer,
-html.dark-theme .cdi-disclaimer,
-body.dark-theme .cdi-disclaimer,
-[data-theme="dark"] .cdi-disclaimer,
-html.dark .milestone-meta,
-html.dark-theme .milestone-meta,
-body.dark-theme .milestone-meta,
-[data-theme="dark"] .milestone-meta,
-html.dark .milestone-deadline,
-html.dark-theme .milestone-deadline,
-body.dark-theme .milestone-deadline,
-[data-theme="dark"] .milestone-deadline,
-html.dark .recent-deposit-goal,
-html.dark-theme .recent-deposit-goal,
-body.dark-theme .recent-deposit-goal,
-[data-theme="dark"] .recent-deposit-goal,
-html.dark .recent-deposits-empty,
-html.dark-theme .recent-deposits-empty,
-body.dark-theme .recent-deposits-empty,
-[data-theme="dark"] .recent-deposits-empty,
-html.dark .goals-tip-content p,
-html.dark-theme .goals-tip-content p,
-body.dark-theme .goals-tip-content p,
-[data-theme="dark"] .goals-tip-content p {
-    color: #94A3B8 !important;
-}
-
-html.dark .cdi-net-yield-line,
-html.dark-theme .cdi-net-yield-line,
-body.dark-theme .cdi-net-yield-line,
-[data-theme="dark"] .cdi-net-yield-line,
-html.dark .cdi-sync-note,
-html.dark-theme .cdi-sync-note,
-body.dark-theme .cdi-sync-note,
-[data-theme="dark"] .cdi-sync-note {
-    color: #CBD5E1 !important;
-}
-
-html.dark .cdi-breakdown-mini,
-html.dark-theme .cdi-breakdown-mini,
-body.dark-theme .cdi-breakdown-mini,
-[data-theme="dark"] .cdi-breakdown-mini,
-html.dark .cdi-yield-foot,
-html.dark-theme .cdi-yield-foot,
-body.dark-theme .cdi-yield-foot,
-[data-theme="dark"] .cdi-yield-foot {
-    border-color: #223254 !important;
-}
-
-html.dark .cdi-projection-chart,
-html.dark-theme .cdi-projection-chart,
-body.dark-theme .cdi-projection-chart,
-[data-theme="dark"] .cdi-projection-chart {
-    background: #0F172A !important;
-    border-color: #223254 !important;
-}
-
-html.dark .cdi-chart-pill,
-html.dark-theme .cdi-chart-pill,
-body.dark-theme .cdi-chart-pill,
-[data-theme="dark"] .cdi-chart-pill {
-    background: #1A2744 !important;
-    border-color: #2B3D63 !important;
-    color: #93C5FD !important;
-}
-
-html.dark .cdi-stat-val--green,
-html.dark-theme .cdi-stat-val--green,
-body.dark-theme .cdi-stat-val--green,
-[data-theme="dark"] .cdi-stat-val--green,
-html.dark .cdi-mini-row strong.cdi-stat-val--green,
-html.dark-theme .cdi-mini-row strong.cdi-stat-val--green,
-body.dark-theme .cdi-mini-row strong.cdi-stat-val--green,
-[data-theme="dark"] .cdi-mini-row strong.cdi-stat-val--green { color: #34D399 !important; }
-
-html.dark .cdi-stat-val--red,
-html.dark-theme .cdi-stat-val--red,
-body.dark-theme .cdi-stat-val--red,
-[data-theme="dark"] .cdi-stat-val--red,
-html.dark .cdi-mini-row strong.cdi-stat-val--red,
-html.dark-theme .cdi-mini-row strong.cdi-stat-val--red,
-body.dark-theme .cdi-mini-row strong.cdi-stat-val--red,
-[data-theme="dark"] .cdi-mini-row strong.cdi-stat-val--red { color: #FB7185 !important; }
-
-html.dark .cdi-stat-val--amber,
-html.dark-theme .cdi-stat-val--amber,
-body.dark-theme .cdi-stat-val--amber,
-[data-theme="dark"] .cdi-stat-val--amber,
-html.dark .cdi-mini-row strong.cdi-stat-val--amber,
-html.dark-theme .cdi-mini-row strong.cdi-stat-val--amber,
-body.dark-theme .cdi-mini-row strong.cdi-stat-val--amber,
-[data-theme="dark"] .cdi-mini-row strong.cdi-stat-val--amber { color: #FBBF24 !important; }
-
-html.dark .cdi-stat-val--blue,
-html.dark-theme .cdi-stat-val--blue,
-body.dark-theme .cdi-stat-val--blue,
-[data-theme="dark"] .cdi-stat-val--blue { color: #93C5FD !important; }
-
-html.dark .milestone-track,
-html.dark-theme .milestone-track,
-body.dark-theme .milestone-track,
-[data-theme="dark"] .milestone-track {
-    background: #0F172A !important;
-    border-color: #223254 !important;
-}
-
-html.dark .recent-deposit-item:not(:last-child)::after,
-html.dark-theme .recent-deposit-item:not(:last-child)::after,
-body.dark-theme .recent-deposit-item:not(:last-child)::after,
-[data-theme="dark"] .recent-deposit-item:not(:last-child)::after {
-    background: #223254 !important;
-}
-
-html.dark .recent-deposit-dot,
-html.dark-theme .recent-deposit-dot,
-body.dark-theme .recent-deposit-dot,
-[data-theme="dark"] .recent-deposit-dot {
-    background: #60A5FA !important;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22) !important;
-}
-
-html.dark .rail-link-btn,
-html.dark-theme .rail-link-btn,
-body.dark-theme .rail-link-btn,
-[data-theme="dark"] .rail-link-btn {
-    color: #93C5FD !important;
-}
-
-html.dark .rail-link-btn:hover:not(:disabled),
-html.dark-theme .rail-link-btn:hover:not(:disabled),
-body.dark-theme .rail-link-btn:hover:not(:disabled),
-[data-theme="dark"] .rail-link-btn:hover:not(:disabled) {
-    background: rgba(59, 130, 246, 0.16) !important;
-    color: #DBEAFE !important;
-}
-
-html.dark .goals-tip-banner,
-html.dark-theme .goals-tip-banner,
-body.dark-theme .goals-tip-banner,
-[data-theme="dark"] .goals-tip-banner {
-    background: linear-gradient(135deg, rgba(30, 58, 138, 0.34) 0%, rgba(19, 28, 49, 0.96) 100%) !important;
-    border-color: rgba(96, 165, 250, 0.32) !important;
-}
-
-html.dark .btn-tip-action,
-html.dark-theme .btn-tip-action,
-body.dark-theme .btn-tip-action,
-[data-theme="dark"] .btn-tip-action {
-    background: #0F172A !important;
-    border-color: rgba(96, 165, 250, 0.36) !important;
-    color: #93C5FD !important;
-}
-
-html.dark .btn-tip-action:hover:not(:disabled),
-html.dark-theme .btn-tip-action:hover:not(:disabled),
-body.dark-theme .btn-tip-action:hover:not(:disabled),
-[data-theme="dark"] .btn-tip-action:hover:not(:disabled) {
-    background: #2563EB !important;
-    border-color: #2563EB !important;
-    color: #FFFFFF !important;
-}
-
-/* Modal Rendimento CDI - Dark Mode */
-html.dark .yield-modal-banner,
-html.dark-theme .yield-modal-banner,
-body.dark-theme .yield-modal-banner,
-[data-theme="dark"] .yield-modal-banner {
-    background: rgba(37, 99, 235, 0.16) !important;
-    border-color: rgba(96, 165, 250, 0.3) !important;
-}
-
-html.dark .yield-modal-goal-title,
-html.dark-theme .yield-modal-goal-title,
-body.dark-theme .yield-modal-goal-title,
-[data-theme="dark"] .yield-modal-goal-title,
-html.dark .yield-rate-unit,
-html.dark-theme .yield-rate-unit,
-body.dark-theme .yield-rate-unit,
-[data-theme="dark"] .yield-rate-unit,
-html.dark .yield-deposit-title,
-html.dark-theme .yield-deposit-title,
-body.dark-theme .yield-deposit-title,
-[data-theme="dark"] .yield-deposit-title {
-    color: #F1F5F9 !important;
-}
-
-html.dark .yield-modal-eyebrow,
-html.dark-theme .yield-modal-eyebrow,
-body.dark-theme .yield-modal-eyebrow,
-[data-theme="dark"] .yield-modal-eyebrow,
-html.dark .yield-rate-label,
-html.dark-theme .yield-rate-label,
-body.dark-theme .yield-rate-label,
-[data-theme="dark"] .yield-rate-label,
-html.dark .yield-history-title,
-html.dark-theme .yield-history-title,
-body.dark-theme .yield-history-title,
-[data-theme="dark"] .yield-history-title,
-html.dark .yield-table-empty,
-html.dark-theme .yield-table-empty,
-body.dark-theme .yield-table-empty,
-[data-theme="dark"] .yield-table-empty {
-    color: #94A3B8 !important;
-}
-
-html.dark .yield-metric-card,
-html.dark-theme .yield-metric-card,
-body.dark-theme .yield-metric-card,
-[data-theme="dark"] .yield-metric-card,
-html.dark .yield-deposit-card,
-html.dark-theme .yield-deposit-card,
-body.dark-theme .yield-deposit-card,
-[data-theme="dark"] .yield-deposit-card {
-    background: #0F172A !important;
-    border-color: #223254 !important;
-}
-
-html.dark .yield-metric-value,
-html.dark-theme .yield-metric-value,
-body.dark-theme .yield-metric-value,
-[data-theme="dark"] .yield-metric-value {
-    color: #F1F5F9 !important;
-}
-
-html.dark .yield-metric-card--green .yield-metric-label,
-html.dark-theme .yield-metric-card--green .yield-metric-label,
-body.dark-theme .yield-metric-card--green .yield-metric-label,
-[data-theme="dark"] .yield-metric-card--green .yield-metric-label,
-html.dark .yield-metric-card--green .yield-metric-value,
-html.dark-theme .yield-metric-card--green .yield-metric-value,
-body.dark-theme .yield-metric-card--green .yield-metric-value,
-[data-theme="dark"] .yield-metric-card--green .yield-metric-value { color: #34D399 !important; }
-
-html.dark .yield-metric-card--red .yield-metric-label,
-html.dark-theme .yield-metric-card--red .yield-metric-label,
-body.dark-theme .yield-metric-card--red .yield-metric-label,
-[data-theme="dark"] .yield-metric-card--red .yield-metric-label,
-html.dark .yield-metric-card--red .yield-metric-value,
-html.dark-theme .yield-metric-card--red .yield-metric-value,
-body.dark-theme .yield-metric-card--red .yield-metric-value,
-[data-theme="dark"] .yield-metric-card--red .yield-metric-value { color: #FB7185 !important; }
-
-html.dark .yield-metric-card--blue .yield-metric-label,
-html.dark-theme .yield-metric-card--blue .yield-metric-label,
-body.dark-theme .yield-metric-card--blue .yield-metric-label,
-[data-theme="dark"] .yield-metric-card--blue .yield-metric-label,
-html.dark .yield-metric-card--blue .yield-metric-value,
-html.dark-theme .yield-metric-card--blue .yield-metric-value,
-body.dark-theme .yield-metric-card--blue .yield-metric-value,
-[data-theme="dark"] .yield-metric-card--blue .yield-metric-value { color: #93C5FD !important; }
-
-html.dark .yield-table-wrap,
-html.dark-theme .yield-table-wrap,
-body.dark-theme .yield-table-wrap,
-[data-theme="dark"] .yield-table-wrap {
-    background: #0F172A !important;
-    border-color: #223254 !important;
-}
-
-html.dark .yield-table thead tr,
-html.dark-theme .yield-table thead tr,
-body.dark-theme .yield-table thead tr,
-[data-theme="dark"] .yield-table thead tr {
-    background: #1A2744 !important;
-    border-bottom-color: #223254 !important;
-    color: #94A3B8 !important;
-}
-
-html.dark .yield-table tbody td,
-html.dark-theme .yield-table tbody td,
-body.dark-theme .yield-table tbody td,
-[data-theme="dark"] .yield-table tbody td {
     color: #E2E8F0 !important;
 }
 
-@media (min-width: 1024px) {
-    html.dark body,
-    html.dark-theme body,
-    body.dark-theme,
-    [data-theme="dark"] body {
-        background: #0B1120 !important;
-        color: #F1F5F9 !important;
-    }
-
-    html.dark body .main-content,
-    html.dark-theme body .main-content,
-    body.dark-theme .main-content,
-    [data-theme="dark"] body .main-content {
-        background: #0B1120 !important;
-    }
-
-    /* Sidebar Brand Dark */
-    html.dark body .sidebar-brand,
-    html.dark-theme body .sidebar-brand,
-    body.dark-theme .sidebar-brand,
-    [data-theme="dark"] body .sidebar-brand {
-        background: linear-gradient(135deg, rgba(30, 58, 138, 0.42) 0%, rgba(37, 99, 235, 0.22) 56%, rgba(19, 28, 49, 0.92) 100%) !important;
-        border: 1px solid rgba(96, 165, 250, 0.22) !important;
-        box-shadow: 0 4px 14px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-        color: #F1F5F9 !important;
-    }
-
-    html.dark body .sidebar-brand:hover,
-    html.dark-theme body .sidebar-brand:hover,
-    body.dark-theme .sidebar-brand:hover,
-    [data-theme="dark"] body .sidebar-brand:hover {
-        border-color: rgba(96, 165, 250, 0.36) !important;
-        box-shadow: 0 6px 18px rgba(2, 6, 23, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-    }
-
-    html.dark body .sidebar-brand .brand-icon,
-    html.dark-theme body .sidebar-brand .brand-icon,
-    body.dark-theme .sidebar-brand .brand-icon,
-    [data-theme="dark"] body .sidebar-brand .brand-icon {
-        background: rgba(255, 255, 255, 0.95) !important;
-        border: 1px solid rgba(147, 197, 253, 0.32) !important;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
-    }
-
-    html.dark body .sidebar-brand h2,
-    html.dark-theme body .sidebar-brand h2,
-    body.dark-theme .sidebar-brand h2,
-    [data-theme="dark"] body .sidebar-brand h2 {
-        color: #F8FAFC !important;
-    }
-
-    /* Sidebar Nav Dark */
-    html.dark body .sidebar-nav a:hover,
-    html.dark-theme body .sidebar-nav a:hover,
-    body.dark-theme .sidebar-nav a:hover,
-    [data-theme="dark"] body .sidebar-nav a:hover {
-        background: rgba(59, 130, 246, 0.14) !important;
-        color: #93C5FD !important;
-    }
-
-    html.dark body .sidebar-nav a.active,
-    html.dark-theme body .sidebar-nav a.active,
-    body.dark-theme .sidebar-nav a.active,
-    [data-theme="dark"] body .sidebar-nav a.active {
-        background: linear-gradient(135deg, rgba(37, 99, 235, 0.24) 0%, rgba(67, 56, 202, 0.18) 100%) !important;
-        color: #EFF6FF !important;
-        box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.22), 0 2px 10px rgba(2, 6, 23, 0.24) !important;
-    }
-
-    html.dark body .sidebar-nav a.active::before,
-    html.dark-theme body .sidebar-nav a.active::before,
-    body.dark-theme .sidebar-nav a.active::before,
-    [data-theme="dark"] body .sidebar-nav a.active::before {
-        background: linear-gradient(180deg, #60A5FA 0%, #3B82F6 100%);
-    }
-
-    html.dark body .sidebar-nav a.active:hover,
-    html.dark-theme body .sidebar-nav a.active:hover,
-    body.dark-theme .sidebar-nav a.active:hover,
-    [data-theme="dark"] body .sidebar-nav a.active:hover {
-        background: linear-gradient(135deg, rgba(37, 99, 235, 0.28) 0%, rgba(67, 56, 202, 0.22) 100%) !important;
-        color: #FFFFFF !important;
-    }
-
-    /* Topbar Dark */
-    html.dark body header.topbar,
-    html.dark-theme body header.topbar,
-    body.dark-theme header.topbar,
-    [data-theme="dark"] body header.topbar {
-        background: #0F172A !important;
-        border-bottom-color: #223254 !important;
-    }
-
-    html.dark body header.topbar .topbar-title .sub,
-    html.dark-theme body header.topbar .topbar-title .sub,
-    body.dark-theme header.topbar .topbar-title .sub,
-    [data-theme="dark"] body header.topbar .topbar-title .sub {
-        color: #94A3B8 !important;
-    }
-
-    html.dark body header.topbar .topbar-title h1,
-    html.dark-theme body header.topbar .topbar-title h1,
-    body.dark-theme header.topbar .topbar-title h1,
-    [data-theme="dark"] body header.topbar .topbar-title h1 {
-        color: #F8FAFC !important;
-    }
-
-    html.dark body header.topbar .topbar-actions .theme-toggle-btn,
-    html.dark-theme body header.topbar .topbar-actions .theme-toggle-btn,
-    body.dark-theme header.topbar .topbar-actions .theme-toggle-btn,
-    [data-theme="dark"] body header.topbar .topbar-actions .theme-toggle-btn,
-    html.dark body header.topbar .topbar-actions .notif-bell-btn,
-    html.dark-theme body header.topbar .topbar-actions .notif-bell-btn,
-    body.dark-theme header.topbar .topbar-actions .notif-bell-btn,
-    [data-theme="dark"] body header.topbar .topbar-actions .notif-bell-btn,
-    html.dark body header.topbar .menu-toggle,
-    html.dark-theme body header.topbar .menu-toggle,
-    body.dark-theme header.topbar .menu-toggle,
-    [data-theme="dark"] body header.topbar .menu-toggle {
-        background: #131C31 !important;
-        border-color: #223254 !important;
-        color: #CBD5E1 !important;
-    }
-
-    html.dark body header.topbar .topbar-actions .theme-toggle-btn:hover,
-    html.dark-theme body header.topbar .topbar-actions .theme-toggle-btn:hover,
-    body.dark-theme header.topbar .topbar-actions .theme-toggle-btn:hover,
-    [data-theme="dark"] body header.topbar .topbar-actions .theme-toggle-btn:hover,
-    html.dark body header.topbar .topbar-actions .notif-bell-btn:hover,
-    html.dark-theme body header.topbar .topbar-actions .notif-bell-btn:hover,
-    body.dark-theme header.topbar .topbar-actions .notif-bell-btn:hover,
-    [data-theme="dark"] body header.topbar .topbar-actions .notif-bell-btn:hover,
-    html.dark body header.topbar .menu-toggle:hover,
-    html.dark-theme body header.topbar .menu-toggle:hover,
-    body.dark-theme header.topbar .menu-toggle:hover,
-    [data-theme="dark"] body header.topbar .menu-toggle:hover {
-        background: #1A2744 !important;
-        border-color: #3B82F6 !important;
-        color: #93C5FD !important;
-    }
-
-    html.dark body header.topbar .theme-toggle-btn i.fa-sun,
-    html.dark-theme body header.topbar .theme-toggle-btn i.fa-sun,
-    body.dark-theme header.topbar .theme-toggle-btn i.fa-sun,
-    [data-theme="dark"] body header.topbar .theme-toggle-btn i.fa-sun {
-        color: #FBBF24 !important;
-    }
-
-    /* Seletor Temporal Dark */
-    html.dark body .temporal-control-bar.temporal-control-inline,
-    html.dark-theme body .temporal-control-bar.temporal-control-inline,
-    body.dark-theme .temporal-control-bar.temporal-control-inline,
-    [data-theme="dark"] body .temporal-control-bar.temporal-control-inline {
-        background: #131C31 !important;
-        border-color: #223254 !important;
-    }
-
-    html.dark body .temporal-control-inline .current-year-label,
-    html.dark-theme body .temporal-control-inline .current-year-label,
-    body.dark-theme .temporal-control-inline .current-year-label,
-    [data-theme="dark"] body .temporal-control-inline .current-year-label {
-        color: #F8FAFC !important;
-    }
-
-    html.dark body .temporal-control-inline .year-label-icon,
-    html.dark-theme body .temporal-control-inline .year-label-icon,
-    body.dark-theme .temporal-control-inline .year-label-icon,
-    [data-theme="dark"] body .temporal-control-inline .year-label-icon {
-        color: #60A5FA !important;
-    }
-
-    html.dark body .temporal-control-inline .view-mode-toggle,
-    html.dark-theme body .temporal-control-inline .view-mode-toggle,
-    body.dark-theme .temporal-control-inline .view-mode-toggle,
-    [data-theme="dark"] body .temporal-control-inline .view-mode-toggle {
-        background: #0F172A !important;
-        border-color: #223254 !important;
-    }
-
-    html.dark body .temporal-control-inline .step-btn,
-    html.dark-theme body .temporal-control-inline .step-btn,
-    body.dark-theme .temporal-control-inline .step-btn,
-    [data-theme="dark"] body .temporal-control-inline .step-btn,
-    html.dark body .temporal-control-inline .view-mode-btn,
-    html.dark-theme body .temporal-control-inline .view-mode-btn,
-    body.dark-theme .temporal-control-inline .view-mode-btn,
-    [data-theme="dark"] body .temporal-control-inline .view-mode-btn {
-        color: #94A3B8 !important;
-    }
-
-    html.dark body .temporal-control-inline .step-btn:hover:not(:disabled),
-    html.dark-theme body .temporal-control-inline .step-btn:hover:not(:disabled),
-    body.dark-theme .temporal-control-inline .step-btn:hover:not(:disabled),
-    [data-theme="dark"] body .temporal-control-inline .step-btn:hover:not(:disabled) {
-        background: #1A2744 !important;
-        color: #93C5FD !important;
-    }
-
-    html.dark body .temporal-control-inline .view-mode-btn.active,
-    html.dark-theme body .temporal-control-inline .view-mode-btn.active,
-    body.dark-theme .temporal-control-inline .view-mode-btn.active,
-    [data-theme="dark"] body .temporal-control-inline .view-mode-btn.active {
-        background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%)) !important;
-        color: #FFFFFF !important;
-    }
-
-    /* Hero & Toolbar Dark */
-    html.dark body .goals-hero-card,
-    html.dark-theme body .goals-hero-card,
-    body.dark-theme .goals-hero-card,
-    [data-theme="dark"] body .goals-hero-card,
-    html.dark body .goals-toolbar-card,
-    html.dark-theme body .goals-toolbar-card,
-    body.dark-theme .goals-toolbar-card,
-    [data-theme="dark"] body .goals-toolbar-card {
-        background: #131C31 !important;
-        border-color: #223254 !important;
-    }
-
-    html.dark body .hero-card-header h2,
-    html.dark-theme body .hero-card-header h2,
-    body.dark-theme .hero-card-header h2,
-    [data-theme="dark"] body .hero-card-header h2,
-    html.dark body .goals-section-title h2,
-    html.dark-theme body .goals-section-title h2,
-    body.dark-theme .goals-section-title h2,
-    [data-theme="dark"] body .goals-section-title h2,
-    html.dark body .hero-stat-value,
-    html.dark-theme body .hero-stat-value,
-    body.dark-theme .hero-stat-value,
-    [data-theme="dark"] body .hero-stat-value {
-        color: #F8FAFC !important;
-    }
-
-    html.dark body .hero-stat-label,
-    html.dark-theme body .hero-stat-label,
-    body.dark-theme .hero-stat-label,
-    [data-theme="dark"] body .hero-stat-label {
-        color: #94A3B8 !important;
-    }
-
-    html.dark body .hero-title-icon,
-    html.dark-theme body .hero-title-icon,
-    body.dark-theme .hero-title-icon,
-    [data-theme="dark"] body .hero-title-icon,
-    html.dark body .goals-section-icon,
-    html.dark-theme body .goals-section-icon,
-    body.dark-theme .goals-section-icon,
-    [data-theme="dark"] body .goals-section-icon {
-        background: rgba(37, 99, 235, 0.2) !important;
-        border-color: rgba(96, 165, 250, 0.3) !important;
-        color: #93C5FD !important;
-    }
-
-    html.dark body .hero-status-meta,
-    html.dark-theme body .hero-status-meta,
-    body.dark-theme .hero-status-meta,
-    [data-theme="dark"] body .hero-status-meta {
-        background: rgba(16, 185, 129, 0.18) !important;
-        border-color: rgba(52, 211, 153, 0.35) !important;
-        color: #6EE7B7 !important;
-    }
-
-    html.dark body .hero-stat-item + .hero-stat-item,
-    html.dark-theme body .hero-stat-item + .hero-stat-item,
-    body.dark-theme .hero-stat-item + .hero-stat-item,
-    [data-theme="dark"] body .hero-stat-item + .hero-stat-item {
-        border-left-color: #223254 !important;
-    }
-
-    html.dark body .hero-stat-pct,
-    html.dark-theme body .hero-stat-pct,
-    body.dark-theme .hero-stat-pct,
-    [data-theme="dark"] body .hero-stat-pct {
-        color: #34D399 !important;
-    }
-
-    html.dark body .hero-stat-bar,
-    html.dark-theme body .hero-stat-bar,
-    body.dark-theme .hero-stat-bar,
-    [data-theme="dark"] body .hero-stat-bar,
-    html.dark body .goal-progress-track,
-    html.dark-theme body .goal-progress-track,
-    body.dark-theme .goal-progress-track,
-    [data-theme="dark"] body .goal-progress-track {
-        background: #0F172A !important;
-        border-color: #223254 !important;
-    }
-
-    html.dark body .hero-insight-strip,
-    html.dark-theme body .hero-insight-strip,
-    body.dark-theme .hero-insight-strip,
-    [data-theme="dark"] body .hero-insight-strip {
-        background: rgba(37, 99, 235, 0.16) !important;
-        border-color: rgba(96, 165, 250, 0.28) !important;
-        color: #DBEAFE !important;
-    }
-
-    html.dark body .hero-insight-strip i,
-    html.dark-theme body .hero-insight-strip i,
-    body.dark-theme .hero-insight-strip i,
-    [data-theme="dark"] body .hero-insight-strip i {
-        color: #60A5FA !important;
-    }
-
-    html.dark body .hero-insight-strip .hero-stat-sub,
-    html.dark-theme body .hero-insight-strip .hero-stat-sub,
-    body.dark-theme .hero-insight-strip .hero-stat-sub,
-    [data-theme="dark"] body .hero-insight-strip .hero-stat-sub {
-        color: #E2E8F0 !important;
-    }
-
-    html.dark body .goals-tabs,
-    html.dark-theme body .goals-tabs,
-    body.dark-theme .goals-tabs,
-    [data-theme="dark"] body .goals-tabs,
-    html.dark body .search-input-box input,
-    html.dark-theme body .search-input-box input,
-    body.dark-theme .search-input-box input,
-    [data-theme="dark"] body .search-input-box input {
-        background: #0F172A !important;
-        border-color: #223254 !important;
-        color: #F1F5F9 !important;
-    }
-
-    html.dark body .goal-tab-btn,
-    html.dark-theme body .goal-tab-btn,
-    body.dark-theme .goal-tab-btn,
-    [data-theme="dark"] body .goal-tab-btn {
-        color: #94A3B8 !important;
-    }
-
-    html.dark body .goal-tab-btn:hover,
-    html.dark-theme body .goal-tab-btn:hover,
-    body.dark-theme .goal-tab-btn:hover,
-    [data-theme="dark"] body .goal-tab-btn:hover {
-        background: #1A2744 !important;
-        color: #93C5FD !important;
-    }
-
-    html.dark body .goal-tab-btn.active,
-    html.dark-theme body .goal-tab-btn.active,
-    body.dark-theme .goal-tab-btn.active,
-    [data-theme="dark"] body .goal-tab-btn.active {
-        background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%)) !important;
-        color: #FFFFFF !important;
-    }
-
-    html.dark body .goal-tab-btn .tab-badge,
-    html.dark-theme body .goal-tab-btn .tab-badge,
-    body.dark-theme .goal-tab-btn .tab-badge,
-    [data-theme="dark"] body .goal-tab-btn .tab-badge {
-        background: rgba(255, 255, 255, 0.08) !important;
-        color: #CBD5E1 !important;
-    }
-
-    html.dark body .goal-tab-btn.active .tab-badge,
-    html.dark-theme body .goal-tab-btn.active .tab-badge,
-    body.dark-theme .goal-tab-btn.active .tab-badge,
-    [data-theme="dark"] body .goal-tab-btn.active .tab-badge {
-        background: rgba(255, 255, 255, 0.22) !important;
-        color: #FFFFFF !important;
-    }
-
-    /* Cards Dark */
-    html.dark body .goal-card,
-    html.dark-theme body .goal-card,
-    body.dark-theme .goal-card,
-    [data-theme="dark"] body .goal-card {
-        background: #131C31 !important;
-        border-color: #223254 !important;
-        box-shadow: inset 3px 0 0 var(--goal-accent-color, #3B82F6), 0 4px 16px rgba(2, 6, 23, 0.28) !important;
-    }
-
-    html.dark body .goal-card:hover,
-    html.dark-theme body .goal-card:hover,
-    body.dark-theme .goal-card:hover,
-    [data-theme="dark"] body .goal-card:hover {
-        background: #19243E !important;
-        border-color: rgba(96, 165, 250, 0.35) !important;
-    }
-
-    html.dark body .goal-card.completed,
-    html.dark-theme body .goal-card.completed,
-    body.dark-theme .goal-card.completed,
-    [data-theme="dark"] body .goal-card.completed {
-        background: linear-gradient(90deg, rgba(16, 185, 129, 0.09) 0%, #131C31 48%) !important;
-        border-color: rgba(52, 211, 153, 0.32) !important;
-        box-shadow: inset 3px 0 0 #34D399, 0 4px 16px rgba(2, 6, 23, 0.28) !important;
-    }
-
-    html.dark body .goal-card-title,
-    html.dark-theme body .goal-card-title,
-    body.dark-theme .goal-card-title,
-    [data-theme="dark"] body .goal-card-title,
-    html.dark body .goal-val-current,
-    html.dark-theme body .goal-val-current,
-    body.dark-theme .goal-val-current,
-    [data-theme="dark"] body .goal-val-current {
-        color: #F8FAFC !important;
-    }
-
-    html.dark body .goal-card .goal-val-box .goal-val-current[style*="#4338CA"],
-    html.dark-theme body .goal-card .goal-val-box .goal-val-current[style*="#4338CA"],
-    body.dark-theme .goal-card .goal-val-box .goal-val-current[style*="#4338CA"],
-    [data-theme="dark"] body .goal-card .goal-val-box .goal-val-current[style*="#4338CA"] {
-        color: #93C5FD !important;
-    }
-
-    html.dark body .goal-card .goal-val-box .goal-val-current[style*="#10b981"],
-    html.dark-theme body .goal-card .goal-val-box .goal-val-current[style*="#10b981"],
-    body.dark-theme .goal-card .goal-val-box .goal-val-current[style*="#10b981"],
-    [data-theme="dark"] body .goal-card .goal-val-box .goal-val-current[style*="#10b981"] {
-        color: #34D399 !important;
-    }
-
-    html.dark body .goal-card .goal-category-tag span[style*="#4338CA"],
-    html.dark-theme body .goal-card .goal-category-tag span[style*="#4338CA"],
-    body.dark-theme .goal-card .goal-category-tag span[style*="#4338CA"],
-    [data-theme="dark"] body .goal-card .goal-category-tag span[style*="#4338CA"],
-    html.dark body .goal-card .goal-progress-pct[style*="#4338CA"],
-    html.dark-theme body .goal-card .goal-progress-pct[style*="#4338CA"],
-    body.dark-theme .goal-card .goal-progress-pct[style*="#4338CA"],
-    [data-theme="dark"] body .goal-card .goal-progress-pct[style*="#4338CA"] {
-        color: #93C5FD !important;
-    }
-
-    html.dark body .goal-val-label,
-    html.dark-theme body .goal-val-label,
-    body.dark-theme .goal-val-label,
-    [data-theme="dark"] body .goal-val-label,
-    html.dark body .goal-val-target,
-    html.dark-theme body .goal-val-target,
-    body.dark-theme .goal-val-target,
-    [data-theme="dark"] body .goal-val-target,
-    html.dark body .goal-progress-meta,
-    html.dark-theme body .goal-progress-meta,
-    body.dark-theme .goal-progress-meta,
-    [data-theme="dark"] body .goal-progress-meta,
-    html.dark body .goal-card .goal-insight-pill,
-    html.dark-theme body .goal-card .goal-insight-pill,
-    body.dark-theme .goal-card .goal-insight-pill,
-    [data-theme="dark"] body .goal-card .goal-insight-pill,
-    html.dark body .goal-card .auto-sync-tag,
-    html.dark-theme body .goal-card .auto-sync-tag,
-    body.dark-theme .goal-card .auto-sync-tag,
-    [data-theme="dark"] body .goal-card .auto-sync-tag,
-    html.dark body .goal-card .auto-sync-tag.dividends,
-    html.dark-theme body .goal-card .auto-sync-tag.dividends,
-    body.dark-theme .goal-card .auto-sync-tag.dividends,
-    [data-theme="dark"] body .goal-card .auto-sync-tag.dividends,
-    html.dark body .goal-card .auto-sync-tag.wealth,
-    html.dark-theme body .goal-card .auto-sync-tag.wealth,
-    body.dark-theme .goal-card .auto-sync-tag.wealth,
-    [data-theme="dark"] body .goal-card .auto-sync-tag.wealth {
-        color: #94A3B8 !important;
-    }
-
-    html.dark body .goal-status-badge.in-progress,
-    html.dark-theme body .goal-status-badge.in-progress,
-    body.dark-theme .goal-status-badge.in-progress,
-    [data-theme="dark"] body .goal-status-badge.in-progress {
-        background: #1A2540 !important;
-        border-color: #2B3D63 !important;
-        color: #93C5FD !important;
-    }
-
-    html.dark body .goal-status-badge.completed-badge,
-    html.dark-theme body .goal-status-badge.completed-badge,
-    body.dark-theme .goal-status-badge.completed-badge,
-    [data-theme="dark"] body .goal-status-badge.completed-badge {
-        background: rgba(16, 185, 129, 0.18) !important;
-        border-color: rgba(52, 211, 153, 0.35) !important;
-        color: #6EE7B7 !important;
-    }
-
-    html.dark body .goal-card:has(.goal-insight-pill) .goal-insight-pill,
-    html.dark-theme body .goal-card:has(.goal-insight-pill) .goal-insight-pill,
-    body.dark-theme .goal-card:has(.goal-insight-pill) .goal-insight-pill,
-    [data-theme="dark"] body .goal-card:has(.goal-insight-pill) .goal-insight-pill,
-    html.dark body .goal-card:has(.goal-insight-pill) .goal-actions-bar,
-    html.dark-theme body .goal-card:has(.goal-insight-pill) .goal-actions-bar,
-    body.dark-theme .goal-card:has(.goal-insight-pill) .goal-actions-bar,
-    [data-theme="dark"] body .goal-card:has(.goal-insight-pill) .goal-actions-bar,
-    html.dark body .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-    html.dark-theme body .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-    body.dark-theme .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-    [data-theme="dark"] body .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-    html.dark body .goal-card:has(.auto-sync-tag) .goal-actions-bar,
-    html.dark-theme body .goal-card:has(.auto-sync-tag) .goal-actions-bar,
-    body.dark-theme .goal-card:has(.auto-sync-tag) .goal-actions-bar,
-    [data-theme="dark"] body .goal-card:has(.auto-sync-tag) .goal-actions-bar,
-    html.dark body .goal-card:not(:has(.goal-insight-pill)):not(:has(.auto-sync-tag)) .goal-actions-bar,
-    html.dark-theme body .goal-card:not(:has(.goal-insight-pill)):not(:has(.auto-sync-tag)) .goal-actions-bar,
-    body.dark-theme .goal-card:not(:has(.goal-insight-pill)):not(:has(.auto-sync-tag)) .goal-actions-bar,
-    [data-theme="dark"] body .goal-card:not(:has(.goal-insight-pill)):not(:has(.auto-sync-tag)) .goal-actions-bar {
-        border-top-color: #1E2B48 !important;
-    }
-
-    @media (min-width: 1141px) {
-        html.dark body .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-        html.dark-theme body .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-        body.dark-theme .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-        [data-theme="dark"] body .goal-card:has(.auto-sync-tag) .auto-sync-tag,
-        html.dark body .goal-card:has(.goal-insight-pill) .goal-insight-pill,
-        html.dark-theme body .goal-card:has(.goal-insight-pill) .goal-insight-pill,
-        body.dark-theme .goal-card:has(.goal-insight-pill) .goal-insight-pill,
-        [data-theme="dark"] body .goal-card:has(.goal-insight-pill) .goal-insight-pill {
-            border-top-color: transparent !important;
-        }
-    }
-
-    html.dark body .goal-finance-row > div > strong,
-    html.dark-theme body .goal-finance-row > div > strong,
-    body.dark-theme .goal-finance-row > div > strong,
-    [data-theme="dark"] body .goal-finance-row > div > strong {
-        color: #F1F5F9 !important;
-    }
-
-    html.dark body .goal-card.completed .goal-finance-row > div > strong,
-    html.dark-theme body .goal-card.completed .goal-finance-row > div > strong,
-    body.dark-theme .goal-card.completed .goal-finance-row > div > strong,
-    [data-theme="dark"] body .goal-card.completed .goal-finance-row > div > strong {
-        color: #34D399 !important;
-    }
-
-    html.dark body .goal-card .auto-sync-tag button,
-    html.dark-theme body .goal-card .auto-sync-tag button,
-    body.dark-theme .goal-card .auto-sync-tag button,
-    [data-theme="dark"] body .goal-card .auto-sync-tag button {
-        background: #0F172A !important;
-        border-color: #223254 !important;
-        color: #93C5FD !important;
-    }
-
-    html.dark body .goal-card .auto-sync-tag.dividends button,
-    html.dark-theme body .goal-card .auto-sync-tag.dividends button,
-    body.dark-theme .goal-card .auto-sync-tag.dividends button,
-    [data-theme="dark"] body .goal-card .auto-sync-tag.dividends button {
-        background: rgba(16, 185, 129, 0.14) !important;
-        border-color: rgba(52, 211, 153, 0.3) !important;
-        color: #6EE7B7 !important;
-    }
-
-    html.dark body .goal-actions-bar button.btn-card-action[onclick*="openGoalYieldModal"],
-    html.dark-theme body .goal-actions-bar button.btn-card-action[onclick*="openGoalYieldModal"],
-    body.dark-theme .goal-actions-bar button.btn-card-action[onclick*="openGoalYieldModal"],
-    [data-theme="dark"] body .goal-actions-bar button.btn-card-action[onclick*="openGoalYieldModal"],
-    html.dark body .goal-actions-bar button.btn-card-action[onclick*="investments.html"],
-    html.dark-theme body .goal-actions-bar button.btn-card-action[onclick*="investments.html"],
-    body.dark-theme .goal-actions-bar button.btn-card-action[onclick*="investments.html"],
-    [data-theme="dark"] body .goal-actions-bar button.btn-card-action[onclick*="investments.html"] {
-        background: rgba(37, 99, 235, 0.2) !important;
-        color: #93C5FD !important;
-    }
-
-    html.dark body .goal-actions-bar button.btn-card-action[onclick*="investments.html#proventos"],
-    html.dark-theme body .goal-actions-bar button.btn-card-action[onclick*="investments.html#proventos"],
-    body.dark-theme .goal-actions-bar button.btn-card-action[onclick*="investments.html#proventos"],
-    [data-theme="dark"] body .goal-actions-bar button.btn-card-action[onclick*="investments.html#proventos"] {
-        background: rgba(16, 185, 129, 0.18) !important;
-        color: #6EE7B7 !important;
-    }
-
-    html.dark body .goal-actions-bar button.btn-card-action[onclick*="quickAddAmount"],
-    html.dark-theme body .goal-actions-bar button.btn-card-action[onclick*="quickAddAmount"],
-    body.dark-theme .goal-actions-bar button.btn-card-action[onclick*="quickAddAmount"],
-    [data-theme="dark"] body .goal-actions-bar button.btn-card-action[onclick*="quickAddAmount"] {
-        background: rgba(245, 158, 11, 0.16) !important;
-        color: #FBBF24 !important;
-    }
-
-    html.dark body .goal-actions-bar button.btn-card-action[onclick*="toggleHabitStatus"],
-    html.dark-theme body .goal-actions-bar button.btn-card-action[onclick*="toggleHabitStatus"],
-    body.dark-theme .goal-actions-bar button.btn-card-action[onclick*="toggleHabitStatus"],
-    [data-theme="dark"] body .goal-actions-bar button.btn-card-action[onclick*="toggleHabitStatus"] {
-        background: rgba(56, 189, 248, 0.16) !important;
-        color: #7DD3FC !important;
-    }
-
-    html.dark body .goal-actions-bar .btn-card-action.btn-withdraw,
-    html.dark-theme body .goal-actions-bar .btn-card-action.btn-withdraw,
-    body.dark-theme .goal-actions-bar .btn-card-action.btn-withdraw,
-    [data-theme="dark"] body .goal-actions-bar .btn-card-action.btn-withdraw,
-    html.dark body .btn-postpone-action,
-    html.dark-theme body .btn-postpone-action,
-    body.dark-theme .btn-postpone-action,
-    [data-theme="dark"] body .btn-postpone-action,
-    html.dark body .btn-card-icon-only,
-    html.dark-theme body .btn-card-icon-only,
-    body.dark-theme .btn-card-icon-only,
-    [data-theme="dark"] body .btn-card-icon-only {
-        background: #0F172A !important;
-        border-color: #223254 !important;
-        color: #CBD5E1 !important;
-    }
-
-    html.dark body .btn-card-icon-only:hover,
-    html.dark-theme body .btn-card-icon-only:hover,
-    body.dark-theme .btn-card-icon-only:hover,
-    [data-theme="dark"] body .btn-card-icon-only:hover {
-        background: #1A2744 !important;
-        border-color: rgba(96, 165, 250, 0.45) !important;
-        color: #93C5FD !important;
-    }
-
-    html.dark body .btn-card-icon-only.danger,
-    html.dark-theme body .btn-card-icon-only.danger,
-    body.dark-theme .btn-card-icon-only.danger,
-    [data-theme="dark"] body .btn-card-icon-only.danger {
-        color: #FB7185 !important;
-    }
-
-    html.dark body .milestone-card .cycle-summary-banner,
-    html.dark-theme body .milestone-card .cycle-summary-banner,
-    body.dark-theme .milestone-card .cycle-summary-banner,
-    [data-theme="dark"] body .milestone-card .cycle-summary-banner {
-        background: transparent !important;
-        border-top-color: #1E2B48 !important;
-    }
-
-    html.dark body .milestone-card .cycle-summary-banner h2,
-    html.dark-theme body .milestone-card .cycle-summary-banner h2,
-    body.dark-theme .milestone-card .cycle-summary-banner h2,
-    [data-theme="dark"] body .milestone-card .cycle-summary-banner h2 {
-        color: #F8FAFC !important;
-    }
-
-    html.dark body .milestone-card .cycle-summary-banner p,
-    html.dark-theme body .milestone-card .cycle-summary-banner p,
-    body.dark-theme .milestone-card .cycle-summary-banner p,
-    [data-theme="dark"] body .milestone-card .cycle-summary-banner p,
-    html.dark body .milestone-card .cycle-score-label,
-    html.dark-theme body .milestone-card .cycle-score-label,
-    body.dark-theme .milestone-card .cycle-score-label,
-    [data-theme="dark"] body .milestone-card .cycle-score-label {
-        color: #94A3B8 !important;
-    }
-
-    html.dark body .milestone-card .cycle-score-box,
-    html.dark-theme body .milestone-card .cycle-score-box,
-    body.dark-theme .milestone-card .cycle-score-box,
-    [data-theme="dark"] body .milestone-card .cycle-score-box {
-        background: #1A2540 !important;
-        border-color: #2B3D63 !important;
-    }
-
-    html.dark body .milestone-card .cycle-score-value,
-    html.dark-theme body .milestone-card .cycle-score-value,
-    body.dark-theme .milestone-card .cycle-score-value,
-    [data-theme="dark"] body .milestone-card .cycle-score-value {
-        color: #93C5FD !important;
-    }
-
-    html.dark body .project-toggle-btn,
-    html.dark-theme body .project-toggle-btn,
-    body.dark-theme .project-toggle-btn,
-    [data-theme="dark"] body .project-toggle-btn {
-        border-color: rgba(96, 165, 250, 0.5) !important;
-        background: rgba(37, 99, 235, 0.14) !important;
-        color: rgba(147, 197, 253, 0.45) !important;
-    }
-
-    html.dark body .project-toggle-btn.checked,
-    html.dark-theme body .project-toggle-btn.checked,
-    body.dark-theme .project-toggle-btn.checked,
-    [data-theme="dark"] body .project-toggle-btn.checked {
-        border-color: #10B981 !important;
-        background: #10B981 !important;
-        color: #FFFFFF !important;
-    }
-
-    html.dark body .empty-state,
-    html.dark-theme body .empty-state,
-    body.dark-theme .empty-state,
-    [data-theme="dark"] body .empty-state {
-        background: #131C31 !important;
-        border-color: #2B3D63 !important;
-    }
+html.dark-theme body.goals-page .header-cycle-popover,
+body.dark-theme.goals-page .header-cycle-popover,
+[data-theme="dark"] body.goals-page .header-cycle-popover {
+    background: #131C31 !important;
+    border-color: #223254 !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.dark-theme body.goals-page .header-cycle-popover .year-stepper,
+body.dark-theme.goals-page .header-cycle-popover .year-stepper,
+[data-theme="dark"] body.goals-page .header-cycle-popover .year-stepper,
+html.dark-theme body.goals-page .header-cycle-popover .view-mode-toggle,
+body.dark-theme.goals-page .header-cycle-popover .view-mode-toggle,
+[data-theme="dark"] body.goals-page .header-cycle-popover .view-mode-toggle {
+    background: #0B1120 !important;
+    border-color: #223254 !important;
+}
+
+html.dark-theme body.goals-page .hero-stat-item,
+body.dark-theme.goals-page .hero-stat-item,
+[data-theme="dark"] body.goals-page .hero-stat-item,
+html.dark-theme body.goals-page .evolution-card,
+body.dark-theme.goals-page .evolution-card,
+[data-theme="dark"] body.goals-page .evolution-card,
+html.dark-theme body.goals-page #cdiYieldBanner.cdi-lateral-card,
+body.dark-theme.goals-page #cdiYieldBanner.cdi-lateral-card,
+[data-theme="dark"] body.goals-page #cdiYieldBanner.cdi-lateral-card,
+html.dark-theme body.goals-page .goals-tabs,
+body.dark-theme.goals-page .goals-tabs,
+[data-theme="dark"] body.goals-page .goals-tabs,
+html.dark-theme body.goals-page .goal-card,
+body.dark-theme.goals-page .goal-card,
+[data-theme="dark"] body.goals-page .goal-card,
+html.dark-theme body.goals-page .side-rail-card,
+body.dark-theme.goals-page .side-rail-card,
+[data-theme="dark"] body.goals-page .side-rail-card,
+html.dark-theme body.goals-page .search-input-box input,
+body.dark-theme.goals-page .search-input-box input,
+[data-theme="dark"] body.goals-page .search-input-box input {
+    background: #131C31 !important;
+    border-color: #223254 !important;
+    color: #F8FAFC !important;
+}
+
+html.dark-theme body.goals-page .hero-stat-value,
+body.dark-theme.goals-page .hero-stat-value,
+[data-theme="dark"] body.goals-page .hero-stat-value,
+html.dark-theme body.goals-page .panel-card-title,
+body.dark-theme.goals-page .panel-card-title,
+[data-theme="dark"] body.goals-page .panel-card-title,
+html.dark-theme body.goals-page .cdi-hero-percent,
+body.dark-theme.goals-page .cdi-hero-percent,
+[data-theme="dark"] body.goals-page .cdi-hero-percent,
+html.dark-theme body.goals-page .goal-card-title,
+body.dark-theme.goals-page .goal-card-title,
+[data-theme="dark"] body.goals-page .goal-card-title,
+html.dark-theme body.goals-page .goal-val-current,
+body.dark-theme.goals-page .goal-val-current,
+[data-theme="dark"] body.goals-page .goal-val-current,
+html.dark-theme body.goals-page .side-rail-title,
+body.dark-theme.goals-page .side-rail-title,
+[data-theme="dark"] body.goals-page .side-rail-title,
+html.dark-theme body.goals-page .conquest-item,
+body.dark-theme.goals-page .conquest-item,
+[data-theme="dark"] body.goals-page .conquest-item,
+html.dark-theme body.goals-page .recent-deposit-top,
+body.dark-theme.goals-page .recent-deposit-top,
+[data-theme="dark"] body.goals-page .recent-deposit-top,
+html.dark-theme body.goals-page .recent-deposit-amt,
+body.dark-theme.goals-page .recent-deposit-amt,
+[data-theme="dark"] body.goals-page .recent-deposit-amt,
+html.dark-theme body.goals-page .hero-stat-progress-header .hero-stat-label,
+body.dark-theme.goals-page .hero-stat-progress-header .hero-stat-label,
+[data-theme="dark"] body.goals-page .hero-stat-progress-header .hero-stat-label {
+    color: #F8FAFC !important;
+}
+
+html.dark-theme body.goals-page .hero-stat-label,
+body.dark-theme.goals-page .hero-stat-label,
+[data-theme="dark"] body.goals-page .hero-stat-label,
+html.dark-theme body.goals-page .cdi-hero-subtitle,
+body.dark-theme.goals-page .cdi-hero-subtitle,
+[data-theme="dark"] body.goals-page .cdi-hero-subtitle,
+html.dark-theme body.goals-page .goal-tab-btn,
+body.dark-theme.goals-page .goal-tab-btn,
+[data-theme="dark"] body.goals-page .goal-tab-btn,
+html.dark-theme body.goals-page .conquest-item.is-pending .conquest-item-title,
+body.dark-theme.goals-page .conquest-item.is-pending .conquest-item-title,
+[data-theme="dark"] body.goals-page .conquest-item.is-pending .conquest-item-title,
+html.dark-theme body.goals-page .recent-deposit-meta,
+body.dark-theme.goals-page .recent-deposit-meta,
+[data-theme="dark"] body.goals-page .recent-deposit-meta,
+html.dark-theme body.goals-page .evolution-mode-btn,
+body.dark-theme.goals-page .evolution-mode-btn,
+[data-theme="dark"] body.goals-page .evolution-mode-btn {
+    color: #94A3B8 !important;
+}
+
+html.dark-theme body.goals-page .evolution-mode-btn.active,
+body.dark-theme.goals-page .evolution-mode-btn.active,
+[data-theme="dark"] body.goals-page .evolution-mode-btn.active,
+html.dark-theme body.goals-page .goal-tab-btn.active,
+body.dark-theme.goals-page .goal-tab-btn.active,
+[data-theme="dark"] body.goals-page .goal-tab-btn.active {
+    color: #FFFFFF !important;
+}
+
+html.dark-theme body.goals-page .evolution-mode-switch,
+body.dark-theme.goals-page .evolution-mode-switch,
+[data-theme="dark"] body.goals-page .evolution-mode-switch,
+html.dark-theme body.goals-page .cdi-mini-stat,
+body.dark-theme.goals-page .cdi-mini-stat,
+[data-theme="dark"] body.goals-page .cdi-mini-stat,
+html.dark-theme body.goals-page .conquests-score-row,
+body.dark-theme.goals-page .conquests-score-row,
+[data-theme="dark"] body.goals-page .conquests-score-row,
+html.dark-theme body.goals-page .evolution-empty-state,
+body.dark-theme.goals-page .evolution-empty-state,
+[data-theme="dark"] body.goals-page .evolution-empty-state,
+html.dark-theme body.goals-page .side-rail-empty,
+body.dark-theme.goals-page .side-rail-empty,
+[data-theme="dark"] body.goals-page .side-rail-empty,
+html.dark-theme body.goals-page .btn-card-action.btn-withdraw,
+body.dark-theme.goals-page .btn-card-action.btn-withdraw,
+[data-theme="dark"] body.goals-page .btn-card-action.btn-withdraw {
+    background: #0F172A !important;
+    border-color: #223254 !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark-theme body.goals-page .cdi-mini-value,
+body.dark-theme.goals-page .cdi-mini-value,
+[data-theme="dark"] body.goals-page .cdi-mini-value {
+    color: #F8FAFC !important;
+}
+
+html.dark-theme body.goals-page .cdi-mini-stat.net,
+body.dark-theme.goals-page .cdi-mini-stat.net,
+[data-theme="dark"] body.goals-page .cdi-mini-stat.net,
+html.dark-theme body.goals-page .btn-cdi-simulate,
+body.dark-theme.goals-page .btn-cdi-simulate,
+[data-theme="dark"] body.goals-page .btn-cdi-simulate,
+html.dark-theme body.goals-page .btn-card-action.btn-deposit,
+body.dark-theme.goals-page .btn-card-action.btn-deposit,
+[data-theme="dark"] body.goals-page .btn-card-action.btn-deposit {
+    background: rgba(37, 99, 235, 0.20) !important;
+    border-color: rgba(96, 165, 250, 0.34) !important;
+    color: #93C5FD !important;
+}
+
+html.dark-theme body.goals-page .cdi-mini-stat.net .cdi-mini-value,
+body.dark-theme.goals-page .cdi-mini-stat.net .cdi-mini-value,
+[data-theme="dark"] body.goals-page .cdi-mini-stat.net .cdi-mini-value {
+    color: #93C5FD !important;
+}
+
+html.dark-theme body.goals-page .cdi-metrics-strip,
+body.dark-theme.goals-page .cdi-metrics-strip,
+[data-theme="dark"] body.goals-page .cdi-metrics-strip,
+html.dark-theme body.goals-page .goal-actions-bar,
+body.dark-theme.goals-page .goal-actions-bar,
+[data-theme="dark"] body.goals-page .goal-actions-bar {
+    border-color: #223254 !important;
+}
+
+html.dark-theme body.goals-page .hero-stat-bar,
+body.dark-theme.goals-page .hero-stat-bar,
+[data-theme="dark"] body.goals-page .hero-stat-bar {
+    background: #1E293B !important;
+}
+
+html.dark-theme body.goals-page .recent-deposits-list,
+body.dark-theme.goals-page .recent-deposits-list,
+[data-theme="dark"] body.goals-page .recent-deposits-list {
+    border-left-color: #223254 !important;
+}
+
+html.dark-theme body.goals-page .recent-deposit-item::before,
+body.dark-theme.goals-page .recent-deposit-item::before,
+[data-theme="dark"] body.goals-page .recent-deposit-item::before {
+    border-color: #131C31 !important;
+}
+
+html.dark-theme body.goals-page .goals-tip-banner,
+body.dark-theme.goals-page .goals-tip-banner,
+[data-theme="dark"] body.goals-page .goals-tip-banner {
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.36) 0%, rgba(19, 28, 49, 0.94) 100%) !important;
+    border-color: rgba(59, 130, 246, 0.32) !important;
+}
+
+html.dark-theme body.goals-page .goals-tip-icon,
+body.dark-theme.goals-page .goals-tip-icon,
+[data-theme="dark"] body.goals-page .goals-tip-icon,
+html.dark-theme body.goals-page .goals-tip-btn,
+body.dark-theme.goals-page .goals-tip-btn,
+[data-theme="dark"] body.goals-page .goals-tip-btn {
+    background: #131C31 !important;
+    border-color: rgba(96, 165, 250, 0.32) !important;
+    color: #93C5FD !important;
+}
+
+html.dark-theme body.goals-page .goals-tip-text strong,
+body.dark-theme.goals-page .goals-tip-text strong,
+[data-theme="dark"] body.goals-page .goals-tip-text strong {
+    color: #F8FAFC !important;
+}
+
+html.dark-theme body.goals-page .goals-tip-text span,
+body.dark-theme.goals-page .goals-tip-text span,
+[data-theme="dark"] body.goals-page .goals-tip-text span {
+    color: #CBD5E1 !important;
 }
