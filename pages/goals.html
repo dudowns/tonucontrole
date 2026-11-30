@@ -256,7 +256,7 @@
                         </div>
 
                         <div class="hero-stat-item">
-                            <div class="hero-stat-icon green" aria-hidden="true">
+                            <div class="hero-stat-icon amber" aria-hidden="true">
                                 <i class="fas fa-trophy"></i>
                             </div>
                             <div class="hero-stat-data">
@@ -287,10 +287,13 @@
                 <div class="goals-analytics-grid">
                     <section class="evolution-card" id="goalsEvolutionCard" aria-label="Evolução patrimonial e metas">
                         <div class="panel-card-header">
-                            <h2 class="panel-card-title">
-                                <i class="fas fa-chart-line" aria-hidden="true"></i>
-                                Seu patrimônio em evolução
-                            </h2>
+                            <div class="panel-card-title-group">
+                                <h2 class="panel-card-title" id="goalsEvolutionTitle">
+                                    <i class="fas fa-chart-line" aria-hidden="true"></i>
+                                    <span id="goalsEvolutionTitleText">Seu patrimônio em evolução</span>
+                                </h2>
+                                <span class="panel-card-subtitle" id="goalsEvolutionSubtitle">Evolução histórica consolidada da carteira</span>
+                            </div>
                             <div class="evolution-mode-switch" role="tablist" aria-label="Série do gráfico">
                                 <button type="button" class="evolution-mode-btn active" data-chart-mode="patrimony" aria-selected="true">Patrimônio</button>
                                 <button type="button" class="evolution-mode-btn" data-chart-mode="goals" aria-selected="false">Metas</button>
@@ -833,6 +836,58 @@
     </div>
 
     <!-- ==========================================
+    MODAL - TODAS AS CONQUISTAS DO CICLO
+    ========================================== -->
+    <div class="modal-overlay" id="allConquestsOverlay" onclick="if(event.target === this) window.closeAllConquestsModal && window.closeAllConquestsModal()" role="dialog"
+        aria-modal="true" aria-labelledby="allConquestsTitle">
+        <div class="modal hidden goals-companion-modal" id="allConquestsModal">
+            <div class="modal-header">
+                <div>
+                    <div class="sub" id="allConquestsSubtitle"><i class="fas fa-trophy" aria-hidden="true"></i> Ciclo atual</div>
+                    <h3 id="allConquestsTitle">Todas as Conquistas do Ciclo</h3>
+                </div>
+                <button type="button" class="modal-close" onclick="window.closeAllConquestsModal && window.closeAllConquestsModal()" aria-label="Fechar modal">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="modal-body companion-modal-body">
+                <div class="companion-summary-strip" id="allConquestsSummary"></div>
+                <ul class="companion-list" id="allConquestsModalList"></ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="window.closeAllConquestsModal && window.closeAllConquestsModal()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+    MODAL - HISTÓRICO CONSOLIDADO DE MOVIMENTAÇÕES
+    ========================================== -->
+    <div class="modal-overlay" id="allMovementsOverlay" onclick="if(event.target === this) window.closeAllMovementsModal && window.closeAllMovementsModal()" role="dialog"
+        aria-modal="true" aria-labelledby="allMovementsTitle">
+        <div class="modal hidden goals-companion-modal" id="allMovementsModal">
+            <div class="modal-header">
+                <div>
+                    <div class="sub"><i class="fas fa-history" aria-hidden="true"></i> Extrato Consolidado das Metas</div>
+                    <h3 id="allMovementsTitle">Histórico de Aportes e Resgates</h3>
+                </div>
+                <button type="button" class="modal-close" onclick="window.closeAllMovementsModal && window.closeAllMovementsModal()" aria-label="Fechar modal">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="modal-body companion-modal-body">
+                <div class="companion-summary-strip" id="allMovementsSummary"></div>
+                <div class="companion-table-wrap">
+                    <ul class="companion-list" id="allMovementsModalList"></ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="window.closeAllMovementsModal && window.closeAllMovementsModal()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
     TOAST
     ========================================== -->
     <div id="toast" class="toast hidden" role="alert" aria-live="polite" aria-atomic="true"></div>
@@ -853,17 +908,20 @@
 
     <script>
         // ==========================================
-        // CONTROLADOR VISUAL ESTRUTURAL (SEM ALTERAR js/goals.js)
+        // CONTROLADOR VISUAL ESTRUTURAL (INTEGRAÇÃO LEVE COM js/goals.js)
         // ==========================================
         (function () {
             let evolutionChartInstance = null;
             let activeChartMode = 'patrimony';
+            let userSelectedChartMode = null;
             let cachedUser = null;
             let cachedSnapshots = [];
             let cachedGoalsList = [];
             let cachedDepositsList = [];
             let cachedWithdrawalsList = [];
-            let dataRefreshTimer = null;
+            let cachedCdiStats = null;
+            let auxFetchInFlight = null;
+            let lastAuxFetchAt = 0;
 
             function esc(str) {
                 if (typeof window.stripHTML === 'function') return window.stripHTML(String(str || ''));
@@ -906,39 +964,61 @@
                 displayEl.textContent = state.mode === 'continuous' ? 'Longo Prazo' : ('Ciclo ' + state.year);
             }
 
-            function syncKpiSubCaptions() {
-                const acc = parseMoneyText(document.getElementById('statsTotalAccumulated')?.textContent);
-                const tgt = parseMoneyText(document.getElementById('statsGlobalTarget')?.textContent);
-                const pct = tgt > 0 ? Math.min(100, (acc / tgt) * 100) : 0;
-                const elTargetSub = document.getElementById('kpiTargetSub');
-                if (elTargetSub) {
-                    elTargetSub.textContent = pct.toFixed(1).replace('.', ',') + '% conquistado';
-                }
-                const elSavedSub = document.getElementById('kpiSavedSub');
-                if (elSavedSub) {
-                    const countText = (document.getElementById('statsCompletedCount')?.textContent || '').trim();
-                    elSavedSub.textContent = countText ? ('Metas ativas: ' + countText) : 'Saldo confirmado em metas';
-                }
+            function getCycleGoals() {
+                const state = getActiveCycleState();
+                return cachedGoalsList.filter(function (g) {
+                    if (!g || g.deleted_at) return false;
+                    const gy = typeof window.resolveGoalYear === 'function' ? window.resolveGoalYear(g) : (g.target_year || new Date().getFullYear());
+                    return state.mode === 'continuous' ? gy === 'continuous' : gy === state.year;
+                });
             }
 
-            function cleanRenderedGoalCards() {
-                const container = document.getElementById('goalsContainer');
-                if (!container) return;
-                const cards = container.querySelectorAll('.goal-card');
-                cards.forEach(function (card) {
-                    card.querySelectorAll('.goal-category-tag span, .goal-status-badge, .goal-insight-pill span, .goal-progress-meta span:first-child').forEach(function (el) {
-                        const hasIcon = el.querySelector('i') || el.closest('.goal-insight-pill')?.querySelector('i');
-                        const raw = el.innerHTML;
-                        const cleaned = raw.replace(/^(?:\s*(?:📌|📈|🏦|🏆|⏳|🔄|✅|🎯|📊|⏰|🎉|💰|🛡️|✈️|🚗|🏠|🎓|📱)\s*)+/gu, '')
-                            .replace(/(<i[^>]*><\/i>)\s*(?:📌|📈|🏦|🏆|⏳|🔄|✅|🎯|📊|⏰|🎉|💰)\s*/gu, '$1 ');
-                        if (cleaned !== raw && (hasIcon || el.classList.contains('goal-status-badge') || el.closest('.goal-category-tag'))) {
-                            el.innerHTML = cleaned.trim();
-                        }
-                    });
-                    card.querySelectorAll('.goal-val-current, .goal-val-target, .goal-progress-pct').forEach(function (n) {
-                        n.classList.add('tabular-num');
+            function isDone(g) {
+                if (typeof window.isGoalComplete === 'function') return window.isGoalComplete(g);
+                return !!(g && g.completed);
+            }
+
+            function sortGoalsForConquests(list) {
+                return [...list].sort(function (a, b) {
+                    const ad = isDone(a) ? 1 : 0;
+                    const bd = isDone(b) ? 1 : 0;
+                    if (ad !== bd) return bd - ad;
+                    const ap = Number(a.target_amount) > 0 ? (Number(a.current_amount) / Number(a.target_amount)) : 0;
+                    const bp = Number(b.target_amount) > 0 ? (Number(b.current_amount) / Number(b.target_amount)) : 0;
+                    return bp - ap;
+                });
+            }
+
+            function getCombinedMovements() {
+                const goalById = new Map(cachedGoalsList.map(g => [String(g.id), g]));
+                const movements = [];
+                cachedDepositsList.forEach(function (d) {
+                    movements.push({
+                        kind: 'deposit',
+                        id: d.id,
+                        goalId: d.goal_id,
+                        goalTitle: goalById.get(String(d.goal_id))?.title || 'Meta Financeira',
+                        amount: Number(d.amount) || 0,
+                        date: d.deposit_date || (d.created_at ? d.created_at.slice(0, 10) : ''),
+                        createdAt: d.created_at || d.deposit_date || ''
                     });
                 });
+                cachedWithdrawalsList.forEach(function (w) {
+                    movements.push({
+                        kind: 'withdrawal',
+                        id: w.id,
+                        goalId: w.goal_id,
+                        goalTitle: goalById.get(String(w.goal_id))?.title || 'Meta Financeira',
+                        amount: Number(w.amount) || 0,
+                        date: w.withdrawal_date || (w.created_at ? w.created_at.slice(0, 10) : ''),
+                        createdAt: w.created_at || w.withdrawal_date || ''
+                    });
+                });
+                movements.sort(function (a, b) {
+                    return String(b.date || '').localeCompare(String(a.date || ''))
+                        || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+                });
+                return movements;
             }
 
             async function resolveUser() {
@@ -962,74 +1042,63 @@
                 return null;
             }
 
-            async function fetchRealGoalsCompanionData() {
-                const user = await resolveUser();
-                if (!user?.id) return;
+            async function fetchCompanionAuxData(force) {
+                const now = Date.now();
+                if (!force && auxFetchInFlight) return auxFetchInFlight;
+                if (!force && (now - lastAuxFetchAt) < 2500) return;
 
-                let goals = [];
-                if (window.tonuSync && typeof window.tonuSync.getCachedGoals === 'function') {
-                    try {
-                        const c = await window.tonuSync.getCachedGoals(user.id);
-                        if (Array.isArray(c)) goals = c.filter(g => g && !g.deleted_at);
-                    } catch (_) {}
+                auxFetchInFlight = (async function () {
+                    const user = await resolveUser();
+                    if (!user?.id) return;
+
+                    if (cachedGoalsList.length === 0 && window.tonuSync && typeof window.tonuSync.getCachedGoals === 'function') {
+                        try {
+                            const c = await window.tonuSync.getCachedGoals(user.id);
+                            if (Array.isArray(c) && c.length > 0) {
+                                cachedGoalsList = c.filter(g => g && !g.deleted_at);
+                            }
+                        } catch (_) {}
+                    }
+
+                    const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+                    if (isOnline && window.supabaseClient) {
+                        const [snapRes, wdRes] = await Promise.allSettled([
+                            window.supabaseClient
+                                .from('portfolio_snapshots')
+                                .select('total_equity,total_invested,date,created_at')
+                                .eq('user_id', user.id)
+                                .order('date', { ascending: true }),
+                            window.supabaseClient
+                                .from('goal_withdrawals')
+                                .select('id,goal_id,amount,withdrawal_date,created_at')
+                                .eq('user_id', user.id)
+                                .order('withdrawal_date', { ascending: false })
+                                .limit(120)
+                        ]);
+
+                        if (snapRes.status === 'fulfilled' && !snapRes.value.error && Array.isArray(snapRes.value.data)) {
+                            cachedSnapshots = snapRes.value.data;
+                        }
+                        if (wdRes.status === 'fulfilled' && !wdRes.value.error && Array.isArray(wdRes.value.data)) {
+                            cachedWithdrawalsList = wdRes.value.data;
+                        }
+                    }
+
+                    lastAuxFetchAt = Date.now();
+                    renderSidePanels();
+                    renderEvolutionChart();
+                    updateContextualTip();
+                })();
+
+                try {
+                    await auxFetchInFlight;
+                } finally {
+                    auxFetchInFlight = null;
                 }
-
-                const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
-                if (isOnline && window.supabaseClient) {
-                    const [goalsRes, snapRes, depRes, wdRes] = await Promise.allSettled([
-                        window.supabaseClient.from('goals').select('id,title,type,category,current_amount,target_amount,completed,completed_at,deadline,target_year,cdi_percent,milestones_fired,created_at,deleted_at').eq('user_id', user.id).is('deleted_at', null).order('created_at', { ascending: false }),
-                        window.supabaseClient.from('portfolio_snapshots').select('total_equity,total_invested,date,created_at').eq('user_id', user.id).order('date', { ascending: true }),
-                        window.supabaseClient.from('goal_deposits').select('id,goal_id,amount,deposit_date,source,created_at').eq('user_id', user.id).order('deposit_date', { ascending: false }).limit(120),
-                        window.supabaseClient.from('goal_withdrawals').select('id,goal_id,amount,withdrawal_date,created_at').eq('user_id', user.id).order('withdrawal_date', { ascending: false }).limit(120)
-                    ]);
-
-                    if (goalsRes.status === 'fulfilled' && !goalsRes.value.error && Array.isArray(goalsRes.value.data)) {
-                        goals = goalsRes.value.data.filter(g => g && !g.deleted_at);
-                    }
-                    if (snapRes.status === 'fulfilled' && !snapRes.value.error && Array.isArray(snapRes.value.data)) {
-                        cachedSnapshots = snapRes.value.data;
-                    }
-                    if (depRes.status === 'fulfilled' && !depRes.value.error && Array.isArray(depRes.value.data)) {
-                        cachedDepositsList = depRes.value.data;
-                    }
-                    if (wdRes.status === 'fulfilled' && !wdRes.value.error && Array.isArray(wdRes.value.data)) {
-                        cachedWithdrawalsList = wdRes.value.data;
-                    }
-                }
-
-                cachedGoalsList = goals;
-                renderSidePanels();
-                renderCdiHeroRate();
-                renderEvolutionChart();
-                updateContextualTip();
-            }
-
-            function renderCdiHeroRate() {
-                const heroPctEl = document.getElementById('cdiHeroPercent');
-                if (!heroPctEl) return;
-                const financialWithBalance = cachedGoalsList.filter(g => (g.type === 'financial' || !g.type) && Number(g.current_amount) > 0);
-                if (financialWithBalance.length === 0) {
-                    heroPctEl.textContent = '100% do CDI';
-                    return;
-                }
-                let weightedSum = 0;
-                let totalBal = 0;
-                financialWithBalance.forEach(g => {
-                    const bal = Number(g.current_amount) || 0;
-                    const pct = parseFloat(g.cdi_percent) || 100;
-                    weightedSum += bal * pct;
-                    totalBal += bal;
-                });
-                const avgPct = totalBal > 0 ? Math.round(weightedSum / totalBal) : 100;
-                heroPctEl.textContent = avgPct + '% do CDI';
             }
 
             function renderSidePanels() {
-                const state = getActiveCycleState();
-                const cycleGoals = cachedGoalsList.filter(function (g) {
-                    const gy = typeof window.resolveGoalYear === 'function' ? window.resolveGoalYear(g) : (g.target_year || new Date().getFullYear());
-                    return state.mode === 'continuous' ? gy === 'continuous' : gy === state.year;
-                });
+                const cycleGoals = getCycleGoals();
 
                 // E. Conquistas do Ano
                 const cListEl = document.getElementById('conquestsList');
@@ -1040,19 +1109,11 @@
                         cListEl.classList.add('hidden');
                         cEmptyEl.classList.remove('hidden');
                     } else {
-                        const sorted = [...cycleGoals].sort((a, b) => {
-                            const ad = typeof window.isGoalComplete === 'function' ? (window.isGoalComplete(a) ? 1 : 0) : (a.completed ? 1 : 0);
-                            const bd = typeof window.isGoalComplete === 'function' ? (window.isGoalComplete(b) ? 1 : 0) : (b.completed ? 1 : 0);
-                            if (ad !== bd) return bd - ad;
-                            const ap = Number(a.target_amount) > 0 ? (Number(a.current_amount) / Number(a.target_amount)) : 0;
-                            const bp = Number(b.target_amount) > 0 ? (Number(b.current_amount) / Number(b.target_amount)) : 0;
-                            return bp - ap;
-                        }).slice(0, 5);
-
+                        const sorted = sortGoalsForConquests(cycleGoals).slice(0, 5);
                         cListEl.innerHTML = sorted.map(function (g) {
-                            const done = typeof window.isGoalComplete === 'function' ? window.isGoalComplete(g) : !!g.completed;
+                            const done = isDone(g);
                             const tgt = Number(g.target_amount) || 0;
-                            const cur = Number(g.current_amount) || 0;
+                            const cur = Number(g._confirmedAmount ?? g.current_amount) || 0;
                             const pct = done ? 100 : (tgt > 0 ? Math.min(100, Math.round((cur / tgt) * 100)) : 0);
                             const milestones = Array.isArray(g.milestones_fired) ? g.milestones_fired.length : 0;
                             const metaLabel = done ? 'Concluída' : (milestones > 0 ? (pct + '% · ' + milestones + ' marcos') : (pct + '%'));
@@ -1075,33 +1136,7 @@
                 const rListEl = document.getElementById('recentDepositsList');
                 const rEmptyEl = document.getElementById('recentDepositsEmpty');
                 if (rListEl && rEmptyEl) {
-                    const goalById = new Map(cachedGoalsList.map(g => [String(g.id), g]));
-                    const movements = [];
-                    cachedDepositsList.forEach(function (d) {
-                        movements.push({
-                            kind: 'deposit',
-                            id: d.id,
-                            goalId: d.goal_id,
-                            goalTitle: goalById.get(String(d.goal_id))?.title || 'Meta Financeira',
-                            amount: Number(d.amount) || 0,
-                            date: d.deposit_date || (d.created_at ? d.created_at.slice(0, 10) : ''),
-                            createdAt: d.created_at || d.deposit_date || ''
-                        });
-                    });
-                    cachedWithdrawalsList.forEach(function (w) {
-                        movements.push({
-                            kind: 'withdrawal',
-                            id: w.id,
-                            goalId: w.goal_id,
-                            goalTitle: goalById.get(String(w.goal_id))?.title || 'Meta Financeira',
-                            amount: Number(w.amount) || 0,
-                            date: w.withdrawal_date || (w.created_at ? w.created_at.slice(0, 10) : ''),
-                            createdAt: w.created_at || w.withdrawal_date || ''
-                        });
-                    });
-                    movements.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-                    const recent = movements.slice(0, 5);
-
+                    const recent = getCombinedMovements().slice(0, 5);
                     if (recent.length === 0) {
                         rListEl.innerHTML = '';
                         rListEl.classList.add('hidden');
@@ -1128,6 +1163,103 @@
                 }
             }
 
+            function buildGoalsMonthlySeries(state) {
+                const monthlyNet = new Map();
+                let priorBalance = 0;
+
+                cachedDepositsList.forEach(function (d) {
+                    const ym = String(d.deposit_date || (d.created_at ? d.created_at.slice(0, 10) : '')).slice(0, 7);
+                    if (!ym || ym.length < 7) return;
+                    const amt = Number(d.amount) || 0;
+                    const yr = parseInt(ym.slice(0, 4), 10);
+                    if (state.mode === 'year' && yr < state.year) {
+                        priorBalance += amt;
+                        return;
+                    }
+                    if (state.mode === 'year' && yr !== state.year) return;
+                    monthlyNet.set(ym, (monthlyNet.get(ym) || 0) + amt);
+                });
+
+                cachedWithdrawalsList.forEach(function (w) {
+                    const ym = String(w.withdrawal_date || (w.created_at ? w.created_at.slice(0, 10) : '')).slice(0, 7);
+                    if (!ym || ym.length < 7) return;
+                    const amt = Number(w.amount) || 0;
+                    const yr = parseInt(ym.slice(0, 4), 10);
+                    if (state.mode === 'year' && yr < state.year) {
+                        priorBalance -= amt;
+                        return;
+                    }
+                    if (state.mode === 'year' && yr !== state.year) return;
+                    monthlyNet.set(ym, (monthlyNet.get(ym) || 0) - amt);
+                });
+
+                const months = Array.from(monthlyNet.keys()).sort();
+                if (months.length === 0) return { labels: [], series: [] };
+
+                let running = Math.max(0, priorBalance);
+                const series = months.map(function (ym) {
+                    running = Math.max(0, running + (monthlyNet.get(ym) || 0));
+                    return Math.round(running * 100) / 100;
+                });
+                const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+                const labels = months.map(function (ym) {
+                    const parts = ym.split('-');
+                    const mIdx = parseInt(parts[1], 10) - 1;
+                    return (monthNames[mIdx] || parts[1]) + '/' + parts[0].slice(2);
+                });
+                return { labels: labels, series: series };
+            }
+
+            function getFilteredSnapshots(state) {
+                return cachedSnapshots.filter(function (s) {
+                    if (!s || !s.date) return false;
+                    if (state.mode === 'continuous') return true;
+                    return parseInt(String(s.date).slice(0, 4), 10) === state.year;
+                });
+            }
+
+            function getCdiValues() {
+                const aportado = cachedCdiStats ? Number(cachedCdiStats.totalAportado || 0) : parseMoneyText(document.getElementById('cdiStatAportado')?.textContent);
+                const bruto = cachedCdiStats ? Number(cachedCdiStats.totalGrossYield || 0) : parseMoneyText(document.getElementById('cdiStatBruto')?.textContent);
+                const liquido = cachedCdiStats ? Number(cachedCdiStats.totalNet || 0) : parseMoneyText(document.getElementById('cdiStatLiquido')?.textContent);
+                return { aportado: aportado, bruto: bruto, liquido: liquido };
+            }
+
+            function resolvePreferredChartMode(state) {
+                if (userSelectedChartMode) return userSelectedChartMode;
+                if (getFilteredSnapshots(state).length >= 2) return 'patrimony';
+                if (buildGoalsMonthlySeries(state).series.length >= 1) return 'goals';
+                if (getCdiValues().aportado > 0) return 'cdi';
+                return 'patrimony';
+            }
+
+            function syncChartHeaderAndButtons(mode) {
+                activeChartMode = mode;
+                document.querySelectorAll('.evolution-mode-btn').forEach(function (b) {
+                    const isActive = b.dataset.chartMode === mode;
+                    b.classList.toggle('active', isActive);
+                    b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                });
+
+                const titleEl = document.getElementById('goalsEvolutionTitleText');
+                const subEl = document.getElementById('goalsEvolutionSubtitle');
+                const iconEl = document.querySelector('#goalsEvolutionTitle i');
+
+                if (mode === 'goals') {
+                    if (titleEl) titleEl.textContent = 'Evolução acumulada das metas';
+                    if (subEl) subEl.textContent = 'Acumulado líquido mensal com base nos aportes e resgates reais';
+                    if (iconEl) iconEl.className = 'fas fa-piggy-bank';
+                } else if (mode === 'cdi') {
+                    if (titleEl) titleEl.textContent = 'Comparativo de rendimento CDI';
+                    if (subEl) subEl.textContent = 'Capital aportado vs. rendimento bruto e líquido estimado';
+                    if (iconEl) iconEl.className = 'fas fa-coins';
+                } else {
+                    if (titleEl) titleEl.textContent = 'Seu patrimônio em evolução';
+                    if (subEl) subEl.textContent = 'Evolução histórica consolidada da carteira';
+                    if (iconEl) iconEl.className = 'fas fa-chart-line';
+                }
+            }
+
             function renderEvolutionChart() {
                 const canvas = document.getElementById('goalsEvolutionChart');
                 const emptyBox = document.getElementById('goalsEvolutionEmpty');
@@ -1136,20 +1268,19 @@
                 if (!canvas || !emptyBox) return;
 
                 const state = getActiveCycleState();
+                const effectiveMode = resolvePreferredChartMode(state);
+                syncChartHeaderAndButtons(effectiveMode);
+
                 const isDark = document.body.classList.contains('dark-theme') || document.documentElement.getAttribute('data-theme') === 'dark';
                 let labels = [];
                 let datasets = [];
 
-                if (activeChartMode === 'patrimony') {
-                    const filtered = cachedSnapshots.filter(function (s) {
-                        if (!s || !s.date) return false;
-                        if (state.mode === 'continuous') return true;
-                        return parseInt(String(s.date).slice(0, 4), 10) === state.year;
-                    });
+                if (effectiveMode === 'patrimony') {
+                    const filtered = getFilteredSnapshots(state);
                     if (filtered.length >= 2) {
                         labels = filtered.map(s => fmtDate(s.date));
                         datasets = [{
-                            label: 'Patrimônio Total',
+                            label: 'Patrimônio Total (R$)',
                             data: filtered.map(s => Number(s.total_equity) || 0),
                             borderColor: '#2563EB',
                             backgroundColor: isDark ? 'rgba(37, 99, 235, 0.22)' : 'rgba(37, 99, 235, 0.12)',
@@ -1164,40 +1295,17 @@
                         emptyTitle.textContent = filtered.length === 1
                             ? ('Patrimônio atual registrado: ' + fmtMoney(filtered[0].total_equity))
                             : 'Sem snapshots patrimoniais suficientes';
-                        emptyDesc.textContent = 'A curva de evolução patrimonial aparece automaticamente quando houver pelo menos 2 registros históricos na aba Investimentos.';
+                        emptyDesc.textContent = 'A curva patrimonial é exibida a partir de 2 registros históricos na aba Investimentos.';
                     }
-                } else if (activeChartMode === 'goals') {
-                    const monthlyNet = new Map();
-                    cachedDepositsList.forEach(function (d) {
-                        const dt = String(d.deposit_date || '').slice(0, 7);
-                        if (!dt) return;
-                        if (state.mode === 'year' && parseInt(dt.slice(0, 4), 10) !== state.year) return;
-                        monthlyNet.set(dt, (monthlyNet.get(dt) || 0) + (Number(d.amount) || 0));
-                    });
-                    cachedWithdrawalsList.forEach(function (w) {
-                        const dt = String(w.withdrawal_date || '').slice(0, 7);
-                        if (!dt) return;
-                        if (state.mode === 'year' && parseInt(dt.slice(0, 4), 10) !== state.year) return;
-                        monthlyNet.set(dt, (monthlyNet.get(dt) || 0) - (Number(w.amount) || 0));
-                    });
-                    const months = Array.from(monthlyNet.keys()).sort();
-                    if (months.length >= 1) {
-                        let running = 0;
-                        const series = months.map(function (ym) {
-                            running = Math.max(0, running + (monthlyNet.get(ym) || 0));
-                            return Math.round(running * 100) / 100;
-                        });
-                        const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-                        labels = months.map(function (ym) {
-                            const parts = ym.split('-');
-                            const mIdx = parseInt(parts[1], 10) - 1;
-                            return (monthNames[mIdx] || parts[1]) + '/' + parts[0].slice(2);
-                        });
+                } else if (effectiveMode === 'goals') {
+                    const goalSeries = buildGoalsMonthlySeries(state);
+                    if (goalSeries.series.length >= 1) {
+                        labels = goalSeries.labels;
                         datasets = [{
-                            label: 'Acumulado Líquido em Metas',
-                            data: series,
+                            label: 'Acumulado Líquido em Metas (R$)',
+                            data: goalSeries.series,
                             borderColor: '#10B981',
-                            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.10)',
+                            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.11)',
                             fill: true,
                             tension: 0.3,
                             pointRadius: 4,
@@ -1209,17 +1317,15 @@
                         emptyTitle.textContent = 'Sem movimentações de metas neste ciclo';
                         emptyDesc.textContent = 'Faça um aporte ou resgate em suas metas financeiras para construir a evolução acumulada real.';
                     }
-                } else if (activeChartMode === 'cdi') {
-                    const aportado = parseMoneyText(document.getElementById('cdiStatAportado')?.textContent);
-                    const bruto = parseMoneyText(document.getElementById('cdiStatBruto')?.textContent);
-                    const liquido = parseMoneyText(document.getElementById('cdiStatLiquido')?.textContent);
-                    if (aportado > 0) {
+                } else if (effectiveMode === 'cdi') {
+                    const cdi = getCdiValues();
+                    if (cdi.aportado > 0) {
                         labels = ['Principal Aportado', 'Com Rend. Bruto', 'Saldo Líquido Est.'];
                         datasets = [{
                             label: 'Comparativo CDI (R$)',
-                            data: [aportado, aportado + bruto, liquido],
+                            data: [cdi.aportado, cdi.aportado + cdi.bruto, cdi.liquido],
                             borderColor: '#2563EB',
-                            backgroundColor: ['rgba(59, 130, 246, 0.72)', 'rgba(16, 185, 129, 0.78)', 'rgba(37, 99, 235, 0.92)'],
+                            backgroundColor: ['rgba(59, 130, 246, 0.78)', 'rgba(16, 185, 129, 0.82)', 'rgba(37, 99, 235, 0.94)'],
                             borderRadius: 8
                         }];
                     } else if (emptyTitle && emptyDesc) {
@@ -1246,15 +1352,29 @@
 
                 const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.18)';
                 const tickColor = isDark ? '#94A3B8' : '#64748B';
+                const legendColor = isDark ? '#CBD5E1' : '#334155';
 
                 evolutionChartInstance = new window.Chart(canvas.getContext('2d'), {
-                    type: activeChartMode === 'cdi' ? 'bar' : 'line',
+                    type: effectiveMode === 'cdi' ? 'bar' : 'line',
                     data: { labels: labels, datasets: datasets },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
-                            legend: { display: false },
+                            legend: {
+                                display: true,
+                                position: 'top',
+                                align: 'start',
+                                labels: {
+                                    boxWidth: 10,
+                                    boxHeight: 10,
+                                    usePointStyle: true,
+                                    pointStyle: 'circle',
+                                    color: legendColor,
+                                    padding: 10,
+                                    font: { family: 'Plus Jakarta Sans', size: 11, weight: '700' }
+                                }
+                            },
                             tooltip: {
                                 callbacks: {
                                     label: function (ctx) {
@@ -1315,14 +1435,138 @@
                 }
             }
 
-            function scheduleCompanionRefresh() {
-                if (dataRefreshTimer) clearTimeout(dataRefreshTimer);
-                dataRefreshTimer = setTimeout(function () {
-                    syncHeaderCycleDisplay();
-                    syncKpiSubCaptions();
-                    fetchRealGoalsCompanionData();
-                }, 120);
+            function openAllConquestsModal() {
+                const overlay = document.getElementById('allConquestsOverlay');
+                const modal = document.getElementById('allConquestsModal');
+                const listEl = document.getElementById('allConquestsModalList');
+                const summaryEl = document.getElementById('allConquestsSummary');
+                const subEl = document.getElementById('allConquestsSubtitle');
+                if (!overlay || !modal || !listEl) return;
+
+                const state = getActiveCycleState();
+                const cycleGoals = sortGoalsForConquests(getCycleGoals());
+                const doneCount = cycleGoals.filter(isDone).length;
+                const pctTotal = cycleGoals.length > 0 ? Math.round((doneCount / cycleGoals.length) * 100) : 0;
+
+                if (subEl) {
+                    subEl.innerHTML = '<i class="fas fa-trophy" aria-hidden="true"></i> ' + (state.mode === 'continuous' ? 'Conquistas de Longo Prazo' : ('Ciclo ' + state.year));
+                }
+                if (summaryEl) {
+                    summaryEl.innerHTML = '<span><strong>' + doneCount + '</strong> de <strong>' + cycleGoals.length + '</strong> metas conquistadas</span>' +
+                        '<span class="companion-summary-badge tabular-num">' + pctTotal + '% concluído</span>';
+                }
+
+                if (cycleGoals.length === 0) {
+                    listEl.innerHTML = '<li class="companion-empty-item">Nenhuma meta cadastrada neste ciclo ainda.</li>';
+                } else {
+                    listEl.innerHTML = cycleGoals.map(function (g) {
+                        const done = isDone(g);
+                        const isProj = g.type === 'habit' || g.type === 'project';
+                        const tgt = Number(g.target_amount) || 0;
+                        const cur = Number(g._confirmedAmount ?? g.current_amount) || 0;
+                        const pct = done ? 100 : (tgt > 0 ? Math.min(100, Math.round((cur / tgt) * 100)) : 0);
+                        const milestones = Array.isArray(g.milestones_fired) ? g.milestones_fired.length : 0;
+                        const subText = isProj
+                            ? (done ? 'Projeto concluído' : 'Checklist em andamento')
+                            : (fmtMoney(cur) + ' / ' + fmtMoney(tgt) + (milestones > 0 ? (' · ' + milestones + ' marcos') : ''));
+
+                        return '<li class="companion-list-row" data-goal-id="' + esc(g.id) + '" role="button" tabindex="0">' +
+                            '<div class="companion-row-main">' +
+                                '<span class="conquest-item-icon ' + (done ? 'done' : 'pending') + '" aria-hidden="true">' +
+                                    '<i class="fas ' + (done ? 'fa-check' : 'fa-clock') + '"></i>' +
+                                '</span>' +
+                                '<div class="companion-row-text">' +
+                                    '<strong>' + esc(g.title) + '</strong>' +
+                                    '<span class="tabular-num">' + esc(subText) + '</span>' +
+                                '</div>' +
+                            '</div>' +
+                            '<span class="companion-status-pill ' + (done ? 'is-done' : 'is-pending') + ' tabular-num">' + (done ? 'Concluída' : (pct + '%')) + '</span>' +
+                        '</li>';
+                    }).join('');
+
+                    listEl.querySelectorAll('.companion-list-row').forEach(function (row) {
+                        row.addEventListener('click', function () {
+                            const gid = row.getAttribute('data-goal-id');
+                            closeAllConquestsModal();
+                            if (gid && typeof window.editGoal === 'function') window.editGoal(gid);
+                        });
+                    });
+                }
+
+                document.body.classList.add('no-scroll');
+                overlay.classList.add('show');
+                modal.classList.remove('hidden');
             }
+
+            function closeAllConquestsModal() {
+                document.getElementById('allConquestsModal')?.classList.add('hidden');
+                document.getElementById('allConquestsOverlay')?.classList.remove('show');
+                document.body.classList.remove('no-scroll');
+            }
+            window.closeAllConquestsModal = closeAllConquestsModal;
+
+            function openAllMovementsModal() {
+                const overlay = document.getElementById('allMovementsOverlay');
+                const modal = document.getElementById('allMovementsModal');
+                const listEl = document.getElementById('allMovementsModalList');
+                const summaryEl = document.getElementById('allMovementsSummary');
+                if (!overlay || !modal || !listEl) return;
+
+                const movements = getCombinedMovements();
+                let totalDeposits = 0;
+                let totalWithdrawals = 0;
+                movements.forEach(function (m) {
+                    if (m.kind === 'withdrawal') totalWithdrawals += m.amount;
+                    else totalDeposits += m.amount;
+                });
+
+                if (summaryEl) {
+                    summaryEl.innerHTML =
+                        '<span class="tabular-num">Aportes: <strong class="is-pos">+ ' + esc(fmtMoney(totalDeposits)) + '</strong></span>' +
+                        '<span class="tabular-num">Resgates: <strong class="is-neg">- ' + esc(fmtMoney(totalWithdrawals)) + '</strong></span>';
+                }
+
+                if (movements.length === 0) {
+                    listEl.innerHTML = '<li class="companion-empty-item">Nenhum aporte ou resgate registrado até o momento.</li>';
+                } else {
+                    listEl.innerHTML = movements.map(function (m) {
+                        const isW = m.kind === 'withdrawal';
+                        return '<li class="companion-list-row" data-goal-id="' + esc(m.goalId) + '" role="button" tabindex="0">' +
+                            '<div class="companion-row-main">' +
+                                '<span class="companion-move-icon ' + (isW ? 'is-withdrawal' : 'is-deposit') + '" aria-hidden="true">' +
+                                    '<i class="fas ' + (isW ? 'fa-arrow-up' : 'fa-arrow-down') + '"></i>' +
+                                '</span>' +
+                                '<div class="companion-row-text">' +
+                                    '<strong>' + esc(m.goalTitle) + '</strong>' +
+                                    '<span>' + esc(fmtDate(m.date)) + ' · ' + (isW ? 'Resgate' : 'Aporte') + '</span>' +
+                                '</div>' +
+                            '</div>' +
+                            '<span class="companion-move-amount ' + (isW ? 'is-withdrawal' : 'is-deposit') + ' tabular-num">' +
+                                (isW ? '- ' : '+ ') + esc(fmtMoney(m.amount)) +
+                            '</span>' +
+                        '</li>';
+                    }).join('');
+
+                    listEl.querySelectorAll('.companion-list-row').forEach(function (row) {
+                        row.addEventListener('click', function () {
+                            const gid = row.getAttribute('data-goal-id');
+                            closeAllMovementsModal();
+                            if (gid && typeof window.openGoalYieldModal === 'function') window.openGoalYieldModal(gid);
+                        });
+                    });
+                }
+
+                document.body.classList.add('no-scroll');
+                overlay.classList.add('show');
+                modal.classList.remove('hidden');
+            }
+
+            function closeAllMovementsModal() {
+                document.getElementById('allMovementsModal')?.classList.add('hidden');
+                document.getElementById('allMovementsOverlay')?.classList.remove('show');
+                document.body.classList.remove('no-scroll');
+            }
+            window.closeAllMovementsModal = closeAllMovementsModal;
 
             document.addEventListener('DOMContentLoaded', function () {
                 const savedTheme = localStorage.getItem('tonu_theme') || 'light';
@@ -1351,66 +1595,75 @@
 
                 document.querySelectorAll('.evolution-mode-btn').forEach(function (btn) {
                     btn.addEventListener('click', function () {
-                        activeChartMode = btn.dataset.chartMode || 'patrimony';
-                        document.querySelectorAll('.evolution-mode-btn').forEach(function (b) {
-                            const isActive = b === btn;
-                            b.classList.toggle('active', isActive);
-                            b.setAttribute('aria-selected', isActive ? 'true' : 'false');
-                        });
+                        userSelectedChartMode = btn.dataset.chartMode || 'patrimony';
                         renderEvolutionChart();
                     });
                 });
 
                 document.getElementById('btnCdiSimulate')?.addEventListener('click', openPreferredSimulationModal);
                 document.getElementById('btnTipSimulate')?.addEventListener('click', openPreferredSimulationModal);
-                document.getElementById('btnRecentSeeHistory')?.addEventListener('click', openPreferredSimulationModal);
-
-                const focusCompleted = function () {
+                document.getElementById('btnConquestsSeeAll')?.addEventListener('click', openAllConquestsModal);
+                document.getElementById('btnRecentSeeHistory')?.addEventListener('click', openAllMovementsModal);
+                document.getElementById('btnKpiDetails')?.addEventListener('click', function () {
                     if (typeof window.setGoalsFilter === 'function') window.setGoalsFilter('completed');
-                    document.getElementById('goalsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                };
-                document.getElementById('btnKpiDetails')?.addEventListener('click', focusCompleted);
-                document.getElementById('btnConquestsSeeAll')?.addEventListener('click', function () {
-                    if (typeof window.setGoalsFilter === 'function') window.setGoalsFilter('all');
                     document.getElementById('goalsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 });
 
-                const goalsContainer = document.getElementById('goalsContainer');
-                if (goalsContainer && typeof MutationObserver === 'function') {
-                    new MutationObserver(function () {
-                        cleanRenderedGoalCards();
-                        scheduleCompanionRefresh();
-                    }).observe(goalsContainer, { childList: true });
-                }
-
-                const watchIds = ['labelCurrentYear', 'statsTotalAccumulated', 'cdiStatLiquido'];
-                watchIds.forEach(function (id) {
-                    const el = document.getElementById(id);
-                    if (el && typeof MutationObserver === 'function') {
-                        new MutationObserver(function () {
-                            syncHeaderCycleDisplay();
-                            syncKpiSubCaptions();
-                            if (id === 'cdiStatLiquido' && activeChartMode === 'cdi') {
-                                renderEvolutionChart();
-                            }
-                            if (id === 'labelCurrentYear') {
-                                renderSidePanels();
-                                renderEvolutionChart();
-                            }
-                        }).observe(el, { childList: true, characterData: true, subtree: true });
+                document.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Escape') {
+                        closeAllConquestsModal();
+                        closeAllMovementsModal();
                     }
                 });
 
+                window.addEventListener('tonu:goals-stats-updated', function (ev) {
+                    const detail = ev?.detail || {};
+                    if (Array.isArray(detail.goals)) {
+                        cachedGoalsList = detail.goals.filter(g => g && !g.deleted_at);
+                    }
+                    syncHeaderCycleDisplay();
+                    renderSidePanels();
+                    updateContextualTip();
+                    fetchCompanionAuxData(false);
+                });
+
+                window.addEventListener('tonu:goals-ui-updated', function (ev) {
+                    const detail = ev?.detail || {};
+                    if (Array.isArray(detail.goals)) {
+                        cachedGoalsList = detail.goals.filter(g => g && !g.deleted_at);
+                    }
+                    if (Array.isArray(detail.deposits)) {
+                        cachedDepositsList = detail.deposits;
+                    }
+                    if (detail.cdiStats) {
+                        cachedCdiStats = detail.cdiStats;
+                    }
+                    syncHeaderCycleDisplay();
+                    renderSidePanels();
+                    renderEvolutionChart();
+                    updateContextualTip();
+                });
+
+                window.addEventListener('tonu:goals-reconciled', function () {
+                    fetchCompanionAuxData(true);
+                });
+
                 if (typeof MutationObserver === 'function') {
+                    const yearEl = document.getElementById('labelCurrentYear');
+                    if (yearEl) {
+                        new MutationObserver(function () {
+                            syncHeaderCycleDisplay();
+                            renderSidePanels();
+                            renderEvolutionChart();
+                        }).observe(yearEl, { childList: true, characterData: true, subtree: true });
+                    }
                     new MutationObserver(function () {
                         renderEvolutionChart();
                     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
                 }
 
-                window.addEventListener('tonu:goals-reconciled', scheduleCompanionRefresh);
-
                 syncHeaderCycleDisplay();
-                setTimeout(fetchRealGoalsCompanionData, 350);
+                fetchCompanionAuxData(false);
             });
         })();
     </script>

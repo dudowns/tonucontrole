@@ -609,7 +609,7 @@ function updateTemporalHeader() {
             badgeStatus.className = 'year-badge-status status-badge-current';
         }
         if (cycleTitle) {
-            cycleTitle.innerHTML = '<i class="fas fa-infinity" style="color: #4338CA;"></i> Metas de Longo Prazo';
+            cycleTitle.innerHTML = '<i class="fas fa-infinity" aria-hidden="true"></i> Conquistas de Longo Prazo';
         }
         if (cycleSubtitle) {
             cycleSubtitle.textContent = 'Objetivos perenes e patrimônio que ultrapassam o ciclo de 1 ano';
@@ -636,7 +636,7 @@ function updateTemporalHeader() {
         }
 
         if (cycleTitle) {
-            cycleTitle.innerHTML = `<i class="fas fa-trophy" style="color: #F59E0B;"></i> Checklist de Conquistas ${currentCycleYear}`;
+            cycleTitle.innerHTML = '<i class="fas fa-trophy" aria-hidden="true"></i> Conquistas do Ano';
         }
         if (cycleSubtitle) {
             cycleSubtitle.textContent = `Objetivos prioritários definidos para ${currentCycleYear}`;
@@ -1130,13 +1130,30 @@ function updateGoalsStats(goals) {
     if (elRem) {
         const baseText = remainingGlobal > 0
             ? `Faltam ${formatCurrency(remainingGlobal)} para alcançar todos os sonhos`
-            : `🏆 Parabéns! Todos os objetivos globais foram atingidos!`;
+            : 'Todos os objetivos globais foram atingidos!';
         if (hasPendingQueue) {
             const deltaLabel = totalPendingDelta >= 0 ? `+${formatCurrency(totalPendingDelta)}` : formatCurrency(totalPendingDelta);
             elRem.textContent = `${baseText} • Pendente de sincronização: ${deltaLabel} (saldo acima é o confirmado)`;
         } else {
             elRem.textContent = baseText;
         }
+    }
+
+    const elSavedSub = document.getElementById('kpiSavedSub');
+    if (elSavedSub) {
+        if (hasPendingQueue) {
+            const deltaLabel = totalPendingDelta >= 0 ? `+${formatCurrency(totalPendingDelta)}` : formatCurrency(totalPendingDelta);
+            elSavedSub.textContent = `Pendente sync: ${deltaLabel}`;
+        } else if (currentTemporalMode === 'continuous') {
+            elSavedSub.textContent = `${cycleTotal} ${cycleTotal === 1 ? 'meta de longo prazo' : 'metas de longo prazo'}`;
+        } else {
+            elSavedSub.textContent = `Ciclo ${currentCycleYear} • ${cycleTotal} ${cycleTotal === 1 ? 'meta' : 'metas'}`;
+        }
+    }
+
+    const elTargetSub = document.getElementById('kpiTargetSub');
+    if (elTargetSub) {
+        elTargetSub.textContent = `${globalPct}% conquistado`;
     }
 
     // Contadores das Abas de Filtro dentro do ciclo selecionado
@@ -1157,13 +1174,23 @@ function updateGoalsStats(goals) {
     if (bAuto) bAuto.textContent = autoCount;
     if (bCompleted) bCompleted.textContent = completedInCycle;
 
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('tonu:goals-stats-updated', {
+            detail: {
+                goals: Array.isArray(goals) ? goals : [],
+                cycleGoals,
+                cycleYear: currentCycleYear,
+                temporalMode: currentTemporalMode,
+                totalAccumulated,
+                globalTarget,
+                globalPct
+            }
+        }));
+    }
+
     // Atualiza o Card de Rendimento CDI no Topo
     if (typeof updateCdiGlobalCard === 'function') {
         updateCdiGlobalCard(goals);
-    }
-
-    if (typeof _renderGoalsMilestoneAndTip === 'function') {
-        _renderGoalsMilestoneAndTip(goals);
     }
 }
 
@@ -1272,11 +1299,11 @@ function _emptyStateHtml() {
     if (allGoals.length > 0) {
         return `
             <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
-                <span class="empty-icon">📅</span>
+                <span class="empty-icon" aria-hidden="true"><i class="fas fa-calendar-alt"></i></span>
                 <h3>Nenhuma meta neste filtro ou ciclo</h3>
                 <p>Você não tem metas cadastradas para ${currentTemporalMode === 'continuous' ? 'Longo Prazo' : 'o ciclo de ' + currentCycleYear}.</p>
                 <button class="btn btn-primary" onclick="openModal()" style="margin-top:10px; font-size:12.5px;">
-                    <i class="fas fa-plus"></i> Criar meta para este ciclo
+                    <i class="fas fa-plus" aria-hidden="true"></i> Criar meta para este ciclo
                 </button>
             </div>
         `;
@@ -1284,12 +1311,12 @@ function _emptyStateHtml() {
 
     return `
         <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
-            <span class="empty-icon">🎯</span>
+            <span class="empty-icon" aria-hidden="true"><i class="fas fa-bullseye"></i></span>
             <h3>Nenhuma meta ainda</h3>
             <p>Defina seus objetivos e acompanhe seu progresso ano após ano!</p>
             <button class="btn btn-primary" onclick="openModal()" style="margin-top:10px; font-size:13px;"
                 aria-label="Criar primeira meta">
-                <i class="fas fa-plus"></i> Criar primeira meta
+                <i class="fas fa-plus" aria-hidden="true"></i> Criar primeira meta
             </button>
         </div>
     `;
@@ -1301,68 +1328,72 @@ function _renderProjectCard(g, isComplete, goalYear) {
     const postponedYear = g.postponed_to || g.target_year || (currentCycleYear + 1);
 
     return `
-        <div class="goal-card ${isComplete ? 'completed' : ''}" 
-             style="--goal-accent-color: #38BDF8;"
+        <div class="goal-card goal-card-project ${isComplete ? 'completed' : ''}"
+             style="--goal-accent-color: #2563EB;"
              onclick="editGoal('${g.id}')">
-            
-            <div class="goal-card-top">
-                <button type="button" class="project-toggle-btn ${isComplete ? 'checked' : ''}" 
-                        onclick="event.stopPropagation(); toggleHabitStatus('${g.id}')" 
-                        title="${isComplete ? 'Reabrir meta' : 'Marcar como Concluído!'}">
-                    <i class="fas fa-check"></i>
-                </button>
 
-                <div class="goal-title-wrap">
-                    <div class="goal-category-tag">
-                        <span style="color:#0284c7; font-weight:700;"><i class="fas fa-tasks"></i> 📌 Projeto / Realização</span>
+            <div class="goal-card-body">
+                <div class="goal-card-top">
+                    <button type="button" class="project-toggle-btn ${isComplete ? 'checked' : ''}"
+                            onclick="event.stopPropagation(); toggleHabitStatus('${g.id}')"
+                            title="${isComplete ? 'Reabrir meta' : 'Marcar como Concluído!'}">
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                    </button>
+
+                    <div class="goal-title-wrap">
+                        <div class="goal-category-tag">
+                            <span class="goal-cat-accent project"><i class="fas fa-tasks" aria-hidden="true"></i> Projeto / Realização</span>
+                        </div>
+                        <h3 class="goal-card-title" title="${stripHTML(g.title)}">${stripHTML(g.title)}</h3>
                     </div>
-                    <h3 class="goal-card-title" title="${stripHTML(g.title)}">${stripHTML(g.title)}</h3>
-                </div>
 
-                <span class="goal-status-badge ${isComplete ? 'completed-badge' : 'in-progress'}" style="${!isComplete && isPostponed ? 'background:rgba(100,116,139,0.15); color:#64748B;' : ''}">
-                    ${isComplete ? '🏆 Concluído' : (isPostponed ? `🔄 Para ${postponedYear}` : '⏳ Em andamento')}
-                </span>
-            </div>
-
-            <div class="goal-finance-row" style="background: var(--color-bg, #f8fafc); border-radius: 8px; padding: 10px 12px; margin: 10px 0; display:flex; justify-content:space-between; align-items:center;">
-                <div>
-                    <span class="goal-val-label">Status da Conquista</span>
-                    <strong style="font-size: 13px; color:${isComplete ? '#10b981' : (isPostponed ? '#64748B' : '#d97706')}; display:block;">
-                        ${isComplete ? '✅ Conquistado com sucesso' : (isPostponed ? `🔄 Reprogramada para ${postponedYear}` : '⏳ Em andamento')}
-                    </strong>
-                </div>
-                <div style="text-align: right;">
-                    <span class="goal-val-label">${isComplete ? 'Concluído em' : 'Alocação'}</span>
-                    <span class="goal-val-target" style="font-size: 12px; font-weight:600;">
-                        ${isComplete ? (completedDateText || 'Hoje') : (goalYear === 'continuous' ? 'Longo Prazo' : `Ciclo ${goalYear}`)}
+                    <span class="goal-status-badge ${isComplete ? 'completed-badge' : (isPostponed ? 'postponed-badge' : 'in-progress')}">
+                        <i class="fas ${isComplete ? 'fa-trophy' : (isPostponed ? 'fa-sync-alt' : 'fa-clock')}" aria-hidden="true"></i>
+                        ${isComplete ? 'Concluído' : (isPostponed ? `Para ${postponedYear}` : 'Em andamento')}
                     </span>
                 </div>
-            </div>
 
-            <div class="goal-progress-box">
-                <div class="goal-progress-meta">
-                    <span>${isComplete ? '100% Conquistado' : 'Checklist de Ação'}</span>
-                    <span class="goal-progress-pct" style="color:${isComplete ? '#10b981' : '#64748b'};">${isComplete ? '100%' : '0%'}</span>
+                <div class="goal-finance-row goal-project-summary">
+                    <div>
+                        <span class="goal-val-label">Status da Conquista</span>
+                        <strong class="goal-project-status-text ${isComplete ? 'is-done' : (isPostponed ? 'is-postponed' : 'is-pending')}">
+                            <i class="fas ${isComplete ? 'fa-check-circle' : (isPostponed ? 'fa-sync-alt' : 'fa-hourglass-half')}" aria-hidden="true"></i>
+                            ${isComplete ? 'Conquistado com sucesso' : (isPostponed ? `Reprogramada para ${postponedYear}` : 'Em andamento')}
+                        </strong>
+                    </div>
+                    <div class="goal-val-box right">
+                        <span class="goal-val-label">${isComplete ? 'Concluído em' : 'Alocação'}</span>
+                        <span class="goal-val-target tabular-num">
+                            ${isComplete ? (completedDateText || 'Hoje') : (goalYear === 'continuous' ? 'Longo Prazo' : `Ciclo ${goalYear}`)}
+                        </span>
+                    </div>
                 </div>
-                <div class="goal-progress-track">
-                    <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${isComplete ? '100%' : '0%'}; background:${isComplete ? '#10b981' : '#38BDF8'};"></div>
+
+                <div class="goal-progress-box">
+                    <div class="goal-progress-meta">
+                        <span>${isComplete ? '100% Conquistado' : 'Checklist de Ação'}</span>
+                        <span class="goal-progress-pct tabular-num">${isComplete ? '100%' : '0%'}</span>
+                    </div>
+                    <div class="goal-progress-track">
+                        <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${isComplete ? '100%' : '0%'};"></div>
+                    </div>
                 </div>
             </div>
 
             <div class="goal-actions-bar" onclick="event.stopPropagation();">
-                <button type="button" class="btn-card-action" onclick="toggleHabitStatus('${g.id}')" style="background:${isComplete ? '#d1fae5' : '#e0f2fe'}; color:${isComplete ? '#047857' : '#0369a1'}; font-weight:700; flex:1;">
-                    <i class="fas ${isComplete ? 'fa-undo' : 'fa-check'}"></i> ${isComplete ? 'Reabrir Meta' : 'Concluir Agora'}
+                <button type="button" class="btn-card-action btn-toggle-project ${isComplete ? 'is-done' : ''}" onclick="toggleHabitStatus('${g.id}')">
+                    <i class="fas ${isComplete ? 'fa-undo' : 'fa-check'}" aria-hidden="true"></i> ${isComplete ? 'Reabrir Meta' : 'Concluir Agora'}
                 </button>
                 ${!isComplete && currentCycleYear <= new Date().getFullYear() ? `
                     <button type="button" class="btn-postpone-action" onclick="postponeGoal('${g.id}', ${currentCycleYear + 1})" title="Mover meta para o próximo ciclo">
-                        <i class="fas fa-arrow-right"></i> Mover p/ ${currentCycleYear + 1}
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i> Mover p/ ${currentCycleYear + 1}
                     </button>
                 ` : ''}
-                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes">
-                    <i class="fas fa-pen"></i>
+                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes" aria-label="Editar meta">
+                    <i class="fas fa-pen" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta">
-                    <i class="fas fa-trash"></i>
+                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta" aria-label="Excluir meta">
+                    <i class="fas fa-trash" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -1378,73 +1409,75 @@ function _renderDividendsCard(g, isComplete, goalYear) {
 
     let consistencyText = '';
     if (analysis.monthsOnTarget > 0) {
-        consistencyText = `<span>🎯 <strong>${analysis.monthsOnTarget} ${analysis.monthsOnTarget === 1 ? 'mês atingiu' : 'meses atingiram'}</strong> o alvo de ${formatCurrency(targetAmount)}</span>`;
+        consistencyText = `<span><i class="fas fa-bullseye" aria-hidden="true"></i> <strong>${analysis.monthsOnTarget} ${analysis.monthsOnTarget === 1 ? 'mês atingiu' : 'meses atingiram'}</strong> o alvo de ${formatCurrency(targetAmount)}</span>`;
     } else if (analysis.totalYear > 0) {
-        consistencyText = `<span>📊 Acumulado em ${goalYear}: <strong>${formatCurrency(analysis.totalYear)}</strong> (Média: ${formatCurrency(analysis.avgYear)}/mês)</span>`;
+        consistencyText = `<span><i class="fas fa-chart-bar" aria-hidden="true"></i> Acumulado em ${goalYear}: <strong>${formatCurrency(analysis.totalYear)}</strong> (Média: ${formatCurrency(analysis.avgYear)}/mês)</span>`;
     } else {
-        consistencyText = `<span>Aguardando primeiros proventos registrados em ${goalYear}</span>`;
+        consistencyText = `<span><i class="fas fa-clock" aria-hidden="true"></i> Aguardando primeiros proventos registrados em ${goalYear}</span>`;
     }
 
     return `
-        <div class="goal-card ${isComplete || isMonthlyTargetMet ? 'completed' : ''}" 
+        <div class="goal-card goal-card-dividends ${isComplete || isMonthlyTargetMet ? 'completed' : ''}"
              style="--goal-accent-color: #10B981;"
              onclick="editGoal('${g.id}')">
-            
-            <div class="goal-card-top">
-                <div class="goal-badge-icon" style="background: rgba(16, 185, 129, 0.15); color: #10B981;">
-                    <i class="fas fa-hand-holding-usd"></i>
-                </div>
-                <div class="goal-title-wrap">
-                    <div class="goal-category-tag">
-                        <span style="color:#059669; font-weight:700;"><i class="fas fa-chart-line"></i> 📈 Proventos da Carteira</span>
+
+            <div class="goal-card-body">
+                <div class="goal-card-top">
+                    <div class="goal-badge-icon dividends">
+                        <i class="fas fa-hand-holding-usd" aria-hidden="true"></i>
                     </div>
-                    <h3 class="goal-card-title" title="${stripHTML(g.title)}">${stripHTML(g.title)}</h3>
+                    <div class="goal-title-wrap">
+                        <div class="goal-category-tag">
+                            <span class="goal-cat-accent dividends"><i class="fas fa-chart-line" aria-hidden="true"></i> Proventos da Carteira</span>
+                        </div>
+                        <h3 class="goal-card-title" title="${stripHTML(g.title)}">${stripHTML(g.title)}</h3>
+                    </div>
+                    <span class="goal-status-badge ${isComplete || isMonthlyTargetMet ? 'completed-badge' : 'in-progress'}">
+                        ${isComplete ? '<i class="fas fa-trophy" aria-hidden="true"></i> Atingido' : (isMonthlyTargetMet ? '<i class="fas fa-trophy" aria-hidden="true"></i> Meta do Mês' : `${percent}%`)}
+                    </span>
                 </div>
-                <span class="goal-status-badge ${isComplete || isMonthlyTargetMet ? 'completed-badge' : 'in-progress'}">
-                    ${isComplete ? '🏆 Atingido' : (isMonthlyTargetMet ? `🏆 Meta do Mês!` : `${percent}%`)}
-                </span>
-            </div>
 
-            <div class="goal-finance-row">
-                <div class="goal-val-box">
-                    <span class="goal-val-label">Recebido este Mês</span>
-                    <span class="goal-val-current" style="color:#10b981;">${formatCurrency(monthlyDivs)}</span>
+                <div class="goal-finance-row">
+                    <div class="goal-val-box">
+                        <span class="goal-val-label">Recebido este Mês</span>
+                        <span class="goal-val-current tabular-num is-emerald">${formatCurrency(monthlyDivs)}</span>
+                    </div>
+                    <div class="goal-val-box right">
+                        <span class="goal-val-label">Meta Mensal</span>
+                        <span class="goal-val-target tabular-num">${formatCurrency(targetAmount)}/mês</span>
+                    </div>
                 </div>
-                <div class="goal-val-box" style="text-align: right;">
-                    <span class="goal-val-label">Meta Mensal</span>
-                    <span class="goal-val-target">${formatCurrency(targetAmount)}/mês</span>
-                </div>
-            </div>
 
-            <div class="goal-progress-box">
-                <div class="goal-progress-meta">
-                    <span>Progresso: <strong>${formatCurrency(monthlyDivs)} de ${formatCurrency(targetAmount)}</strong></span>
-                    <span class="goal-progress-pct" style="color:#10b981;">${analysis.rawPercentMonth}%</span>
+                <div class="goal-progress-box">
+                    <div class="goal-progress-meta">
+                        <span>Progresso: <strong class="tabular-num">${formatCurrency(monthlyDivs)} de ${formatCurrency(targetAmount)}</strong></span>
+                        <span class="goal-progress-pct tabular-num is-emerald">${analysis.rawPercentMonth}%</span>
+                    </div>
+                    <div class="goal-progress-track">
+                        <div class="goal-progress-fill ${isComplete || isMonthlyTargetMet ? 'completed' : ''}" style="width: ${percent}%; background:#10B981;"></div>
+                    </div>
+                    <div class="goal-sub-insight">
+                        ${consistencyText}
+                    </div>
                 </div>
-                <div class="goal-progress-track">
-                    <div class="goal-progress-fill ${isComplete || isMonthlyTargetMet ? 'completed' : ''}" style="width: ${percent}%; background:#10B981;"></div>
-                </div>
-                <div style="font-size: 11px; color: var(--text-secondary, #64748B); margin-top: 6px; display: flex; align-items: center; gap: 5px;">
-                    ${consistencyText}
-                </div>
-            </div>
 
-            <div class="auto-sync-tag dividends" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <span><i class="fas fa-wallet"></i> Sincronizado com os proventos da carteira TonuControle</span>
-                <button type="button" onclick="event.stopPropagation(); refreshDividendsForGoals();" title="Recarregar proventos agora" style="background:transparent; border:none; color:#059669; cursor:pointer; font-size:11.5px; font-weight:700; display:flex; align-items:center; gap:4px; padding:2px 6px; border-radius:4px;">
-                    <i class="fas fa-redo-alt"></i> Atualizar agora
-                </button>
+                <div class="auto-sync-tag dividends">
+                    <span><i class="fas fa-wallet" aria-hidden="true"></i> Proventos da carteira</span>
+                    <button type="button" class="auto-refresh-btn" onclick="event.stopPropagation(); refreshDividendsForGoals();" title="Recarregar proventos agora">
+                        <i class="fas fa-redo-alt" aria-hidden="true"></i> Atualizar
+                    </button>
+                </div>
             </div>
 
             <div class="goal-actions-bar" onclick="event.stopPropagation();">
-                <button type="button" class="btn-card-action" onclick="window.location.href='investments.html#proventos'" style="background:rgba(16,185,129,0.12); color:#047857; font-weight:700; flex:1;">
-                    <i class="fas fa-chart-line"></i> Ver Proventos
+                <button type="button" class="btn-card-action btn-auto-link dividends" onclick="window.location.href='investments.html#proventos'">
+                    <i class="fas fa-chart-line" aria-hidden="true"></i> Ver Proventos
                 </button>
-                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes">
-                    <i class="fas fa-pen"></i>
+                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes" aria-label="Editar meta">
+                    <i class="fas fa-pen" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta">
-                    <i class="fas fa-trash"></i>
+                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta" aria-label="Excluir meta">
+                    <i class="fas fa-trash" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -1463,71 +1496,73 @@ function _renderWealthCard(g, isComplete) {
 
     let detailsReturn = '';
     if (currentInvested > 0 && Math.abs(diffReturn) > 0.01) {
-        const colorRet = diffReturn >= 0 ? '#10B981' : '#F59E0B';
-        detailsReturn = `<span style="font-size:11px; color:${colorRet}; font-weight:600;">Aplicado: ${formatCurrency(currentInvested)} (${sign}${returnPct.toFixed(2)}%)</span>`;
+        const retCls = diffReturn >= 0 ? 'is-pos' : 'is-warn';
+        detailsReturn = `<span class="goal-return-note ${retCls} tabular-num">Aplicado: ${formatCurrency(currentInvested)} (${sign}${returnPct.toFixed(2)}%)</span>`;
     }
 
     return `
-        <div class="goal-card ${isComplete ? 'completed' : ''}" 
-             style="--goal-accent-color: #4338CA;"
+        <div class="goal-card goal-card-wealth ${isComplete ? 'completed' : ''}"
+             style="--goal-accent-color: #2563EB;"
              onclick="editGoal('${g.id}')">
-            
-            <div class="goal-card-top">
-                <div class="goal-badge-icon" style="background: rgba(67, 56, 202, 0.14); color: #4338CA;">
-                    <i class="fas fa-university"></i>
-                </div>
-                <div class="goal-title-wrap">
-                    <div class="goal-category-tag">
-                        <span style="color:#4338CA; font-weight:700;"><i class="fas fa-chart-pie"></i> 🏦 Patrimônio Total</span>
+
+            <div class="goal-card-body">
+                <div class="goal-card-top">
+                    <div class="goal-badge-icon wealth">
+                        <i class="fas fa-university" aria-hidden="true"></i>
                     </div>
-                    <h3 class="goal-card-title" title="${stripHTML(g.title)}">${stripHTML(g.title)}</h3>
+                    <div class="goal-title-wrap">
+                        <div class="goal-category-tag">
+                            <span class="goal-cat-accent wealth"><i class="fas fa-chart-pie" aria-hidden="true"></i> Patrimônio Total</span>
+                        </div>
+                        <h3 class="goal-card-title" title="${stripHTML(g.title)}">${stripHTML(g.title)}</h3>
+                    </div>
+                    <span class="goal-status-badge ${isComplete ? 'completed-badge' : 'in-progress'}">
+                        ${isComplete ? '<i class="fas fa-trophy" aria-hidden="true"></i> Conquistado' : (isEquityLoaded ? `${percent}%` : '—')}
+                    </span>
                 </div>
-                <span class="goal-status-badge ${isComplete ? 'completed-badge' : 'in-progress'}" style="${isComplete ? '' : 'background:rgba(67, 56, 202, 0.12); color:#4338CA;'}">
-                    ${isComplete ? '🏆 Conquistado' : (isEquityLoaded ? `${percent}%` : '—')}
-                </span>
-            </div>
 
-            <div class="goal-finance-row">
-                <div class="goal-val-box">
-                    <span class="goal-val-label">Patrimônio Atual em Ativos</span>
-                    <span class="goal-val-current" style="color:#4338CA;">${isEquityLoaded ? formatCurrency(currentEquity) : '—'}</span>
-                    ${detailsReturn ? `<div style="margin-top:2px;">${detailsReturn}</div>` : ''}
-                </div>
-                <div class="goal-val-box" style="text-align: right;">
-                    <span class="goal-val-label">Meta de Patrimônio</span>
-                    <span class="goal-val-target">${formatCurrency(targetAmount)}</span>
-                    <div style="font-size:11px; color:var(--text-secondary, #64748B); margin-top:2px;">
-                        ${isComplete ? 'Meta alcançada!' : `Faltam: ${formatCurrency(Math.max(0, targetAmount - currentEquity))}`}
+                <div class="goal-finance-row">
+                    <div class="goal-val-box">
+                        <span class="goal-val-label">Patrimônio Atual em Ativos</span>
+                        <span class="goal-val-current tabular-num is-royal">${isEquityLoaded ? formatCurrency(currentEquity) : '—'}</span>
+                        ${detailsReturn}
+                    </div>
+                    <div class="goal-val-box right">
+                        <span class="goal-val-label">Meta de Patrimônio</span>
+                        <span class="goal-val-target tabular-num">${formatCurrency(targetAmount)}</span>
+                        <div class="goal-missing-note tabular-num">
+                            ${isComplete ? 'Meta alcançada!' : `Faltam: ${formatCurrency(Math.max(0, targetAmount - currentEquity))}`}
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="goal-progress-box">
-                <div class="goal-progress-meta">
-                    <span>${isComplete ? '🎉 Conquista de Patrimônio Batida!' : (isEquityLoaded ? `Progresso: <strong>${formatCurrency(currentEquity)} de ${formatCurrency(targetAmount)}</strong>` : 'Carregando custódia...')}</span>
-                    <span class="goal-progress-pct" style="color:#4338CA;">${isEquityLoaded ? percent + '%' : '—'}</span>
+                <div class="goal-progress-box">
+                    <div class="goal-progress-meta">
+                        <span>${isComplete ? '<i class="fas fa-check-circle" aria-hidden="true"></i> Conquista de Patrimônio Batida!' : (isEquityLoaded ? `Progresso: <strong class="tabular-num">${formatCurrency(currentEquity)} de ${formatCurrency(targetAmount)}</strong>` : 'Carregando custódia...')}</span>
+                        <span class="goal-progress-pct tabular-num is-royal">${isEquityLoaded ? percent + '%' : '—'}</span>
+                    </div>
+                    <div class="goal-progress-track">
+                        <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${isEquityLoaded ? percent : 0}%; background:#2563EB;"></div>
+                    </div>
                 </div>
-                <div class="goal-progress-track">
-                    <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${isEquityLoaded ? percent : 0}%; background:#4338CA;"></div>
-                </div>
-            </div>
 
-            <div class="auto-sync-tag wealth" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <span><i class="fas fa-sync-alt"></i> Custódia • ${formattedTime}</span>
-                <button type="button" onclick="event.stopPropagation(); refreshPortfolioValueForGoals();" title="Forçar atualização da custódia agora" style="background:transparent; border:none; color:#4338CA; cursor:pointer; font-size:11.5px; font-weight:700; display:flex; align-items:center; gap:4px; padding:2px 6px; border-radius:4px;">
-                    <i class="fas fa-redo-alt"></i> Atualizar agora
-                </button>
+                <div class="auto-sync-tag wealth">
+                    <span><i class="fas fa-sync-alt" aria-hidden="true"></i> Custódia • ${formattedTime}</span>
+                    <button type="button" class="auto-refresh-btn" onclick="event.stopPropagation(); refreshPortfolioValueForGoals();" title="Forçar atualização da custódia agora">
+                        <i class="fas fa-redo-alt" aria-hidden="true"></i> Atualizar
+                    </button>
+                </div>
             </div>
 
             <div class="goal-actions-bar" onclick="event.stopPropagation();">
-                <button type="button" class="btn-card-action" onclick="window.location.href='investments.html'" style="background:rgba(67,56,202,0.12); color:#4338CA; font-weight:700; flex:1;">
-                    <i class="fas fa-chart-pie"></i> Ver Carteira
+                <button type="button" class="btn-card-action btn-auto-link wealth" onclick="window.location.href='investments.html'">
+                    <i class="fas fa-chart-pie" aria-hidden="true"></i> Ver Carteira
                 </button>
-                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes">
-                    <i class="fas fa-pen"></i>
+                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes" aria-label="Editar meta">
+                    <i class="fas fa-pen" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta">
-                    <i class="fas fa-trash"></i>
+                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta" aria-label="Excluir meta">
+                    <i class="fas fa-trash" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -1553,9 +1588,9 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
         const targetDate = new Date(g.deadline);
         const daysDiff = Math.ceil((targetDate - now) / (1000 * 60 * 60 * 24));
         if (isComplete) {
-            deadlineLabel = `🏆 Concluída`;
+            deadlineLabel = '<i class="fas fa-check-circle" aria-hidden="true"></i> Concluída';
         } else if (daysDiff > 0) {
-            deadlineLabel = `⏰ ${daysDiff} dias restantes (${formatDate(g.deadline)})`;
+            deadlineLabel = `${daysDiff} dias restantes (${formatDate(g.deadline)})`;
         } else {
             deadlineLabel = `Ciclo ${goalYear}`;
         }
@@ -1566,97 +1601,107 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
         const firstFail = g._failedOps[0];
         const safeErr = stripHTML(firstFail?.lastError || 'Erro definitivo na fila de sincronização');
         syncStatusHtml = `
-            <div style="margin-top:6px; padding:6px 8px; border-radius:6px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); font-size:11px; color:#b91c1c;" onclick="event.stopPropagation();">
-                <div><strong>⚠️ Falha ao sincronizar:</strong> ${safeErr}</div>
-                <div style="margin-top:4px; display:flex; gap:8px;">
-                    <button type="button" onclick="retryGoalSyncItem('${firstFail.id}')" style="background:#dc2626; color:#fff; border:none; border-radius:4px; padding:2px 8px; font-size:10.5px; cursor:pointer;">Tentar novamente</button>
-                    <button type="button" onclick="discardGoalSyncItem('${firstFail.id}')" style="background:transparent; color:#7f1d1d; border:1px solid rgba(185,28,28,0.4); border-radius:4px; padding:2px 8px; font-size:10.5px; cursor:pointer;">Descartar e reconciliar</button>
+            <div class="goal-sync-alert is-error" onclick="event.stopPropagation();">
+                <div><strong><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Falha ao sincronizar:</strong> ${safeErr}</div>
+                <div class="goal-sync-alert-actions">
+                    <button type="button" class="goal-sync-btn retry" onclick="retryGoalSyncItem('${firstFail.id}')">Tentar novamente</button>
+                    <button type="button" class="goal-sync-btn discard" onclick="discardGoalSyncItem('${firstFail.id}')">Descartar e reconciliar</button>
                 </div>
             </div>
         `;
     } else if (hasPending) {
         const deltaStr = pendingDelta >= 0 ? `+${formatCurrency(pendingDelta)}` : formatCurrency(pendingDelta);
         syncStatusHtml = `
-            <div style="margin-top:6px; padding:5px 8px; border-radius:6px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.28); font-size:11px; color:#92400e;">
-                ⏳ Pendente sync (${g._pendingOps.length}): <strong>${deltaStr}</strong> • Projeção: <strong>${formatCurrency(projectedAmount)}</strong> (não confirmado)
+            <div class="goal-sync-alert is-pending">
+                <i class="fas fa-clock" aria-hidden="true"></i> Pendente sync (${g._pendingOps.length}): <strong class="tabular-num">${deltaStr}</strong> • Projeção: <strong class="tabular-num">${formatCurrency(projectedAmount)}</strong> (não confirmado)
             </div>
         `;
     }
 
     return `
-        <div class="goal-card ${isComplete ? 'completed' : ''}" 
+        <div class="goal-card goal-card-financial ${isComplete ? 'completed' : ''}"
              style="--goal-accent-color: ${color};"
              onclick="editGoal('${g.id}')">
-            
-            <div class="goal-card-top">
-                <div class="goal-badge-icon" style="background: ${color}20; color: ${color};">
-                    <i class="fas ${catInfo.icon}"></i>
-                </div>
-                <div class="goal-title-wrap">
-                    <div class="goal-category-tag">
-                        <span>${catInfo.emoji} ${catInfo.label}</span>
+
+            <div class="goal-card-body">
+                <div class="goal-card-top">
+                    <div class="goal-badge-icon" style="background: ${color}20; color: ${color};">
+                        <i class="fas ${catInfo.icon}" aria-hidden="true"></i>
                     </div>
-                    <h3 class="goal-card-title" title="${stripHTML(g.title)}">${stripHTML(g.title)}</h3>
+                    <div class="goal-title-wrap">
+                        <div class="goal-category-tag">
+                            <span>${catInfo.label}</span>
+                        </div>
+                        <h3 class="goal-card-title" title="${stripHTML(g.title)}">${stripHTML(g.title)}</h3>
+                    </div>
+                    <span class="goal-status-badge ${isComplete ? 'completed-badge' : 'in-progress'}">
+                        ${isComplete ? '<i class="fas fa-trophy" aria-hidden="true"></i> Concluída' : `${pctDisplay}%`}
+                    </span>
                 </div>
-                <span class="goal-status-badge ${isComplete ? 'completed-badge' : 'in-progress'}">
-                    ${isComplete ? '🏆 Concluída' : `${pctDisplay}%`}
-                </span>
+
+                <div class="goal-finance-row">
+                    <div class="goal-val-box">
+                        <span class="goal-val-label">${(hasPending || hasFailed) ? 'Saldo Confirmado' : 'Valor Poupado'}</span>
+                        <span class="goal-val-current tabular-num">${formatCurrency(confirmedAmount)}</span>
+                    </div>
+                    <div class="goal-val-box right">
+                        <span class="goal-val-label">Meta Total</span>
+                        <span class="goal-val-target tabular-num">${formatCurrency(g.target_amount)}</span>
+                    </div>
+                </div>
+
+                <div class="goal-progress-box">
+                    <div class="goal-progress-meta">
+                        <span>${isComplete ? '<i class="fas fa-check-circle" aria-hidden="true"></i> 100% atingido!' : `Faltam <strong class="tabular-num">${formatCurrency(remaining)}</strong>`}</span>
+                        <span class="goal-progress-pct tabular-num">${pctDisplay}%</span>
+                    </div>
+                    <div class="goal-progress-track">
+                        <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${pctDisplay}%;"></div>
+                    </div>
+                    ${syncStatusHtml}
+                </div>
+
+                <div class="goal-insight-pill">
+                    <div class="goal-insight-inner">
+                        <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                        <span>${deadlineLabel}</span>
+                    </div>
+                </div>
             </div>
 
-            <div class="goal-finance-row">
-                <div class="goal-val-box">
-                    <span class="goal-val-label">${(hasPending || hasFailed) ? 'Saldo Confirmado' : 'Valor Poupado'}</span>
-                    <span class="goal-val-current">${formatCurrency(confirmedAmount)}</span>
+            <div class="goal-actions-bar goal-actions-financial" onclick="event.stopPropagation();">
+                <div class="goal-actions-primary">
+                    ${!isComplete ? `
+                        <button type="button" class="btn-card-action btn-deposit" onclick="openAddValue('${g.id}')" title="Fazer um aporte nesta meta">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Aportar
+                        </button>
+                        <button type="button" class="btn-card-action btn-withdraw" onclick="openWithdrawModal('${g.id}')" title="Resgatar ou ajustar valor">
+                            <i class="fas fa-minus" aria-hidden="true"></i> Resgatar
+                        </button>
+                    ` : `
+                        <button type="button" class="btn-card-action btn-withdraw" onclick="openWithdrawModal('${g.id}')" title="Ajustar ou reabrir meta com resgate">
+                            <i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Movimentar
+                        </button>
+                    `}
                 </div>
-                <div class="goal-val-box" style="text-align: right;">
-                    <span class="goal-val-label">Meta Total</span>
-                    <span class="goal-val-target">${formatCurrency(g.target_amount)}</span>
-                </div>
-            </div>
-
-            <div class="goal-progress-box">
-                <div class="goal-progress-meta">
-                    <span>${isComplete ? '🎉 100% atingido!' : `Faltam ${formatCurrency(remaining)}`}</span>
-                    <span class="goal-progress-pct">${pctDisplay}%</span>
-                </div>
-                <div class="goal-progress-track">
-                    <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${pctDisplay}%;"></div>
-                </div>
-                ${syncStatusHtml}
-            </div>
-
-            <div class="goal-insight-pill">
-                <div style="display:flex; align-items:center; gap:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                    <i class="fas fa-calendar-alt"></i>
-                    <span>${deadlineLabel}</span>
-                </div>
-            </div>
-
-            <div class="goal-actions-bar" onclick="event.stopPropagation();">
-                <button type="button" class="btn-card-action" onclick="openGoalYieldModal('${g.id}')" title="Extrato e Rendimento CDI" style="background:rgba(67,56,202,0.1); color:#4338CA; font-weight:700;">
-                    <i class="fas fa-chart-line"></i> CDI
-                </button>
-                ${!isComplete ? `
-                    <button type="button" class="btn-card-action" onclick="quickAddAmount('${g.id}', 500)" style="background:rgba(245,158,11,0.15); color:#D97706; font-weight:700;" title="Aporte rápido de R$ 500">
-                        <i class="fas fa-plus"></i> + R$ 500
+                <div class="goal-actions-secondary">
+                    <button type="button" class="btn-card-action btn-cdi" onclick="openGoalYieldModal('${g.id}')" title="Extrato e Rendimento CDI">
+                        <i class="fas fa-chart-line" aria-hidden="true"></i> CDI
                     </button>
-                    <button type="button" class="btn-card-action btn-deposit" onclick="openAddValue('${g.id}')" title="Fazer um aporte nesta meta">
-                        <i class="fas fa-plus"></i> Aportar
-                    </button>
-                    <button type="button" class="btn-card-action btn-withdraw" onclick="openWithdrawModal('${g.id}')" title="Resgatar ou ajustar valor">
-                        <i class="fas fa-minus"></i> Resgatar
-                    </button>
-                ` : `
-                    <button type="button" class="btn-card-action btn-withdraw" onclick="openWithdrawModal('${g.id}')" title="Ajustar ou reabrir meta com resgate">
-                        <i class="fas fa-hand-holding-usd"></i> Movimentar
-                    </button>
-                `}
-                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes">
-                    <i class="fas fa-pen"></i>
-                </button>
-                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta">
-                    <i class="fas fa-trash"></i>
-                </button>
+                    ${!isComplete ? `
+                        <button type="button" class="btn-card-action btn-quick-add" onclick="quickAddAmount('${g.id}', 500)" title="Aporte rápido de R$ 500">
+                            <i class="fas fa-bolt" aria-hidden="true"></i> +R$ 500
+                        </button>
+                    ` : ''}
+                    <div class="goal-actions-icons">
+                        <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes" aria-label="Editar meta">
+                            <i class="fas fa-pen" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta" aria-label="Excluir meta">
+                            <i class="fas fa-trash" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     `;
@@ -3193,9 +3238,25 @@ async function updateCdiGlobalCard(goals) {
     const cdiDaily = await fetchCDIRate();
     const annualizedRate = ((Math.pow(1 + (cdiDaily / 100), 252) - 1) * 100).toFixed(2);
 
+    let weightedCdiSum = 0;
+    let weightedCdiBase = 0;
+    goalsList.forEach(g => {
+        if (!g || (g.type && g.type !== 'financial')) return;
+        const cur = Number(g._confirmedAmount ?? g.current_amount) || 0;
+        if (cur <= 0) return;
+        const cdiPct = parseFloat(g.cdi_percent) || 100;
+        weightedCdiSum += cur * cdiPct;
+        weightedCdiBase += cur;
+    });
+    const effectiveCdiPercent = weightedCdiBase > 0 ? Math.round(weightedCdiSum / weightedCdiBase) : 100;
+
     const statusEl = document.getElementById('cdiStatusText');
     if (statusEl) {
-        statusEl.textContent = `Taxa CDI Atual: ~${annualizedRate.replace('.', ',')}% a.a. (BCB SGS 12) • 100% CDI`;
+        statusEl.textContent = `Taxa CDI Atual: ~${annualizedRate.replace('.', ',')}% a.a. (BCB SGS 12) • ${effectiveCdiPercent}% CDI`;
+    }
+    const heroPctEl = document.getElementById('cdiHeroPercent');
+    if (heroPctEl) {
+        heroPctEl.textContent = `${effectiveCdiPercent}% do CDI`;
     }
 
     let allDeposits = [];
@@ -3338,188 +3399,23 @@ async function updateCdiGlobalCard(goals) {
         else elLiquido.textContent = formatCurrency(totalNet);
     }
 
-    if (typeof _renderGoalsVisualPanels === 'function') {
-        _renderGoalsVisualPanels(goalsList, allDeposits, {
-            totalAportado,
-            totalGrossYield,
-            totalIOF,
-            totalIR,
-            totalNetYield,
-            totalNet,
-            annualizedRate
-        });
-    }
-}
-
-function _renderGoalsMilestoneAndTip(goals) {
-    if (typeof document === 'undefined') return;
-    const list = Array.isArray(goals) ? goals : [];
-
-    const elHeadline = document.getElementById('nextMilestoneHeadline');
-    const elBar = document.getElementById('nextMilestoneBar');
-    const elRemaining = document.getElementById('nextMilestoneRemaining');
-    const elDeadline = document.getElementById('nextMilestoneDeadline');
-
-    if (elHeadline && elBar && elRemaining && elDeadline) {
-        const candidates = list
-            .filter(g => !g.deleted_at && !isGoalComplete(g) && (Number(g.target_amount) || 0) > 0)
-            .map(g => {
-                const target = Number(g.target_amount) || 0;
-                let current = Number(g._confirmedAmount ?? g.current_amount) || 0;
-                if (g.type === 'dividends' && typeof getMonthlyDividendsTotal === 'function') {
-                    current = getMonthlyDividendsTotal();
-                } else if ((g.type === 'wealth' || g.type === 'net_worth')) {
-                    current = cachedTotalEquity || 0;
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('tonu:goals-ui-updated', {
+            detail: {
+                goals: goalsList,
+                deposits: allDeposits,
+                cdiStats: {
+                    totalAportado,
+                    totalGrossYield,
+                    totalIOF,
+                    totalIR,
+                    totalNetYield,
+                    totalNet,
+                    annualizedRate,
+                    effectiveCdiPercent
                 }
-                const pct = target > 0 ? Math.min(99.9, (current / target) * 100) : 0;
-                const milestones = [25, 50, 75, 90, 100];
-                const nextM = milestones.find(m => m > pct) || 100;
-                const nextTargetVal = target * (nextM / 100);
-                const missingToMilestone = Math.max(0, nextTargetVal - current);
-                return { goal: g, current, target, pct, nextM, missingToMilestone };
-            })
-            .sort((a, b) => (a.nextM - a.pct) - (b.nextM - b.pct));
-
-        if (candidates.length > 0) {
-            const top = candidates[0];
-            elHeadline.textContent = `${top.nextM}% de ${top.goal.title}`;
-            elBar.style.width = `${Math.max(4, Math.min(100, Math.round(top.pct)))}%`;
-            elRemaining.textContent = `Faltam ${formatCurrency(top.missingToMilestone)} para o marco`;
-            elDeadline.textContent = top.goal.deadline
-                ? `Até: ${typeof formatDate === 'function' ? formatDate(top.goal.deadline) : top.goal.deadline}`
-                : (resolveGoalYear(top.goal) === 'continuous' ? 'Longo Prazo' : `Ciclo ${resolveGoalYear(top.goal)}`);
-        } else if (list.length > 0) {
-            elHeadline.textContent = 'Objetivos concluídos!';
-            elBar.style.width = '100%';
-            elRemaining.textContent = 'Todas as metas com valor definido atingidas';
-            elDeadline.textContent = `Ciclo ${currentCycleYear}`;
-        } else {
-            elHeadline.textContent = 'Nenhum marco próximo';
-            elBar.style.width = '0%';
-            elRemaining.textContent = 'Crie uma meta para acompanhar marcos';
-            elDeadline.textContent = 'Sem prazo';
-        }
-    }
-
-    const tipEl = document.getElementById('goalsDynamicTipText');
-    const tipBtn = document.getElementById('btnOpenPrimaryCdi');
-    const primaryFinGoal = list.find(g => !g.deleted_at && (g.type === 'financial' || !g.type) && !isGoalComplete(g))
-        || list.find(g => !g.deleted_at && (g.type === 'financial' || !g.type));
-
-    if (tipEl) {
-        if (list.length === 0) {
-            tipEl.textContent = 'Defina sua primeira meta financeira ou de projeto para acompanhar marcos e rendimentos automáticos.';
-        } else if (primaryFinGoal) {
-            tipEl.textContent = `Aportes constantes em "${primaryFinGoal.title}" potencializam os juros compostos no CDI ao longo do ciclo.`;
-        } else {
-            tipEl.textContent = 'Manter constância nos aportes mensais acelera suas conquistas com menor esforço no longo prazo.';
-        }
-    }
-
-    if (tipBtn) {
-        if (primaryFinGoal) {
-            tipBtn.disabled = false;
-            tipBtn.onclick = () => openGoalYieldModal(primaryFinGoal.id);
-        } else {
-            tipBtn.disabled = true;
-            tipBtn.onclick = null;
-        }
-    }
-}
-
-function _renderGoalsVisualPanels(goals, allDeposits, cdiStats) {
-    if (typeof document === 'undefined') return;
-    const netYield = Number(cdiStats?.totalNetYield) || 0;
-    const totalAportado = Number(cdiStats?.totalAportado) || 0;
-    const totalNet = Number(cdiStats?.totalNet) || 0;
-
-    const elNetYield = document.getElementById('cdiStatNetYield');
-    if (elNetYield) {
-        elNetYield.textContent = `+ ${formatCurrency(netYield)}`;
-    }
-
-    const chartWrap = document.getElementById('cdiProjectionChart');
-    if (chartWrap) {
-        if (totalAportado <= 0) {
-            chartWrap.innerHTML = `
-                <svg viewBox="0 0 240 105" class="cdi-svg-chart" aria-hidden="true">
-                    <line x1="12" y1="84" x2="228" y2="84" stroke="rgba(37,99,235,0.22)" stroke-width="2" stroke-dasharray="4 4"/>
-                    <text x="120" y="56" text-anchor="middle" fill="#64748B" font-size="11" font-weight="600">Sem aportes em metas financeiras</text>
-                </svg>
-            `;
-        } else {
-            const annPct = parseFloat(String(cdiStats?.annualizedRate || '10.65').replace(',', '.')) || 10.65;
-            const monthlyFactor = Math.pow(1 + (annPct / 100), 1 / 12) - 1;
-            const baseVal = totalNet > 0 ? totalNet : totalAportado;
-            const points = [0, 1, 2, 3, 4, 5, 6].map(m => baseVal * Math.pow(1 + monthlyFactor, m));
-            const minV = points[0];
-            const maxV = Math.max(points[points.length - 1], minV + 1);
-            const coords = points.map((val, idx) => {
-                const x = 14 + idx * 35;
-                const ratio = (val - minV) / (maxV - minV);
-                const y = 84 - ratio * 52;
-                return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
-            });
-            const polyline = coords.map(c => `${c.x},${c.y}`).join(' ');
-            const areaPath = `M ${coords[0].x} 94 L ${coords.map(c => `${c.x} ${c.y}`).join(' L ')} L ${coords[coords.length - 1].x} 94 Z`;
-            const dots = coords.map((c, idx) =>
-                `<circle cx="${c.x}" cy="${c.y}" r="${idx === coords.length - 1 ? 4 : 3}" fill="#FFFFFF" stroke="#2563EB" stroke-width="2" />`
-            ).join('');
-            const projected6mGain = Math.max(0, points[points.length - 1] - totalAportado);
-
-            chartWrap.innerHTML = `
-                <div class="cdi-chart-pill">6m est.: ${formatCurrency(projected6mGain)}</div>
-                <svg viewBox="0 0 240 102" class="cdi-svg-chart" role="img" aria-label="Curva estimada de rendimento CDI">
-                    <defs>
-                        <linearGradient id="cdiAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.24"/>
-                            <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.01"/>
-                        </linearGradient>
-                    </defs>
-                    <line x1="14" y1="90" x2="226" y2="90" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
-                    <path d="${areaPath}" fill="url(#cdiAreaGrad)" />
-                    <polyline fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyline}" />
-                    ${dots}
-                </svg>
-            `;
-        }
-    }
-
-    const timelineEl = document.getElementById('recentDepositsTimeline');
-    const historyBtn = document.getElementById('recentDepositsHistoryBtn');
-    if (timelineEl) {
-        const goalTitleMap = new Map((goals || []).map(g => [String(g.id), g.title || 'Meta financeira']));
-        const sortedDeps = [...(allDeposits || [])]
-            .sort((a, b) => String(b.deposit_date || b.created_at || '').localeCompare(String(a.deposit_date || a.created_at || '')))
-            .slice(0, 3);
-
-        if (sortedDeps.length > 0) {
-            timelineEl.innerHTML = sortedDeps.map(dep => {
-                const dateLabel = typeof formatDate === 'function' ? formatDate(dep.deposit_date || (dep.created_at || '').slice(0, 10)) : (dep.deposit_date || '');
-                const gTitle = stripHTML(goalTitleMap.get(String(dep.goal_id)) || 'Meta financeira');
-                return `
-                    <div class="recent-deposit-item">
-                        <span class="recent-deposit-dot" aria-hidden="true"></span>
-                        <div class="recent-deposit-info">
-                            <div class="recent-deposit-top">${dateLabel} &bull; <strong>${formatCurrency(Number(dep.amount) || 0)}</strong></div>
-                            <div class="recent-deposit-goal">${gTitle}</div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            if (historyBtn) {
-                historyBtn.disabled = false;
-                historyBtn.onclick = () => openGoalYieldModal(sortedDeps[0].goal_id);
             }
-        } else {
-            timelineEl.innerHTML = '<div class="recent-deposits-empty">Nenhum aporte registrado ainda.</div>';
-            if (historyBtn) {
-                const fallbackGoal = (goals || []).find(g => !g.deleted_at && (g.type === 'financial' || !g.type));
-                historyBtn.disabled = !fallbackGoal;
-                historyBtn.onclick = fallbackGoal ? () => openGoalYieldModal(fallbackGoal.id) : null;
-            }
-        }
+        }));
     }
 }
 
