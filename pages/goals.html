@@ -888,6 +888,105 @@
     </div>
 
     <!-- ==========================================
+    MODAL - SIMULADOR DE RENDIMENTO CDI (SOMENTE SIMULAÇÃO)
+    ========================================== -->
+    <div class="modal-overlay" id="cdiSimulatorOverlay" role="dialog"
+        aria-modal="true" aria-labelledby="cdiSimulatorTitle">
+        <div class="modal hidden goals-companion-modal cdi-simulator-modal" id="cdiSimulatorModal">
+            <div class="modal-header">
+                <div>
+                    <div class="sub" id="cdiSimulatorSubtitle"><i class="fas fa-sliders-h" aria-hidden="true"></i> Simulação livre em CDI (sem alterar metas)</div>
+                    <h3 id="cdiSimulatorTitle">Simulador de Rendimento CDI</h3>
+                </div>
+                <button type="button" class="modal-close" id="closeCdiSimulatorModal" aria-label="Fechar simulador">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="modal-body companion-modal-body cdi-sim-body">
+                <div class="cdi-sim-rate-banner">
+                    <span><i class="fas fa-coins" aria-hidden="true"></i> Taxa CDI Base: <strong class="tabular-num" id="simBaseCdiRateLabel">10,65% a.a.</strong></span>
+                    <span class="cdi-sim-readonly-pill"><i class="fas fa-shield-alt" aria-hidden="true"></i> Modo Simulação</span>
+                </div>
+
+                <div class="cdi-sim-form-grid">
+                    <div class="cdi-sim-field cdi-sim-field-full" id="simGoalSelectWrap">
+                        <label for="simGoalSelect">Usar dados de uma meta existente (opcional)</label>
+                        <select id="simGoalSelect">
+                            <option value="">Simulação livre (valores personalizados)</option>
+                        </select>
+                    </div>
+                    <div class="cdi-sim-field">
+                        <label for="simInitialAmount">Valor inicial (R$)</label>
+                        <input type="text" id="simInitialAmount" inputmode="decimal" value="1.000,00" placeholder="1.000,00">
+                    </div>
+                    <div class="cdi-sim-field">
+                        <label for="simMonthlyAmount">Aporte mensal (R$)</label>
+                        <input type="text" id="simMonthlyAmount" inputmode="decimal" value="300,00" placeholder="300,00">
+                    </div>
+                    <div class="cdi-sim-field">
+                        <label for="simMonths">Prazo (meses)</label>
+                        <input type="number" id="simMonths" min="1" max="360" step="1" value="12">
+                    </div>
+                    <div class="cdi-sim-field">
+                        <label for="simCdiPercent">Rentabilidade (% do CDI)</label>
+                        <input type="number" id="simCdiPercent" min="1" max="500" step="1" value="100">
+                    </div>
+                </div>
+
+                <div class="cdi-sim-presets" role="group" aria-label="Atalhos de prazo">
+                    <span class="cdi-sim-presets-label">Prazo rápido:</span>
+                    <button type="button" class="cdi-sim-preset-btn" data-sim-months="6">6 meses</button>
+                    <button type="button" class="cdi-sim-preset-btn active" data-sim-months="12">12 meses</button>
+                    <button type="button" class="cdi-sim-preset-btn" data-sim-months="24">24 meses</button>
+                    <button type="button" class="cdi-sim-preset-btn" data-sim-months="60">60 meses</button>
+                </div>
+
+                <div class="cdi-sim-results-grid">
+                    <div class="cdi-sim-result-card">
+                        <span class="cdi-sim-res-label">Total Investido</span>
+                        <strong class="cdi-sim-res-value tabular-num" id="simOutInvested">R$ 0,00</strong>
+                    </div>
+                    <div class="cdi-sim-result-card is-yield">
+                        <span class="cdi-sim-res-label">Rendimento Bruto</span>
+                        <strong class="cdi-sim-res-value tabular-num" id="simOutGrossYield">+ R$ 0,00</strong>
+                    </div>
+                    <div class="cdi-sim-result-card is-tax">
+                        <span class="cdi-sim-res-label" id="simOutTaxLabel">IR Estimado</span>
+                        <strong class="cdi-sim-res-value tabular-num" id="simOutTax">- R$ 0,00</strong>
+                    </div>
+                    <div class="cdi-sim-result-card is-net">
+                        <span class="cdi-sim-res-label">Saldo Líquido Final</span>
+                        <strong class="cdi-sim-res-value tabular-num" id="simOutNetTotal">R$ 0,00</strong>
+                    </div>
+                </div>
+
+                <div class="cdi-sim-breakdown">
+                    <div class="cdi-sim-breakdown-top">
+                        <span>Rendimento líquido estimado: <strong class="tabular-num" id="simOutNetYield">+ R$ 0,00</strong></span>
+                        <span class="cdi-sim-gain-badge tabular-num" id="simOutGainPct">+0,00%</span>
+                    </div>
+                    <div class="cdi-sim-bar-track" aria-hidden="true">
+                        <div class="cdi-sim-bar-principal" id="simBarPrincipal" style="width: 85%;"></div>
+                        <div class="cdi-sim-bar-yield" id="simBarYield" style="width: 15%;"></div>
+                    </div>
+                    <div class="cdi-sim-bar-legend">
+                        <span><i class="fas fa-circle is-p" aria-hidden="true"></i> Capital aportado (<span id="simLegendPrincipalPct">0%</span>)</span>
+                        <span><i class="fas fa-circle is-y" aria-hidden="true"></i> Juros líquidos (<span id="simLegendYieldPct">0%</span>)</span>
+                    </div>
+                </div>
+
+                <p class="cdi-sim-disclaimer" id="simDisclaimer">
+                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                    Esta é apenas uma projeção simulada em memória. Nenhuma meta é criada e nenhuma movimentação real é registrada.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="closeCdiSimulatorFooterBtn">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
     TOAST
     ========================================== -->
     <div id="toast" class="toast hidden" role="alert" aria-live="polite" aria-atomic="true"></div>
@@ -1420,20 +1519,185 @@
                 }
             }
 
-            function openPreferredSimulationModal() {
-                const targetGoal = cachedGoalsList.find(g => (g.type === 'financial' || !g.type) && Number(g.current_amount) > 0)
-                    || cachedGoalsList.find(g => g.type === 'financial' || !g.type);
-                if (targetGoal && typeof window.openGoalYieldModal === 'function') {
-                    window.openGoalYieldModal(targetGoal.id);
-                    return;
+            function parseSimNumber(rawVal) {
+                const str = String(rawVal || '').trim();
+                if (!str) return 0;
+                if (typeof window.parseBrazilianNumber === 'function' && str.includes(',')) {
+                    const v = window.parseBrazilianNumber(str);
+                    return Number.isFinite(v) ? Math.max(0, v) : 0;
                 }
-                if (typeof window.openModal === 'function') {
-                    if (typeof window.showToast === 'function') {
-                        window.showToast('Crie uma meta financeira para simular aportes e rendimento CDI.', 'info');
-                    }
-                    window.openModal();
+                const normalized = str.includes(',')
+                    ? str.replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '')
+                    : str.replace(/[^\d.-]/g, '');
+                const n = parseFloat(normalized);
+                return Number.isFinite(n) ? Math.max(0, n) : 0;
+            }
+
+            function formatSimInputMoney(val) {
+                const n = Math.max(0, Number(val) || 0);
+                return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function getSimIrRate(daysPassed) {
+                if (daysPassed <= 180) return 0.225;
+                if (daysPassed <= 360) return 0.200;
+                if (daysPassed <= 720) return 0.175;
+                return 0.150;
+            }
+
+            function getCurrentAnnualCdiPct() {
+                if (cachedCdiStats && Number.isFinite(parseFloat(cachedCdiStats.annualizedRate))) {
+                    const parsed = parseFloat(cachedCdiStats.annualizedRate);
+                    if (parsed > 0) return parsed;
+                }
+                const txt = document.getElementById('cdiStatusText')?.textContent || '';
+                const m = txt.match(/~?([\d.,]+)\s*%\s*a\.a\./i);
+                if (m && m[1]) {
+                    const parsed = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
+                    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+                }
+                return 10.65;
+            }
+
+            function populateSimGoalOptions() {
+                const selectEl = document.getElementById('simGoalSelect');
+                if (!selectEl) return;
+                const prev = selectEl.value;
+                const financialGoals = cachedGoalsList.filter(g => g && !g.deleted_at && (g.type === 'financial' || !g.type));
+                selectEl.innerHTML = '<option value="">Simulação livre (valores personalizados)</option>' +
+                    financialGoals.map(function (g) {
+                        const cur = Number(g._confirmedAmount ?? g.current_amount) || 0;
+                        return '<option value="' + esc(g.id) + '">' + esc(g.title) + ' (' + esc(fmtMoney(cur)) + ' · ' + (parseFloat(g.cdi_percent) || 100) + '% CDI)</option>';
+                    }).join('');
+                if (prev && financialGoals.some(g => String(g.id) === String(prev))) {
+                    selectEl.value = prev;
                 }
             }
+
+            function recalculateCdiSimulation() {
+                const initial = parseSimNumber(document.getElementById('simInitialAmount')?.value);
+                const monthly = parseSimNumber(document.getElementById('simMonthlyAmount')?.value);
+                const monthsRaw = parseInt(document.getElementById('simMonths')?.value || '12', 10);
+                const months = Math.max(1, Math.min(360, Number.isFinite(monthsRaw) ? monthsRaw : 12));
+                const cdiPctRaw = parseFloat(document.getElementById('simCdiPercent')?.value || '100');
+                const cdiPct = Math.max(1, Math.min(500, Number.isFinite(cdiPctRaw) ? cdiPctRaw : 100));
+
+                const annualBasePct = getCurrentAnnualCdiPct();
+                const rateLabelEl = document.getElementById('simBaseCdiRateLabel');
+                if (rateLabelEl) {
+                    rateLabelEl.textContent = annualBasePct.toFixed(2).replace('.', ',') + '% a.a.';
+                }
+
+                const annualEffective = (annualBasePct / 100) * (cdiPct / 100);
+                const monthlyRate = Math.pow(1 + annualEffective, 1 / 12) - 1;
+
+                let totalInvested = initial;
+                let totalGrossYield = 0;
+                let totalIrTax = 0;
+
+                if (initial > 0) {
+                    const grossInit = initial * (Math.pow(1 + monthlyRate, months) - 1);
+                    const irInit = grossInit * getSimIrRate(months * 30);
+                    totalGrossYield += grossInit;
+                    totalIrTax += irInit;
+                }
+
+                if (monthly > 0) {
+                    for (let m = 1; m <= months; m++) {
+                        const remMonths = months - m + 1;
+                        const grossDep = monthly * (Math.pow(1 + monthlyRate, remMonths) - 1);
+                        const irDep = grossDep * getSimIrRate(remMonths * 30);
+                        totalInvested += monthly;
+                        totalGrossYield += grossDep;
+                        totalIrTax += irDep;
+                    }
+                }
+
+                const netYield = Math.max(0, totalGrossYield - totalIrTax);
+                const netTotal = totalInvested + netYield;
+                const gainPct = totalInvested > 0 ? (netYield / totalInvested) * 100 : 0;
+                const maxDays = months * 30;
+                const bracketPct = (getSimIrRate(maxDays) * 100).toFixed(1).replace('.', ',');
+
+                const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                setTxt('simOutInvested', fmtMoney(totalInvested));
+                setTxt('simOutGrossYield', '+ ' + fmtMoney(totalGrossYield));
+                setTxt('simOutTax', '- ' + fmtMoney(totalIrTax));
+                setTxt('simOutTaxLabel', 'IR Estimado (' + bracketPct + '%)');
+                setTxt('simOutNetTotal', fmtMoney(netTotal));
+                setTxt('simOutNetYield', '+ ' + fmtMoney(netYield));
+                setTxt('simOutGainPct', '+' + gainPct.toFixed(2).replace('.', ',') + '%');
+
+                const pShare = netTotal > 0 ? Math.max(5, Math.min(100, Math.round((totalInvested / netTotal) * 100))) : 100;
+                const yShare = Math.max(0, 100 - pShare);
+                const barP = document.getElementById('simBarPrincipal');
+                const barY = document.getElementById('simBarYield');
+                if (barP) barP.style.width = pShare + '%';
+                if (barY) barY.style.width = yShare + '%';
+                setTxt('simLegendPrincipalPct', pShare + '%');
+                setTxt('simLegendYieldPct', yShare + '%');
+
+                document.querySelectorAll('.cdi-sim-preset-btn').forEach(function (b) {
+                    b.classList.toggle('active', parseInt(b.getAttribute('data-sim-months'), 10) === months);
+                });
+            }
+
+            function openCdiSimulatorModal(source) {
+                const overlay = document.getElementById('cdiSimulatorOverlay');
+                const modal = document.getElementById('cdiSimulatorModal');
+                if (!overlay || !modal) return;
+
+                populateSimGoalOptions();
+
+                const selectEl = document.getElementById('simGoalSelect');
+                const initialEl = document.getElementById('simInitialAmount');
+                const monthlyEl = document.getElementById('simMonthlyAmount');
+                const monthsEl = document.getElementById('simMonths');
+                const cdiPctEl = document.getElementById('simCdiPercent');
+                const subEl = document.getElementById('cdiSimulatorSubtitle');
+
+                const financialGoals = cachedGoalsList.filter(g => g && !g.deleted_at && (g.type === 'financial' || !g.type));
+                const preferredGoal = financialGoals.find(g => Number(g._confirmedAmount ?? g.current_amount) > 0) || financialGoals[0] || null;
+                const totalAportado = cachedCdiStats ? Number(cachedCdiStats.totalAportado || 0) : 0;
+                const effectiveCdi = cachedCdiStats && cachedCdiStats.effectiveCdiPercent ? cachedCdiStats.effectiveCdiPercent : 100;
+
+                if (source === 'tip') {
+                    if (subEl) subEl.innerHTML = '<i class="fas fa-lightbulb" aria-hidden="true"></i> Projeção de aportes mensais com rendimento CDI';
+                    const acc = parseMoneyText(document.getElementById('statsTotalAccumulated')?.textContent);
+                    const tgt = parseMoneyText(document.getElementById('statsGlobalTarget')?.textContent);
+                    const rem = Math.max(0, tgt - acc);
+                    if (selectEl) selectEl.value = preferredGoal ? String(preferredGoal.id) : '';
+                    if (initialEl) initialEl.value = formatSimInputMoney(acc > 0 ? acc : (totalAportado > 0 ? totalAportado : 1000));
+                    if (monthlyEl) monthlyEl.value = formatSimInputMoney(rem > 0 ? Math.max(100, Math.round(rem / 12)) : 500);
+                    if (monthsEl) monthsEl.value = '12';
+                    if (cdiPctEl) cdiPctEl.value = String(effectiveCdi);
+                } else {
+                    if (subEl) subEl.innerHTML = '<i class="fas fa-sliders-h" aria-hidden="true"></i> Simulação livre em CDI (sem alterar metas)';
+                    if (selectEl) selectEl.value = preferredGoal ? String(preferredGoal.id) : '';
+                    const initAmt = totalAportado > 0 ? totalAportado : (preferredGoal ? (Number(preferredGoal._confirmedAmount ?? preferredGoal.current_amount) || 1000) : 1000);
+                    if (initialEl) initialEl.value = formatSimInputMoney(initAmt);
+                    if (monthlyEl) monthlyEl.value = formatSimInputMoney(300);
+                    if (monthsEl) monthsEl.value = '12';
+                    if (cdiPctEl) cdiPctEl.value = String(preferredGoal ? (parseFloat(preferredGoal.cdi_percent) || effectiveCdi) : effectiveCdi);
+                }
+
+                recalculateCdiSimulation();
+
+                document.body.classList.add('no-scroll');
+                overlay.classList.add('show');
+                modal.classList.remove('hidden');
+                setTimeout(function () {
+                    document.getElementById('simInitialAmount')?.focus();
+                }, 80);
+            }
+            window.openCdiSimulatorModal = openCdiSimulatorModal;
+
+            function closeCdiSimulatorModal() {
+                document.getElementById('cdiSimulatorModal')?.classList.add('hidden');
+                document.getElementById('cdiSimulatorOverlay')?.classList.remove('show');
+                document.body.classList.remove('no-scroll');
+            }
+            window.closeCdiSimulatorModal = closeCdiSimulatorModal;
 
             function openAllConquestsModal() {
                 const overlay = document.getElementById('allConquestsOverlay');
@@ -1600,8 +1864,49 @@
                     });
                 });
 
-                document.getElementById('btnCdiSimulate')?.addEventListener('click', openPreferredSimulationModal);
-                document.getElementById('btnTipSimulate')?.addEventListener('click', openPreferredSimulationModal);
+                document.getElementById('btnCdiSimulate')?.addEventListener('click', function () {
+                    openCdiSimulatorModal('cdi');
+                });
+                document.getElementById('btnTipSimulate')?.addEventListener('click', function () {
+                    openCdiSimulatorModal('tip');
+                });
+                document.getElementById('closeCdiSimulatorModal')?.addEventListener('click', function () {
+                    closeCdiSimulatorModal();
+                });
+                document.getElementById('closeCdiSimulatorFooterBtn')?.addEventListener('click', function () {
+                    closeCdiSimulatorModal();
+                });
+                document.getElementById('cdiSimulatorOverlay')?.addEventListener('click', function (ev) {
+                    if (ev.target === ev.currentTarget) {
+                        closeCdiSimulatorModal();
+                    }
+                });
+                document.getElementById('simGoalSelect')?.addEventListener('change', function (ev) {
+                    const gid = ev.target.value;
+                    if (gid) {
+                        const g = cachedGoalsList.find(item => String(item.id) === String(gid));
+                        if (g) {
+                            const cur = Number(g._confirmedAmount ?? g.current_amount) || 0;
+                            const initEl = document.getElementById('simInitialAmount');
+                            const cdiEl = document.getElementById('simCdiPercent');
+                            if (initEl) initEl.value = formatSimInputMoney(cur);
+                            if (cdiEl) cdiEl.value = String(parseFloat(g.cdi_percent) || 100);
+                        }
+                    }
+                    recalculateCdiSimulation();
+                });
+                ['simInitialAmount', 'simMonthlyAmount', 'simMonths', 'simCdiPercent'].forEach(function (id) {
+                    document.getElementById(id)?.addEventListener('input', recalculateCdiSimulation);
+                });
+                document.querySelectorAll('.cdi-sim-preset-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const m = btn.getAttribute('data-sim-months');
+                        const monthsEl = document.getElementById('simMonths');
+                        if (monthsEl && m) monthsEl.value = m;
+                        recalculateCdiSimulation();
+                    });
+                });
+
                 document.getElementById('btnConquestsSeeAll')?.addEventListener('click', openAllConquestsModal);
                 document.getElementById('btnRecentSeeHistory')?.addEventListener('click', openAllMovementsModal);
                 document.getElementById('btnKpiDetails')?.addEventListener('click', function () {
@@ -1613,39 +1918,8 @@
                     if (ev.key === 'Escape') {
                         closeAllConquestsModal();
                         closeAllMovementsModal();
+                        closeCdiSimulatorModal();
                     }
-                });
-
-                window.addEventListener('tonu:goals-stats-updated', function (ev) {
-                    const detail = ev?.detail || {};
-                    if (Array.isArray(detail.goals)) {
-                        cachedGoalsList = detail.goals.filter(g => g && !g.deleted_at);
-                    }
-                    syncHeaderCycleDisplay();
-                    renderSidePanels();
-                    updateContextualTip();
-                    fetchCompanionAuxData(false);
-                });
-
-                window.addEventListener('tonu:goals-ui-updated', function (ev) {
-                    const detail = ev?.detail || {};
-                    if (Array.isArray(detail.goals)) {
-                        cachedGoalsList = detail.goals.filter(g => g && !g.deleted_at);
-                    }
-                    if (Array.isArray(detail.deposits)) {
-                        cachedDepositsList = detail.deposits;
-                    }
-                    if (detail.cdiStats) {
-                        cachedCdiStats = detail.cdiStats;
-                    }
-                    syncHeaderCycleDisplay();
-                    renderSidePanels();
-                    renderEvolutionChart();
-                    updateContextualTip();
-                });
-
-                window.addEventListener('tonu:goals-reconciled', function () {
-                    fetchCompanionAuxData(true);
                 });
 
                 if (typeof MutationObserver === 'function') {
@@ -1664,6 +1938,38 @@
 
                 syncHeaderCycleDisplay();
                 fetchCompanionAuxData(false);
+            });
+
+            window.addEventListener('tonu:goals-stats-updated', function (ev) {
+                const detail = ev?.detail || {};
+                if (Array.isArray(detail.goals)) {
+                    cachedGoalsList = detail.goals.filter(g => g && !g.deleted_at);
+                }
+                syncHeaderCycleDisplay();
+                renderSidePanels();
+                updateContextualTip();
+                fetchCompanionAuxData(false);
+            });
+
+            window.addEventListener('tonu:goals-ui-updated', function (ev) {
+                const detail = ev?.detail || {};
+                if (Array.isArray(detail.goals)) {
+                    cachedGoalsList = detail.goals.filter(g => g && !g.deleted_at);
+                }
+                if (Array.isArray(detail.deposits)) {
+                    cachedDepositsList = detail.deposits;
+                }
+                if (detail.cdiStats) {
+                    cachedCdiStats = detail.cdiStats;
+                }
+                syncHeaderCycleDisplay();
+                renderSidePanels();
+                renderEvolutionChart();
+                updateContextualTip();
+            });
+
+            window.addEventListener('tonu:goals-reconciled', function () {
+                fetchCompanionAuxData(true);
             });
         })();
     </script>

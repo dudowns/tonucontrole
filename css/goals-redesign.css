@@ -2078,6 +2078,265 @@ body.goals-page .companion-empty-item {
     font-size: 12.5px;
 }
 
+/* Simulador de Rendimento CDI */
+body.goals-page .cdi-simulator-modal {
+    max-width: 600px;
+}
+
+body.goals-page .cdi-sim-rate-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 13px;
+    border-radius: 11px;
+    background: #EFF6FF;
+    border: 1px solid #CFE0FA;
+    font-size: 12px;
+    color: #1E3A8A;
+}
+
+body.goals-page .cdi-sim-rate-banner i {
+    color: #2563EB;
+    margin-right: 4px;
+}
+
+body.goals-page .cdi-sim-readonly-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    background: #FFFFFF;
+    border: 1px solid rgba(37, 99, 235, 0.24);
+    color: #1D4ED8;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+body.goals-page .cdi-sim-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+body.goals-page .cdi-sim-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+body.goals-page .cdi-sim-field-full {
+    grid-column: 1 / -1;
+}
+
+body.goals-page .cdi-sim-field label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+}
+
+body.goals-page .cdi-sim-field input,
+body.goals-page .cdi-sim-field select {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid #DCE6F7;
+    background: #FFFFFF;
+    color: #172554;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+body.goals-page .cdi-sim-presets {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+body.goals-page .cdi-sim-presets-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748B;
+    margin-right: 2px;
+}
+
+body.goals-page .cdi-sim-preset-btn {
+    height: 27px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    border: 1px solid #DCE6F7;
+    background: #F8FAFF;
+    color: #475569;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+body.goals-page .cdi-sim-preset-btn.active,
+body.goals-page .cdi-sim-preset-btn:hover {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+}
+
+body.goals-page .cdi-sim-results-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+@media (max-width: 600px) {
+    body.goals-page .cdi-sim-results-grid,
+    body.goals-page .cdi-sim-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+body.goals-page .cdi-sim-result-card {
+    padding: 10px;
+    border-radius: 11px;
+    background: #F8FAFF;
+    border: 1px solid #E2EAF6;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+body.goals-page .cdi-sim-result-card.is-yield {
+    background: #ECFDF5;
+    border-color: rgba(16, 185, 129, 0.28);
+}
+
+body.goals-page .cdi-sim-result-card.is-tax {
+    background: #FFF1F2;
+    border-color: rgba(244, 63, 94, 0.24);
+}
+
+body.goals-page .cdi-sim-result-card.is-net {
+    background: #EFF6FF;
+    border-color: rgba(37, 99, 235, 0.30);
+}
+
+body.goals-page .cdi-sim-res-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748B;
+}
+
+body.goals-page .cdi-sim-res-value {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #172554;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.goals-page .cdi-sim-result-card.is-yield .cdi-sim-res-value {
+    color: #059669;
+}
+
+body.goals-page .cdi-sim-result-card.is-tax .cdi-sim-res-value {
+    color: #E11D48;
+}
+
+body.goals-page .cdi-sim-result-card.is-net .cdi-sim-res-value {
+    color: #1D4ED8;
+}
+
+body.goals-page .cdi-sim-breakdown {
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: #F8FAFF;
+    border: 1px solid #DCE6F7;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.goals-page .cdi-sim-breakdown-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #334155;
+}
+
+body.goals-page .cdi-sim-breakdown-top strong {
+    color: #059669;
+}
+
+body.goals-page .cdi-sim-gain-badge {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+body.goals-page .cdi-sim-bar-track {
+    height: 8px;
+    border-radius: 9999px;
+    overflow: hidden;
+    background: #E2E8F0;
+    display: flex;
+}
+
+body.goals-page .cdi-sim-bar-principal {
+    background: #2563EB;
+    transition: width 0.2s ease;
+}
+
+body.goals-page .cdi-sim-bar-yield {
+    background: #10B981;
+    transition: width 0.2s ease;
+}
+
+body.goals-page .cdi-sim-bar-legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: #64748B;
+    font-weight: 600;
+}
+
+body.goals-page .cdi-sim-bar-legend i.is-p {
+    color: #2563EB;
+    font-size: 8px;
+    margin-right: 4px;
+}
+
+body.goals-page .cdi-sim-bar-legend i.is-y {
+    color: #10B981;
+    font-size: 8px;
+    margin-right: 4px;
+}
+
+body.goals-page .cdi-sim-disclaimer {
+    margin: 0;
+    font-size: 11px;
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
 /* ==========================================================================
    MODO RESPONSIVO (< 1024px caso Desktop HTML seja aberto em janela estreita)
    ========================================================================== */
@@ -2468,4 +2727,110 @@ html.dark-theme body.goals-page .goals-tip-text span,
 body.dark-theme.goals-page .goals-tip-text span,
 [data-theme="dark"] body.goals-page .goals-tip-text span {
     color: #CBD5E1 !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-rate-banner,
+body.dark-theme.goals-page .cdi-sim-rate-banner,
+[data-theme="dark"] body.goals-page .cdi-sim-rate-banner {
+    background: rgba(37, 99, 235, 0.18) !important;
+    border-color: rgba(96, 165, 250, 0.30) !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-readonly-pill,
+body.dark-theme.goals-page .cdi-sim-readonly-pill,
+[data-theme="dark"] body.goals-page .cdi-sim-readonly-pill {
+    background: #0F172A !important;
+    border-color: rgba(96, 165, 250, 0.34) !important;
+    color: #93C5FD !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-field label,
+body.dark-theme.goals-page .cdi-sim-field label,
+[data-theme="dark"] body.goals-page .cdi-sim-field label,
+html.dark-theme body.goals-page .cdi-sim-presets-label,
+body.dark-theme.goals-page .cdi-sim-presets-label,
+[data-theme="dark"] body.goals-page .cdi-sim-presets-label,
+html.dark-theme body.goals-page .cdi-sim-res-label,
+body.dark-theme.goals-page .cdi-sim-res-label,
+[data-theme="dark"] body.goals-page .cdi-sim-res-label,
+html.dark-theme body.goals-page .cdi-sim-bar-legend,
+body.dark-theme.goals-page .cdi-sim-bar-legend,
+[data-theme="dark"] body.goals-page .cdi-sim-bar-legend,
+html.dark-theme body.goals-page .cdi-sim-disclaimer,
+body.dark-theme.goals-page .cdi-sim-disclaimer,
+[data-theme="dark"] body.goals-page .cdi-sim-disclaimer {
+    color: #94A3B8 !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-field input,
+body.dark-theme.goals-page .cdi-sim-field input,
+[data-theme="dark"] body.goals-page .cdi-sim-field input,
+html.dark-theme body.goals-page .cdi-sim-field select,
+body.dark-theme.goals-page .cdi-sim-field select,
+[data-theme="dark"] body.goals-page .cdi-sim-field select,
+html.dark-theme body.goals-page .cdi-sim-preset-btn,
+body.dark-theme.goals-page .cdi-sim-preset-btn,
+[data-theme="dark"] body.goals-page .cdi-sim-preset-btn,
+html.dark-theme body.goals-page .cdi-sim-result-card,
+body.dark-theme.goals-page .cdi-sim-result-card,
+[data-theme="dark"] body.goals-page .cdi-sim-result-card,
+html.dark-theme body.goals-page .cdi-sim-breakdown,
+body.dark-theme.goals-page .cdi-sim-breakdown,
+[data-theme="dark"] body.goals-page .cdi-sim-breakdown {
+    background: #0F172A !important;
+    border-color: #223254 !important;
+    color: #F8FAFC !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-preset-btn.active,
+body.dark-theme.goals-page .cdi-sim-preset-btn.active,
+[data-theme="dark"] body.goals-page .cdi-sim-preset-btn.active,
+html.dark-theme body.goals-page .cdi-sim-preset-btn:hover,
+body.dark-theme.goals-page .cdi-sim-preset-btn:hover,
+[data-theme="dark"] body.goals-page .cdi-sim-preset-btn:hover {
+    background: #2563EB !important;
+    border-color: #2563EB !important;
+    color: #FFFFFF !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-res-value,
+body.dark-theme.goals-page .cdi-sim-res-value,
+[data-theme="dark"] body.goals-page .cdi-sim-res-value {
+    color: #F8FAFC !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-result-card.is-yield .cdi-sim-res-value,
+body.dark-theme.goals-page .cdi-sim-result-card.is-yield .cdi-sim-res-value,
+[data-theme="dark"] body.goals-page .cdi-sim-result-card.is-yield .cdi-sim-res-value,
+html.dark-theme body.goals-page .cdi-sim-breakdown-top strong,
+body.dark-theme.goals-page .cdi-sim-breakdown-top strong,
+[data-theme="dark"] body.goals-page .cdi-sim-breakdown-top strong {
+    color: #34D399 !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-result-card.is-tax .cdi-sim-res-value,
+body.dark-theme.goals-page .cdi-sim-result-card.is-tax .cdi-sim-res-value,
+[data-theme="dark"] body.goals-page .cdi-sim-result-card.is-tax .cdi-sim-res-value {
+    color: #FB7185 !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-result-card.is-net .cdi-sim-res-value,
+body.dark-theme.goals-page .cdi-sim-result-card.is-net .cdi-sim-res-value,
+[data-theme="dark"] body.goals-page .cdi-sim-result-card.is-net .cdi-sim-res-value {
+    color: #60A5FA !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-breakdown-top,
+body.dark-theme.goals-page .cdi-sim-breakdown-top,
+[data-theme="dark"] body.goals-page .cdi-sim-breakdown-top {
+    color: #E2E8F0 !important;
+}
+
+html.dark-theme body.goals-page .cdi-sim-gain-badge,
+body.dark-theme.goals-page .cdi-sim-gain-badge,
+[data-theme="dark"] body.goals-page .cdi-sim-gain-badge {
+    background: rgba(16, 185, 129, 0.18) !important;
+    border-color: rgba(52, 211, 153, 0.30) !important;
+    color: #6EE7B7 !important;
 }
