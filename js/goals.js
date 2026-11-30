@@ -38,6 +38,33 @@ let cachedDividendsUpdatedAt = null;
 let confirmedGoalsCache = [];
 const inFlightGoalActions = new Set();
 let loadGoalsSeq = 0;
+let supportsGoalsDeletedAtColumn = null; // null = desconhecido, true = V3 (com deleted_at), false = V2 (sem deleted_at)
+let goalsListenersBound = false;
+
+function sanitizeCssHexColor(color, fallback = '#4338CA') {
+    const val = String(color || '').trim();
+    return /^#[0-9a-fA-F]{3,8}$/.test(val) ? val : fallback;
+}
+
+function isMissingGoalsDeletedAtError(error) {
+    if (!error) return false;
+    const code = String(error.code || '').toUpperCase();
+    const combined = `${error.message || ''} ${error.details || ''} ${error.hint || ''}`.toLowerCase();
+    if (combined.includes('deleted_at')) return true;
+    if (code === '42703') {
+        return !combined.includes('target_year') && !combined.includes('postponed_to');
+    }
+    if (code === 'PGRST204') {
+        return combined.includes('deleted_at');
+    }
+    return false;
+}
+
+function isMissingGoalsCycleColumnError(error) {
+    if (!error) return false;
+    const combined = `${error.message || ''} ${error.details || ''} ${error.hint || ''}`.toLowerCase();
+    return combined.includes('target_year') || combined.includes('postponed_to');
+}
 
 function roundGoalAmount(value) {
     const n = Number(value);
@@ -598,11 +625,15 @@ function updateTemporalHeader() {
     const stepper = document.getElementById('yearStepperWrapper');
     const cycleTitle = document.getElementById('cycleTitle');
     const cycleSubtitle = document.getElementById('cycleSubtitle');
+    const headerCycleDisplay = document.getElementById('headerCycleDisplay');
 
     if (currentTemporalMode === 'continuous') {
         if (stepper) {
             stepper.style.opacity = '0.4';
             stepper.style.pointerEvents = 'none';
+        }
+        if (headerCycleDisplay) {
+            headerCycleDisplay.textContent = 'Longo Prazo';
         }
         if (badgeStatus) {
             badgeStatus.textContent = 'Permanente';
@@ -620,6 +651,9 @@ function updateTemporalHeader() {
             stepper.style.pointerEvents = 'auto';
         }
         if (labelYear) labelYear.textContent = currentCycleYear;
+        if (headerCycleDisplay) {
+            headerCycleDisplay.textContent = `Ciclo ${currentCycleYear}`;
+        }
 
         if (badgeStatus) {
             const realCurrentYear = new Date().getFullYear();
@@ -692,31 +726,49 @@ async function postponeGoal(goalId, targetYear) {
     }
 
     try {
-        let { data, error } = await supabaseClient
-            .from('goals')
-            .update({
-                deadline: updatePayload.deadline,
-                target_year: nextYear,
-                postponed_to: nextYear,
-                updated_at: updatedAt
-            })
-            .eq('id', goal.id)
-            .eq('user_id', currentUser.id)
-            .is('deleted_at', null)
-            .select()
-            .maybeSingle();
-
-        if (error && error.message && (error.message.includes('target_year') || error.message.includes('postponed_to'))) {
-            const fallbackRes = await supabaseClient
-                .from('goals')
-                .update({
+        const buildPostponeQuery = (useCycleCols, useDeletedAtFilter) => {
+            const updateObj = useCycleCols
+                ? {
+                    deadline: updatePayload.deadline,
+                    target_year: nextYear,
+                    postponed_to: nextYear,
+                    updated_at: updatedAt
+                }
+                : {
                     deadline: updatePayload.deadline,
                     updated_at: updatedAt
-                })
+                };
+            let q = supabaseClient
+                .from('goals')
+                .update(updateObj)
                 .eq('id', goal.id)
-                .eq('user_id', currentUser.id)
-                .select()
-                .maybeSingle();
+                .eq('user_id', currentUser.id);
+            if (useDeletedAtFilter) {
+                q = q.is('deleted_at', null);
+            }
+            return q.select().maybeSingle();
+        };
+
+        let useCycleCols = true;
+        let useDeletedAtFilter = supportsGoalsDeletedAtColumn !== false;
+        let { data, error } = await buildPostponeQuery(useCycleCols, useDeletedAtFilter);
+        if (!error && useDeletedAtFilter && supportsGoalsDeletedAtColumn === null) {
+            supportsGoalsDeletedAtColumn = true;
+        }
+
+        for (let attempt = 0; attempt < 2 && error; attempt++) {
+            let shouldRetry = false;
+            if (useDeletedAtFilter && isMissingGoalsDeletedAtError(error)) {
+                supportsGoalsDeletedAtColumn = false;
+                useDeletedAtFilter = false;
+                shouldRetry = true;
+            }
+            if (useCycleCols && isMissingGoalsCycleColumnError(error)) {
+                useCycleCols = false;
+                shouldRetry = true;
+            }
+            if (!shouldRetry) break;
+            const fallbackRes = await buildPostponeQuery(useCycleCols, useDeletedAtFilter);
             data = fallbackRes.data;
             error = fallbackRes.error;
         }
@@ -973,6 +1025,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
+    setupGoalsPageEventListeners();
     updateTemporalHeader();
     populateCycleSelectOptions();
     await loadGoals();
@@ -996,20 +1049,28 @@ async function loadGoals() {
             return;
         }
 
-        let { data, error } = await supabaseClient
-            .from('goals')
-            .select('*')
-            .eq('user_id', currentUser.id)
-            .is('deleted_at', null)
-            .order('created_at', { ascending: false });
-
-        // Fallback seguro caso o banco remoto ainda esteja em V2 (sem deleted_at) antes da janela SQL V3
-        if (error && (error.code === '42703' || error.code === 'PGRST204' || (error.message && error.message.includes('deleted_at')))) {
-            const legacyRes = await supabaseClient
+        const buildLoadGoalsQuery = (useDeletedAtFilter) => {
+            let q = supabaseClient
                 .from('goals')
                 .select('*')
-                .eq('user_id', currentUser.id)
-                .order('created_at', { ascending: false });
+                .eq('user_id', currentUser.id);
+            if (useDeletedAtFilter) {
+                q = q.is('deleted_at', null);
+            }
+            return q.order('created_at', { ascending: false });
+        };
+
+        const usedDeletedAtFilter = supportsGoalsDeletedAtColumn !== false;
+        let { data, error } = await buildLoadGoalsQuery(usedDeletedAtFilter);
+
+        if (!error && usedDeletedAtFilter && supportsGoalsDeletedAtColumn === null) {
+            supportsGoalsDeletedAtColumn = true;
+        }
+
+        // Fallback seguro caso o banco remoto ainda esteja em V2 (sem deleted_at) antes da janela SQL V3
+        if (error && usedDeletedAtFilter && isMissingGoalsDeletedAtError(error)) {
+            supportsGoalsDeletedAtColumn = false;
+            const legacyRes = await buildLoadGoalsQuery(false);
             data = legacyRes.data;
             error = legacyRes.error;
         }
@@ -1021,7 +1082,7 @@ async function loadGoals() {
                 const container = document.getElementById('goalsContainer');
                 if (container) {
                     container.innerHTML = `
-                        <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
+                        <div class="empty-state goals-empty-state">
                             <span class="empty-icon">⚠️</span>
                             <h3>Erro de configuração</h3>
                             <p>A tabela de metas não foi encontrada. Execute o SQL de criação.</p>
@@ -1298,11 +1359,11 @@ window.renderFilteredGoals = renderFilteredGoals;
 function _emptyStateHtml() {
     if (allGoals.length > 0) {
         return `
-            <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
+            <div class="empty-state goals-empty-state">
                 <span class="empty-icon" aria-hidden="true"><i class="fas fa-calendar-alt"></i></span>
                 <h3>Nenhuma meta neste filtro ou ciclo</h3>
                 <p>Você não tem metas cadastradas para ${currentTemporalMode === 'continuous' ? 'Longo Prazo' : 'o ciclo de ' + currentCycleYear}.</p>
-                <button class="btn btn-primary" onclick="openModal()" style="margin-top:10px; font-size:12.5px;">
+                <button type="button" class="btn btn-primary goals-empty-cta is-compact" data-action="open-new-goal">
                     <i class="fas fa-plus" aria-hidden="true"></i> Criar meta para este ciclo
                 </button>
             </div>
@@ -1310,11 +1371,11 @@ function _emptyStateHtml() {
     }
 
     return `
-        <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
+        <div class="empty-state goals-empty-state">
             <span class="empty-icon" aria-hidden="true"><i class="fas fa-bullseye"></i></span>
             <h3>Nenhuma meta ainda</h3>
             <p>Defina seus objetivos e acompanhe seu progresso ano após ano!</p>
-            <button class="btn btn-primary" onclick="openModal()" style="margin-top:10px; font-size:13px;"
+            <button type="button" class="btn btn-primary goals-empty-cta" data-action="open-new-goal"
                 aria-label="Criar primeira meta">
                 <i class="fas fa-plus" aria-hidden="true"></i> Criar primeira meta
             </button>
@@ -1323,19 +1384,19 @@ function _emptyStateHtml() {
 }
 
 function _renderProjectCard(g, isComplete, goalYear) {
+    const safeId = stripHTML(String(g.id || ''));
     const completedDateText = g.completed_at ? formatDate(g.completed_at) : (g.deadline ? formatDate(g.deadline) : null);
     const isPostponed = !isComplete && (g.postponed_to || (g.target_year && g.target_year > currentCycleYear) || (typeof goalYear === 'number' && goalYear < currentCycleYear));
     const postponedYear = g.postponed_to || g.target_year || (currentCycleYear + 1);
 
     return `
         <div class="goal-card goal-card-project ${isComplete ? 'completed' : ''}"
-             style="--goal-accent-color: #2563EB;"
-             onclick="editGoal('${g.id}')">
+             data-goal-id="${safeId}">
 
             <div class="goal-card-body">
                 <div class="goal-card-top">
                     <button type="button" class="project-toggle-btn ${isComplete ? 'checked' : ''}"
-                            onclick="event.stopPropagation(); toggleHabitStatus('${g.id}')"
+                            data-action="toggle-habit" data-goal-id="${safeId}"
                             title="${isComplete ? 'Reabrir meta' : 'Marcar como Concluído!'}">
                         <i class="fas fa-check" aria-hidden="true"></i>
                     </button>
@@ -1375,24 +1436,24 @@ function _renderProjectCard(g, isComplete, goalYear) {
                         <span class="goal-progress-pct tabular-num">${isComplete ? '100%' : '0%'}</span>
                     </div>
                     <div class="goal-progress-track">
-                        <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${isComplete ? '100%' : '0%'};"></div>
+                        <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" data-progress-width="${isComplete ? 100 : 0}"></div>
                     </div>
                 </div>
             </div>
 
-            <div class="goal-actions-bar" onclick="event.stopPropagation();">
-                <button type="button" class="btn-card-action btn-toggle-project ${isComplete ? 'is-done' : ''}" onclick="toggleHabitStatus('${g.id}')">
+            <div class="goal-actions-bar">
+                <button type="button" class="btn-card-action btn-toggle-project ${isComplete ? 'is-done' : ''}" data-action="toggle-habit" data-goal-id="${safeId}">
                     <i class="fas ${isComplete ? 'fa-undo' : 'fa-check'}" aria-hidden="true"></i> ${isComplete ? 'Reabrir Meta' : 'Concluir Agora'}
                 </button>
                 ${!isComplete && currentCycleYear <= new Date().getFullYear() ? `
-                    <button type="button" class="btn-postpone-action" onclick="postponeGoal('${g.id}', ${currentCycleYear + 1})" title="Mover meta para o próximo ciclo">
+                    <button type="button" class="btn-postpone-action" data-action="postpone-goal" data-goal-id="${safeId}" data-target-year="${currentCycleYear + 1}" title="Mover meta para o próximo ciclo">
                         <i class="fas fa-arrow-right" aria-hidden="true"></i> Mover p/ ${currentCycleYear + 1}
                     </button>
                 ` : ''}
-                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes" aria-label="Editar meta">
+                <button type="button" class="btn-card-icon-only" data-action="edit-goal" data-goal-id="${safeId}" title="Editar detalhes" aria-label="Editar meta">
                     <i class="fas fa-pen" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta" aria-label="Excluir meta">
+                <button type="button" class="btn-card-icon-only danger" data-action="delete-goal" data-goal-id="${safeId}" title="Excluir meta" aria-label="Excluir meta">
                     <i class="fas fa-trash" aria-hidden="true"></i>
                 </button>
             </div>
@@ -1401,6 +1462,7 @@ function _renderProjectCard(g, isComplete, goalYear) {
 }
 
 function _renderDividendsCard(g, isComplete, goalYear) {
+    const safeId = stripHTML(String(g.id || ''));
     const targetAmount = Number(g.target_amount) || 1;
     const analysis = getDividendGoalAnalysis(targetAmount, goalYear);
     const monthlyDivs = analysis.currentMonthVal;
@@ -1418,8 +1480,7 @@ function _renderDividendsCard(g, isComplete, goalYear) {
 
     return `
         <div class="goal-card goal-card-dividends ${isComplete || isMonthlyTargetMet ? 'completed' : ''}"
-             style="--goal-accent-color: #10B981;"
-             onclick="editGoal('${g.id}')">
+             data-goal-id="${safeId}">
 
             <div class="goal-card-body">
                 <div class="goal-card-top">
@@ -1454,7 +1515,7 @@ function _renderDividendsCard(g, isComplete, goalYear) {
                         <span class="goal-progress-pct tabular-num is-emerald">${analysis.rawPercentMonth}%</span>
                     </div>
                     <div class="goal-progress-track">
-                        <div class="goal-progress-fill ${isComplete || isMonthlyTargetMet ? 'completed' : ''}" style="width: ${percent}%; background:#10B981;"></div>
+                        <div class="goal-progress-fill ${isComplete || isMonthlyTargetMet ? 'completed' : ''}" data-progress-width="${percent}"></div>
                     </div>
                     <div class="goal-sub-insight">
                         ${consistencyText}
@@ -1463,20 +1524,20 @@ function _renderDividendsCard(g, isComplete, goalYear) {
 
                 <div class="auto-sync-tag dividends">
                     <span><i class="fas fa-wallet" aria-hidden="true"></i> Proventos da carteira</span>
-                    <button type="button" class="auto-refresh-btn" onclick="event.stopPropagation(); refreshDividendsForGoals();" title="Recarregar proventos agora">
+                    <button type="button" class="auto-refresh-btn" data-action="refresh-dividends" title="Recarregar proventos agora">
                         <i class="fas fa-redo-alt" aria-hidden="true"></i> Atualizar
                     </button>
                 </div>
             </div>
 
-            <div class="goal-actions-bar" onclick="event.stopPropagation();">
-                <button type="button" class="btn-card-action btn-auto-link dividends" onclick="window.location.href='investments.html#proventos'">
+            <div class="goal-actions-bar">
+                <button type="button" class="btn-card-action btn-auto-link dividends" data-action="navigate" data-href="investments.html#proventos">
                     <i class="fas fa-chart-line" aria-hidden="true"></i> Ver Proventos
                 </button>
-                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes" aria-label="Editar meta">
+                <button type="button" class="btn-card-icon-only" data-action="edit-goal" data-goal-id="${safeId}" title="Editar detalhes" aria-label="Editar meta">
                     <i class="fas fa-pen" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta" aria-label="Excluir meta">
+                <button type="button" class="btn-card-icon-only danger" data-action="delete-goal" data-goal-id="${safeId}" title="Excluir meta" aria-label="Excluir meta">
                     <i class="fas fa-trash" aria-hidden="true"></i>
                 </button>
             </div>
@@ -1485,6 +1546,7 @@ function _renderDividendsCard(g, isComplete, goalYear) {
 }
 
 function _renderWealthCard(g, isComplete) {
+    const safeId = stripHTML(String(g.id || ''));
     const currentEquity = cachedTotalEquity || 0;
     const currentInvested = cachedTotalInvested || currentEquity;
     const targetAmount = Number(g.target_amount) || 1;
@@ -1502,8 +1564,7 @@ function _renderWealthCard(g, isComplete) {
 
     return `
         <div class="goal-card goal-card-wealth ${isComplete ? 'completed' : ''}"
-             style="--goal-accent-color: #2563EB;"
-             onclick="editGoal('${g.id}')">
+             data-goal-id="${safeId}">
 
             <div class="goal-card-body">
                 <div class="goal-card-top">
@@ -1530,7 +1591,7 @@ function _renderWealthCard(g, isComplete) {
                     <div class="goal-val-box right">
                         <span class="goal-val-label">Meta de Patrimônio</span>
                         <span class="goal-val-target tabular-num">${formatCurrency(targetAmount)}</span>
-                        <div class="goal-missing-note tabular-num">
+                         <div class="goal-missing-note tabular-num">
                             ${isComplete ? 'Meta alcançada!' : `Faltam: ${formatCurrency(Math.max(0, targetAmount - currentEquity))}`}
                         </div>
                     </div>
@@ -1542,26 +1603,26 @@ function _renderWealthCard(g, isComplete) {
                         <span class="goal-progress-pct tabular-num is-royal">${isEquityLoaded ? percent + '%' : '—'}</span>
                     </div>
                     <div class="goal-progress-track">
-                        <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${isEquityLoaded ? percent : 0}%; background:#2563EB;"></div>
+                        <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" data-progress-width="${isEquityLoaded ? percent : 0}"></div>
                     </div>
                 </div>
 
                 <div class="auto-sync-tag wealth">
                     <span><i class="fas fa-sync-alt" aria-hidden="true"></i> Custódia • ${formattedTime}</span>
-                    <button type="button" class="auto-refresh-btn" onclick="event.stopPropagation(); refreshPortfolioValueForGoals();" title="Forçar atualização da custódia agora">
+                    <button type="button" class="auto-refresh-btn" data-action="refresh-portfolio" title="Forçar atualização da custódia agora">
                         <i class="fas fa-redo-alt" aria-hidden="true"></i> Atualizar
                     </button>
                 </div>
             </div>
 
-            <div class="goal-actions-bar" onclick="event.stopPropagation();">
-                <button type="button" class="btn-card-action btn-auto-link wealth" onclick="window.location.href='investments.html'">
+            <div class="goal-actions-bar">
+                <button type="button" class="btn-card-action btn-auto-link wealth" data-action="navigate" data-href="investments.html">
                     <i class="fas fa-chart-pie" aria-hidden="true"></i> Ver Carteira
                 </button>
-                <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes" aria-label="Editar meta">
+                <button type="button" class="btn-card-icon-only" data-action="edit-goal" data-goal-id="${safeId}" title="Editar detalhes" aria-label="Editar meta">
                     <i class="fas fa-pen" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta" aria-label="Excluir meta">
+                <button type="button" class="btn-card-icon-only danger" data-action="delete-goal" data-goal-id="${safeId}" title="Excluir meta" aria-label="Excluir meta">
                     <i class="fas fa-trash" aria-hidden="true"></i>
                 </button>
             </div>
@@ -1570,6 +1631,8 @@ function _renderWealthCard(g, isComplete) {
 }
 
 function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
+    const safeId = stripHTML(String(g.id || ''));
+    const safeColor = sanitizeCssHexColor(color);
     const confirmedAmount = Number(g._confirmedAmount ?? g.current_amount) || 0;
     const projectedAmount = typeof g._projectedAmount === 'number' ? g._projectedAmount : confirmedAmount;
     const pendingDelta = Number(g._pendingNetDelta) || 0;
@@ -1600,12 +1663,13 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
     if (hasFailed) {
         const firstFail = g._failedOps[0];
         const safeErr = stripHTML(firstFail?.lastError || 'Erro definitivo na fila de sincronização');
+        const safeFailId = stripHTML(String(firstFail?.id || ''));
         syncStatusHtml = `
-            <div class="goal-sync-alert is-error" onclick="event.stopPropagation();">
+            <div class="goal-sync-alert is-error">
                 <div><strong><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Falha ao sincronizar:</strong> ${safeErr}</div>
                 <div class="goal-sync-alert-actions">
-                    <button type="button" class="goal-sync-btn retry" onclick="retryGoalSyncItem('${firstFail.id}')">Tentar novamente</button>
-                    <button type="button" class="goal-sync-btn discard" onclick="discardGoalSyncItem('${firstFail.id}')">Descartar e reconciliar</button>
+                    <button type="button" class="goal-sync-btn retry" data-action="retry-sync" data-queue-id="${safeFailId}">Tentar novamente</button>
+                    <button type="button" class="goal-sync-btn discard" data-action="discard-sync" data-queue-id="${safeFailId}">Descartar e reconciliar</button>
                 </div>
             </div>
         `;
@@ -1620,12 +1684,11 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
 
     return `
         <div class="goal-card goal-card-financial ${isComplete ? 'completed' : ''}"
-             style="--goal-accent-color: ${color};"
-             onclick="editGoal('${g.id}')">
+             data-goal-id="${safeId}" data-goal-color="${safeColor}">
 
             <div class="goal-card-body">
                 <div class="goal-card-top">
-                    <div class="goal-badge-icon" style="background: ${color}20; color: ${color};">
+                    <div class="goal-badge-icon">
                         <i class="fas ${catInfo.icon}" aria-hidden="true"></i>
                     </div>
                     <div class="goal-title-wrap">
@@ -1656,7 +1719,7 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
                         <span class="goal-progress-pct tabular-num">${pctDisplay}%</span>
                     </div>
                     <div class="goal-progress-track">
-                        <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" style="width: ${pctDisplay}%;"></div>
+                        <div class="goal-progress-fill ${isComplete ? 'completed' : ''}" data-progress-width="${pctDisplay}"></div>
                     </div>
                     ${syncStatusHtml}
                 </div>
@@ -1669,35 +1732,35 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
                 </div>
             </div>
 
-            <div class="goal-actions-bar goal-actions-financial" onclick="event.stopPropagation();">
+            <div class="goal-actions-bar goal-actions-financial">
                 <div class="goal-actions-primary">
                     ${!isComplete ? `
-                        <button type="button" class="btn-card-action btn-deposit" onclick="openAddValue('${g.id}')" title="Fazer um aporte nesta meta">
+                        <button type="button" class="btn-card-action btn-deposit" data-action="open-add-value" data-goal-id="${safeId}" title="Fazer um aporte nesta meta">
                             <i class="fas fa-plus" aria-hidden="true"></i> Aportar
                         </button>
-                        <button type="button" class="btn-card-action btn-withdraw" onclick="openWithdrawModal('${g.id}')" title="Resgatar ou ajustar valor">
+                        <button type="button" class="btn-card-action btn-withdraw" data-action="open-withdraw" data-goal-id="${safeId}" title="Resgatar ou ajustar valor">
                             <i class="fas fa-minus" aria-hidden="true"></i> Resgatar
                         </button>
                     ` : `
-                        <button type="button" class="btn-card-action btn-withdraw" onclick="openWithdrawModal('${g.id}')" title="Ajustar ou reabrir meta com resgate">
+                        <button type="button" class="btn-card-action btn-withdraw" data-action="open-withdraw" data-goal-id="${safeId}" title="Ajustar ou reabrir meta com resgate">
                             <i class="fas fa-hand-holding-usd" aria-hidden="true"></i> Movimentar
                         </button>
                     `}
                 </div>
                 <div class="goal-actions-secondary">
-                    <button type="button" class="btn-card-action btn-cdi" onclick="openGoalYieldModal('${g.id}')" title="Extrato e Rendimento CDI">
+                    <button type="button" class="btn-card-action btn-cdi" data-action="open-yield" data-goal-id="${safeId}" title="Extrato e Rendimento CDI">
                         <i class="fas fa-chart-line" aria-hidden="true"></i> CDI
                     </button>
                     ${!isComplete ? `
-                        <button type="button" class="btn-card-action btn-quick-add" onclick="quickAddAmount('${g.id}', 500)" title="Aporte rápido de R$ 500">
+                        <button type="button" class="btn-card-action btn-quick-add" data-action="quick-add" data-goal-id="${safeId}" data-amount="500" title="Aporte rápido de R$ 500">
                             <i class="fas fa-bolt" aria-hidden="true"></i> +R$ 500
                         </button>
                     ` : ''}
                     <div class="goal-actions-icons">
-                        <button type="button" class="btn-card-icon-only" onclick="editGoal('${g.id}')" title="Editar detalhes" aria-label="Editar meta">
+                        <button type="button" class="btn-card-icon-only" data-action="edit-goal" data-goal-id="${safeId}" title="Editar detalhes" aria-label="Editar meta">
                             <i class="fas fa-pen" aria-hidden="true"></i>
                         </button>
-                        <button type="button" class="btn-card-icon-only danger" onclick="deleteGoal('${g.id}')" title="Excluir meta" aria-label="Excluir meta">
+                        <button type="button" class="btn-card-icon-only danger" data-action="delete-goal" data-goal-id="${safeId}" title="Excluir meta" aria-label="Excluir meta">
                             <i class="fas fa-trash" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -1742,6 +1805,26 @@ async function renderGoals(goals) {
     }
 
     container.innerHTML = goals.map(g => _renderGoalCard(g)).join('');
+
+    if (typeof container.querySelectorAll === 'function') {
+        container.querySelectorAll('.goal-progress-fill[data-progress-width]').forEach((el) => {
+            const rawWidth = el.dataset ? el.dataset.progressWidth : el.getAttribute?.('data-progress-width');
+            const pct = Math.max(0, Math.min(100, Number(rawWidth) || 0));
+            if (el.style) el.style.width = `${pct}%`;
+        });
+        container.querySelectorAll('.goal-card-financial[data-goal-color]').forEach((card) => {
+            const rawColor = card.dataset ? card.dataset.goalColor : card.getAttribute?.('data-goal-color');
+            const safeColor = sanitizeCssHexColor(rawColor);
+            if (card.style && typeof card.style.setProperty === 'function') {
+                card.style.setProperty('--goal-accent-color', safeColor);
+            }
+            const badge = typeof card.querySelector === 'function' ? card.querySelector('.goal-badge-icon') : null;
+            if (badge && badge.style) {
+                badge.style.backgroundColor = `${safeColor}20`;
+                badge.style.color = safeColor;
+            }
+        });
+    }
 }
 
 // ============================================
@@ -2659,6 +2742,11 @@ document.addEventListener('keydown', function (e) {
             dismissCelebration();
             return;
         }
+        const yieldOverlay = document.getElementById('goalYieldOverlay');
+        if (yieldOverlay && yieldOverlay.classList.contains('active')) {
+            closeGoalYieldModal();
+            return;
+        }
         const addOverlay = document.getElementById('addValueOverlay');
         if (addOverlay && addOverlay.classList.contains('active')) {
             closeAddValue();
@@ -3460,7 +3548,7 @@ function closeGoalYieldModal() {
 async function renderGoalYieldDetails(goal) {
     const tbody = document.getElementById('goalDepositsTableBody');
     if (tbody) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px;"><span class="spinner"></span> Carregando aportes e calculando rendimentos...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="yield-table-status"><span class="spinner"></span> Carregando aportes e calculando rendimentos...</td></tr>';
     }
 
     const cdiDaily = await fetchCDIRate();
@@ -3523,24 +3611,25 @@ async function renderGoalYieldDetails(goal) {
         totalNetYield += netYield;
 
         const dateFormatted = typeof formatDate === 'function' ? formatDate(dep.deposit_date) : dep.deposit_date;
+        const safeDepId = stripHTML(String(dep.id || ''));
 
         return `
-            <tr style="border-bottom: 1px solid var(--color-border); padding: 8px 10px;">
-                <td style="padding: 8px 10px; font-weight: 600;">${dateFormatted} ${dep.is_initial ? '<span style="font-size:9.5px; color:var(--color-primary);">(Inicial)</span>' : ''}</td>
-                <td style="padding: 8px 10px; font-weight: 700;">${formatCurrency(amt)}</td>
-                <td style="padding: 8px 10px; color:var(--color-text-muted);">${diffDays} dia(s)</td>
-                <td style="padding: 8px 10px; color:#00B894; font-weight: 700;">+${formatCurrency(grossYield)}</td>
-                <td style="padding: 8px 10px; color:#ef4444;">-${formatCurrency(iof + ir)}</td>
-                <td style="padding: 8px 10px; color:#4338CA; font-weight: 700;">+${formatCurrency(netYield)}</td>
-                <td style="padding: 8px 10px; text-align:right;">
-                    ${!dep.is_initial ? `<button type="button" class="btn btn-sm" onclick="deleteGoalDeposit('${dep.id}', ${amt})" style="color:#ef4444; background:none; border:none; padding:2px 6px; cursor:pointer;" title="Remover Aporte"><i class="fas fa-trash"></i></button>` : '-'}
+            <tr class="yield-deposit-row">
+                <td class="yield-td-date">${dateFormatted} ${dep.is_initial ? '<span class="yield-badge-initial">(Inicial)</span>' : ''}</td>
+                <td class="yield-td-amount">${formatCurrency(amt)}</td>
+                <td class="yield-td-days">${diffDays} dia(s)</td>
+                <td class="yield-td-gross">+${formatCurrency(grossYield)}</td>
+                <td class="yield-td-tax">-${formatCurrency(iof + ir)}</td>
+                <td class="yield-td-net">+${formatCurrency(netYield)}</td>
+                <td class="yield-td-actions">
+                    ${!dep.is_initial ? `<button type="button" class="btn btn-sm btn-delete-deposit" data-action="delete-deposit" data-deposit-id="${safeDepId}" data-deposit-amount="${amt}" title="Remover Aporte" aria-label="Remover Aporte"><i class="fas fa-trash" aria-hidden="true"></i></button>` : '-'}
                 </td>
             </tr>
         `;
     }).join('');
 
     if (tbody) {
-        tbody.innerHTML = rowsHtml || '<tr><td colspan="7" style="text-align:center; padding:16px; color:var(--color-text-muted);">Nenhum aporte registrado ainda.</td></tr>';
+        tbody.innerHTML = rowsHtml || '<tr><td colspan="7" class="yield-table-empty">Nenhum aporte registrado ainda.</td></tr>';
     }
 
     const grossTotal = totalDeposited + totalGrossYield;
@@ -3851,6 +3940,222 @@ async function discardGoalSyncItem(queueId) {
     await window.tonuSync.discardFailedGoalItem(queueId);
     await loadGoals();
     showToast('Movimentação pendente descartada e saldo reconciliado com o servidor.', 'info');
+}
+
+// ============================================
+// EVENT LISTENERS E DELEGAÇÃO (CSP STRICT)
+// ============================================
+function setupGoalsPageEventListeners() {
+    if (goalsListenersBound) return;
+    goalsListenersBound = true;
+
+    const bind = (el, eventName, handler) => {
+        if (el && typeof el.addEventListener === 'function') {
+            el.addEventListener(eventName, handler);
+        }
+    };
+
+    // Shell / Topbar / Sidebar
+    bind(document.getElementById('sidebarOverlay'), 'click', () => {
+        if (typeof window.closeSidebar === 'function') window.closeSidebar();
+    });
+    bind(document.querySelector('.sidebar-footer .btn-sair'), 'click', () => {
+        if (typeof window.logout === 'function') window.logout();
+    });
+    bind(document.querySelector('.topbar .menu-toggle'), 'click', () => {
+        if (typeof window.toggleSidebar === 'function') window.toggleSidebar();
+    });
+    bind(document.querySelector('.topbar .theme-toggle-btn'), 'click', () => {
+        if (typeof window.toggleTheme === 'function') window.toggleTheme();
+        else if (typeof toggleTheme === 'function') toggleTheme();
+    });
+
+    const notifBellBtn = document.getElementById('notifBellBtn');
+    if (notifBellBtn && typeof notifBellBtn.onclick !== 'function') {
+        bind(notifBellBtn, 'click', (e) => {
+            if (typeof window.toggleNotificationDropdown === 'function') {
+                window.toggleNotificationDropdown(e);
+            }
+        });
+    }
+
+    // Seletor de ciclo/ano
+    bind(document.getElementById('btnYearPrev'), 'click', () => changeYear(-1));
+    bind(document.getElementById('btnYearNext'), 'click', () => changeYear(1));
+    bind(document.getElementById('btnViewYear'), 'click', () => setTemporalMode('year'));
+    bind(document.getElementById('btnViewContinuous'), 'click', () => setTemporalMode('continuous'));
+    bind(document.getElementById('btnNewGoalTopbar'), 'click', () => openModal());
+
+    // Filtros e pesquisa
+    if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('.goal-tab-btn[data-filter]').forEach((btn) => {
+            bind(btn, 'click', () => {
+                const filterVal = btn.dataset ? btn.dataset.filter : btn.getAttribute?.('data-filter');
+                if (filterVal) setGoalsFilter(filterVal);
+            });
+        });
+    }
+    bind(document.getElementById('goalsSearchInput'), 'input', handleGoalsSearch);
+    bind(document.getElementById('goalsSearchClearBtn'), 'click', clearGoalsSearch);
+
+    // Delegação na grade de cards (inclusive estado vazio)
+    const goalsContainer = document.getElementById('goalsContainer');
+    bind(goalsContainer, 'click', (e) => {
+        const target = e?.target;
+        if (!target || typeof target.closest !== 'function') return;
+
+        const actionEl = target.closest('[data-action]');
+        if (actionEl) {
+            const action = actionEl.dataset ? actionEl.dataset.action : actionEl.getAttribute?.('data-action');
+            const cardEl = actionEl.closest('.goal-card[data-goal-id]');
+            const goalId = (actionEl.dataset ? actionEl.dataset.goalId : actionEl.getAttribute?.('data-goal-id'))
+                || (cardEl?.dataset ? cardEl.dataset.goalId : cardEl?.getAttribute?.('data-goal-id'));
+
+            switch (action) {
+                case 'open-new-goal':
+                    openModal();
+                    return;
+                case 'toggle-habit':
+                    e.stopPropagation();
+                    if (goalId) toggleHabitStatus(goalId);
+                    return;
+                case 'postpone-goal': {
+                    const rawTargetYear = actionEl.dataset ? actionEl.dataset.targetYear : actionEl.getAttribute?.('data-target-year');
+                    const parsedYear = parseInt(rawTargetYear, 10);
+                    if (goalId) postponeGoal(goalId, isNaN(parsedYear) ? undefined : parsedYear);
+                    return;
+                }
+                case 'edit-goal':
+                    if (goalId) editGoal(goalId);
+                    return;
+                case 'delete-goal':
+                    if (goalId) deleteGoal(goalId);
+                    return;
+                case 'refresh-dividends':
+                    e.stopPropagation();
+                    refreshDividendsForGoals();
+                    return;
+                case 'refresh-portfolio':
+                    e.stopPropagation();
+                    refreshPortfolioValueForGoals();
+                    return;
+                case 'navigate': {
+                    const href = actionEl.dataset ? actionEl.dataset.href : actionEl.getAttribute?.('data-href');
+                    if (href) window.location.href = href;
+                    return;
+                }
+                case 'retry-sync': {
+                    const queueId = actionEl.dataset ? actionEl.dataset.queueId : actionEl.getAttribute?.('data-queue-id');
+                    if (queueId) retryGoalSyncItem(queueId);
+                    return;
+                }
+                case 'discard-sync': {
+                    const queueId = actionEl.dataset ? actionEl.dataset.queueId : actionEl.getAttribute?.('data-queue-id');
+                    if (queueId) discardGoalSyncItem(queueId);
+                    return;
+                }
+                case 'open-add-value':
+                    if (goalId) openAddValue(goalId);
+                    return;
+                case 'open-withdraw':
+                    if (goalId) openWithdrawModal(goalId);
+                    return;
+                case 'open-yield':
+                    if (goalId) openGoalYieldModal(goalId);
+                    return;
+                case 'quick-add': {
+                    const rawAmount = actionEl.dataset ? actionEl.dataset.amount : actionEl.getAttribute?.('data-amount');
+                    const amount = Number(rawAmount) || 500;
+                    if (goalId) quickAddAmount(goalId, amount);
+                    return;
+                }
+                default:
+                    return;
+            }
+        }
+
+        if (target.closest('.goal-actions-bar, .goal-sync-alert')) return;
+
+        const card = target.closest('.goal-card[data-goal-id]');
+        if (card) {
+            const goalId = card.dataset ? card.dataset.goalId : card.getAttribute?.('data-goal-id');
+            if (goalId) editGoal(goalId);
+        }
+    });
+
+    // Modal Nova / Editar Meta
+    const modalOverlay = document.getElementById('modalOverlay');
+    bind(modalOverlay, 'click', (e) => {
+        if (e.target === modalOverlay) closeModal();
+    });
+    bind(document.getElementById('btnCloseGoalModal'), 'click', closeModal);
+    bind(document.getElementById('btnCancelGoalModal'), 'click', closeModal);
+    bind(document.getElementById('goalForm'), 'submit', saveGoal);
+    bind(document.getElementById('gCycleSelect'), 'change', handleCycleSelectChange);
+    bind(document.getElementById('btnDelete'), 'click', () => deleteGoal());
+
+    if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('.type-card-opt[data-goal-type]').forEach((opt) => {
+            const activateType = () => {
+                const gType = opt.dataset ? opt.dataset.goalType : opt.getAttribute?.('data-goal-type');
+                if (gType) selectModalGoalType(gType);
+            };
+            bind(opt, 'click', activateType);
+            bind(opt, 'keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    activateType();
+                }
+            });
+        });
+    }
+
+    // Modal Aportar
+    const addValueOverlay = document.getElementById('addValueOverlay');
+    bind(addValueOverlay, 'click', (e) => {
+        if (e.target === addValueOverlay) closeAddValue();
+    });
+    bind(document.getElementById('btnCloseAddValueModal'), 'click', closeAddValue);
+    bind(document.getElementById('btnCancelAddValueModal'), 'click', closeAddValue);
+    bind(document.getElementById('addValueForm'), 'submit', submitAddValue);
+
+    // Modal Resgatar
+    const withdrawOverlay = document.getElementById('withdrawOverlay');
+    bind(withdrawOverlay, 'click', (e) => {
+        if (e.target === withdrawOverlay) closeWithdrawModal();
+    });
+    bind(document.getElementById('btnCloseWithdrawModal'), 'click', closeWithdrawModal);
+    bind(document.getElementById('btnCancelWithdrawModal'), 'click', closeWithdrawModal);
+    bind(document.getElementById('withdrawForm'), 'submit', submitWithdraw);
+
+    // Modal Rendimento CDI & Extrato
+    const goalYieldOverlay = document.getElementById('goalYieldOverlay');
+    bind(goalYieldOverlay, 'click', (e) => {
+        if (e.target === goalYieldOverlay) closeGoalYieldModal();
+    });
+    bind(document.getElementById('btnCloseGoalYieldModal'), 'click', closeGoalYieldModal);
+    bind(document.getElementById('btnCloseGoalYieldFooter'), 'click', closeGoalYieldModal);
+    bind(document.getElementById('btnSaveGoalCdiPercent'), 'click', saveGoalCdiPercentDirect);
+    bind(document.getElementById('goalDepositForm'), 'submit', submitQuickDeposit);
+
+    const depositsTbody = document.getElementById('goalDepositsTableBody');
+    bind(depositsTbody, 'click', (e) => {
+        const target = e?.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const delBtn = target.closest('[data-action="delete-deposit"]');
+        if (!delBtn) return;
+        const depId = delBtn.dataset ? delBtn.dataset.depositId : delBtn.getAttribute?.('data-deposit-id');
+        const depAmt = Number(delBtn.dataset ? delBtn.dataset.depositAmount : delBtn.getAttribute?.('data-deposit-amount')) || 0;
+        if (depId) deleteGoalDeposit(depId, depAmt);
+    });
+
+    // Overlay de Comemoração
+    const celebrationOverlay = document.getElementById('celebrationOverlay');
+    bind(celebrationOverlay, 'click', (e) => {
+        if (e.target === celebrationOverlay) dismissCelebration();
+    });
+    bind(document.getElementById('btnCelebrationRetrigger'), 'click', retriggerConfetti);
+    bind(document.getElementById('btnCelebrationDismiss'), 'click', dismissCelebration);
 }
 
 // ============================================

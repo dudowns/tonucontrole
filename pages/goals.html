@@ -4,8 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:; font-src 'self' https: data:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: https: blob:; connect-src 'self' https: wss:;">
 
     <meta name="theme-color" content="#4338CA">
     <meta name="mobile-web-app-capable" content="yes">
@@ -48,57 +46,6 @@
             }
         })();
     </script>
-
-    <style>
-        /* ==========================================
-           PREFERS-REDUCED-MOTION
-           ========================================== */
-        @media (prefers-reduced-motion: reduce) {
-            * {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }
-
-            .spinner {
-                animation: none !important;
-            }
-
-            .goal-card:hover {
-                transform: none !important;
-            }
-        }
-
-        /* ==========================================
-           FOCO VISÍVEL
-           ========================================== */
-        *:focus-visible {
-            outline: 3px solid #2563EB !important;
-            outline-offset: 2px !important;
-        }
-
-        /* ==========================================
-           SKIP LINK - ACESSIBILIDADE
-           ========================================== */
-        .skip-link {
-            position: absolute;
-            top: -100%;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 12px 24px;
-            background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%);
-            color: #fff;
-            border-radius: 8px;
-            z-index: 999999;
-            font-weight: 600;
-            text-decoration: none;
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-        }
-
-        .skip-link:focus {
-            top: 16px;
-        }
-    </style>
 </head>
 
 <body class="goals-page">
@@ -112,7 +59,7 @@
     APP SHELL
     ========================================== -->
     <div class="app-shell">
-        <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()" role="button"
+        <div class="sidebar-overlay" id="sidebarOverlay" role="button"
             aria-label="Fechar menu"></div>
 
         <aside class="sidebar hidden" id="sidebar" role="navigation" aria-label="Menu principal">
@@ -158,7 +105,7 @@
                     </div>
                     <i class="fas fa-cog sidebar-user-icon" aria-hidden="true"></i>
                 </a>
-                <button class="btn-sair" onclick="logout()" aria-label="Sair da conta">
+                <button type="button" class="btn-sair" aria-label="Sair da conta">
                     <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Sair
                 </button>
             </div>
@@ -167,7 +114,7 @@
         <main class="main-content full" id="mainContent">
             <header class="topbar" role="banner">
                 <div class="topbar-left-cluster">
-                    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Abrir menu" aria-expanded="false">
+                    <button type="button" class="menu-toggle" aria-label="Abrir menu" aria-expanded="false">
                         <i class="fas fa-bars" aria-hidden="true"></i>
                     </button>
                     <div class="topbar-goal-emblem" aria-hidden="true">
@@ -188,39 +135,39 @@
                         <div class="header-cycle-popover hidden" id="goalsCyclePopover" role="region" aria-label="Seleção de ciclo de metas">
                             <div class="year-stepper-wrap" id="yearStepperWrapper">
                                 <div class="year-stepper">
-                                    <button type="button" class="step-btn" onclick="changeYear(-1)" title="Ano anterior" aria-label="Ano anterior">
+                                    <button type="button" class="step-btn" id="btnYearPrev" data-year-delta="-1" title="Ano anterior" aria-label="Ano anterior">
                                         <i class="fas fa-chevron-left" aria-hidden="true"></i>
                                     </button>
                                     <div class="current-year-label">
                                         <span id="labelCurrentYear">----</span>
                                     </div>
-                                    <button type="button" class="step-btn" onclick="changeYear(1)" title="Próximo ano" aria-label="Próximo ano">
+                                    <button type="button" class="step-btn" id="btnYearNext" data-year-delta="1" title="Próximo ano" aria-label="Próximo ano">
                                         <i class="fas fa-chevron-right" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <span id="yearStatusBadge" class="year-badge-status status-badge-current">Ciclo Atual</span>
                             </div>
                             <div class="view-mode-toggle">
-                                <button type="button" id="btnViewYear" class="view-mode-btn active" onclick="setTemporalMode('year')">
+                                <button type="button" id="btnViewYear" class="view-mode-btn active" data-temporal-mode="year">
                                     <i class="fas fa-calendar-alt" aria-hidden="true"></i> Anual
                                 </button>
-                                <button type="button" id="btnViewContinuous" class="view-mode-btn" onclick="setTemporalMode('continuous')">
+                                <button type="button" id="btnViewContinuous" class="view-mode-btn" data-temporal-mode="continuous">
                                     <i class="fas fa-infinity" aria-hidden="true"></i> Longo Prazo
                                 </button>
                             </div>
                         </div>
                     </div>
-                    <button class="theme-toggle-btn" onclick="toggleTheme()" title="Alternar Modo Escuro / Claro"
+                    <button type="button" class="theme-toggle-btn" title="Alternar Modo Escuro / Claro"
                         aria-label="Alternar tema">
                         <i class="fas fa-moon" aria-hidden="true"></i>
                     </button>
                     <button id="notifBellBtn" class="notif-bell-btn" type="button"
-                        onclick="window.toggleNotificationDropdown(event)" title="Lembretes e Notificações de Contas"
+                        title="Lembretes e Notificações de Contas"
                         aria-label="Notificações">
                         <i class="fas fa-bell" aria-hidden="true"></i>
                         <span class="notif-badge hidden" id="notifBadgeCount">0</span>
                     </button>
-                    <button class="btn btn-primary" onclick="openModal()" aria-label="Nova meta">
+                    <button type="button" class="btn btn-primary" id="btnNewGoalTopbar" data-action="open-new-goal" aria-label="Nova meta">
                         <i class="fas fa-plus" aria-hidden="true"></i> Nova Meta
                     </button>
                 </div>
@@ -275,7 +222,7 @@
                                     <strong class="hero-stat-pct tabular-num" id="statsGlobalProgressPct">0%</strong>
                                 </div>
                                 <div class="hero-stat-bar">
-                                    <div class="hero-stat-bar-fill" id="statsGlobalProgressBar" style="width: 0%;"></div>
+                                    <div class="hero-stat-bar-fill" id="statsGlobalProgressBar"></div>
                                 </div>
                                 <span class="hero-stat-sub" id="statsRemainingGlobal">Faltam R$ 0,00 para todas as metas</span>
                             </div>
@@ -378,23 +325,23 @@
                         <!-- BARRA DE FILTROS E PESQUISA -->
                         <div class="goals-toolbar">
                             <div class="goals-tabs" role="tablist" aria-label="Filtrar metas">
-                                <button type="button" class="goal-tab-btn active" data-filter="all" onclick="setGoalsFilter('all')">
+                                <button type="button" class="goal-tab-btn active" data-filter="all">
                                     <i class="fas fa-layer-group" aria-hidden="true"></i>
                                     Todas <span class="tab-badge" id="badgeFilterAll">0</span>
                                 </button>
-                                <button type="button" class="goal-tab-btn" data-filter="project" onclick="setGoalsFilter('project')">
+                                <button type="button" class="goal-tab-btn" data-filter="project">
                                     <i class="fas fa-tasks" aria-hidden="true"></i>
                                     Projetos &amp; Hábitos <span class="tab-badge" id="badgeFilterProject">0</span>
                                 </button>
-                                <button type="button" class="goal-tab-btn" data-filter="financial" onclick="setGoalsFilter('financial')">
+                                <button type="button" class="goal-tab-btn" data-filter="financial">
                                     <i class="fas fa-piggy-bank" aria-hidden="true"></i>
                                     Financeiras <span class="tab-badge" id="badgeFilterFinancial">0</span>
                                 </button>
-                                <button type="button" class="goal-tab-btn" data-filter="auto" onclick="setGoalsFilter('auto')">
+                                <button type="button" class="goal-tab-btn" data-filter="auto">
                                     <i class="fas fa-chart-pie" aria-hidden="true"></i>
                                     Dividendos &amp; Patrimônio <span class="tab-badge" id="badgeFilterAuto">0</span>
                                 </button>
-                                <button type="button" class="goal-tab-btn" data-filter="completed" onclick="setGoalsFilter('completed')">
+                                <button type="button" class="goal-tab-btn" data-filter="completed">
                                     <i class="fas fa-trophy" aria-hidden="true"></i>
                                     Concluídas <span class="tab-badge" id="badgeFilterCompleted">0</span>
                                 </button>
@@ -403,8 +350,8 @@
                             <div class="goals-search-wrap">
                                 <div class="search-input-box">
                                     <i class="fas fa-search search-icon" aria-hidden="true"></i>
-                                    <input type="text" id="goalsSearchInput" placeholder="Buscar por título ou valor..." oninput="handleGoalsSearch(event)" aria-label="Pesquisar metas">
-                                    <button type="button" class="search-clear-btn hidden" id="goalsSearchClearBtn" onclick="clearGoalsSearch()" title="Limpar busca" aria-label="Limpar busca">
+                                    <input type="text" id="goalsSearchInput" placeholder="Buscar por título ou valor..." aria-label="Pesquisar metas">
+                                    <button type="button" class="search-clear-btn hidden" id="goalsSearchClearBtn" title="Limpar busca" aria-label="Limpar busca">
                                         <i class="fas fa-times" aria-hidden="true"></i>
                                     </button>
                                 </div>
@@ -413,11 +360,11 @@
 
                         <!-- GRADE DE CARDS DE METAS -->
                         <div class="goals-grid" id="goalsContainer">
-                            <div class="empty-state" style="grid-column:1/-1;padding:40px 16px;">
+                            <div class="empty-state goals-empty-state">
                                 <span class="empty-icon" aria-hidden="true"><i class="fas fa-bullseye"></i></span>
                                 <h3>Nenhuma meta ainda</h3>
                                 <p>Defina seus objetivos financeiros e acompanhe seu progresso!</p>
-                                <button class="btn btn-primary" onclick="openModal()" style="margin-top:10px; font-size:13px;"
+                                <button type="button" class="btn btn-primary goals-empty-cta" data-action="open-new-goal"
                                     aria-label="Criar primeira meta">
                                     <i class="fas fa-plus" aria-hidden="true"></i> Criar primeira meta
                                 </button>
@@ -484,45 +431,45 @@
     <!-- ==========================================
     MODAL PRINCIPAL - NOVA/EDITAR META
     ========================================== -->
-    <div class="modal-overlay" id="modalOverlay" onclick="if(event.target === this) closeModal()" role="dialog"
+    <div class="modal-overlay" id="modalOverlay" role="dialog"
         aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal hidden" id="goalModal">
             <div class="modal-header">
                 <div>
-                    <div class="sub"><i class="fas fa-bullseye" style="margin-right:4px;"></i> Metas Financeiras</div>
+                    <div class="sub"><i class="fas fa-bullseye modal-sub-icon" aria-hidden="true"></i> Metas Financeiras</div>
                     <h3 id="modalTitle">Nova Meta</h3>
                 </div>
-                <button type="button" class="modal-close" onclick="closeModal()" aria-label="Fechar modal">
+                <button type="button" class="modal-close" id="btnCloseGoalModal" aria-label="Fechar modal">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
-            <form id="goalForm" onsubmit="saveGoal(event)" novalidate>
+            <form id="goalForm" novalidate>
                 <input type="hidden" id="editId">
                 <input type="hidden" id="gType" value="financial">
                 
                 <div class="modal-body">
                     <!-- SELETOR VISUAL DOS 4 TIPOS -->
-                    <label style="display:block; font-size:11.5px; font-weight:700; color:var(--color-text-muted); text-transform:uppercase; margin-bottom:6px;">
+                    <label class="modal-type-label">
                         Tipo de Meta *
                     </label>
                     <div class="type-selector-grid">
-                        <div class="type-card-opt" id="typeOptProject" onclick="selectModalGoalType('habit')">
-                            <i class="fas fa-tasks" style="color: #38BDF8;"></i>
+                        <div class="type-card-opt" id="typeOptProject" data-goal-type="habit" role="button" tabindex="0">
+                            <i class="fas fa-tasks type-card-opt-icon is-project" aria-hidden="true"></i>
                             <div class="type-title">📌 Projeto / Hábito</div>
                             <div class="type-desc">Checklist sim/não</div>
                         </div>
-                        <div class="type-card-opt selected" id="typeOptFinancial" onclick="selectModalGoalType('financial')">
-                            <i class="fas fa-piggy-bank" style="color: #F59E0B;"></i>
+                        <div class="type-card-opt selected" id="typeOptFinancial" data-goal-type="financial" role="button" tabindex="0">
+                            <i class="fas fa-piggy-bank type-card-opt-icon is-financial" aria-hidden="true"></i>
                             <div class="type-title">💰 Dinheiro Manual</div>
                             <div class="type-desc">Aportes e poupança</div>
                         </div>
-                        <div class="type-card-opt" id="typeOptDividends" onclick="selectModalGoalType('dividends')">
-                            <i class="fas fa-hand-holding-usd" style="color: #10B981;"></i>
+                        <div class="type-card-opt" id="typeOptDividends" data-goal-type="dividends" role="button" tabindex="0">
+                            <i class="fas fa-hand-holding-usd type-card-opt-icon is-dividends" aria-hidden="true"></i>
                             <div class="type-title">📈 Proventos Mensais</div>
                             <div class="type-desc">Auto da carteira</div>
                         </div>
-                        <div class="type-card-opt" id="typeOptWealth" onclick="selectModalGoalType('wealth')">
-                            <i class="fas fa-chart-pie" style="color: #2563EB;"></i>
+                        <div class="type-card-opt" id="typeOptWealth" data-goal-type="wealth" role="button" tabindex="0">
+                            <i class="fas fa-chart-pie type-card-opt-icon is-wealth" aria-hidden="true"></i>
                             <div class="type-title">🏦 Patrimônio Total</div>
                             <div class="type-desc">Auto de custódia</div>
                         </div>
@@ -550,7 +497,7 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label for="gCycleSelect">Alocação Temporal / Ciclo</label>
-                            <select id="gCycleSelect" class="form-control" onchange="handleCycleSelectChange()">
+                            <select id="gCycleSelect" class="form-control">
                                 <option value="continuous">♾️ Meta Contínua (Longo Prazo)</option>
                             </select>
                         </div>
@@ -590,26 +537,26 @@
 
                     <div class="form-group" id="goalCdiGroup">
                         <label for="gCdiPercent">% do CDI da Meta</label>
-                        <div style="display:flex; align-items:center; gap:6px;">
+                        <div class="cdi-percent-input-row">
                             <input type="number" id="gCdiPercent" class="form-control" placeholder="100" value="100" step="1" min="1" max="500">
-                            <span style="font-size:12px; font-weight:700; color:var(--color-text-muted);">% CDI</span>
+                            <span class="cdi-percent-suffix">% CDI</span>
                         </div>
                     </div>
 
-                    <div class="form-group" style="margin-top: 8px;">
-                        <div class="checkbox-group" style="padding: 10px 12px; background: var(--color-bg, #f8fafc); border-radius: 8px; border: 1px solid var(--color-border, #e2e8f0); margin:0;">
+                    <div class="form-group goal-completed-group">
+                        <div class="checkbox-group goal-completed-check">
                             <input type="checkbox" id="gCompleted">
-                            <label for="gCompleted" style="margin:0; font-size:12px; font-weight:600; cursor:pointer;">Meta já concluída 🏆</label>
+                            <label for="gCompleted">Meta já concluída 🏆</label>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-danger btn-sm hidden" id="btnDelete" onclick="deleteGoal()"
+                    <button type="button" class="btn btn-danger btn-sm hidden" id="btnDelete"
                         aria-label="Excluir meta">
                         <i class="fas fa-trash-can" aria-hidden="true"></i> Excluir
                     </button>
-                    <div style="flex:1;"></div>
-                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                    <div class="modal-spacer"></div>
+                    <button type="button" class="btn btn-secondary" id="btnCancelGoalModal">Cancelar</button>
                     <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Salvar Meta</button>
                 </div>
             </form>
@@ -619,37 +566,37 @@
     <!-- ==========================================
     MODAL - ADICIONAR VALOR À META
     ========================================== -->
-    <div class="modal-overlay" id="addValueOverlay" onclick="if(event.target === this) closeAddValue()" role="dialog"
+    <div class="modal-overlay" id="addValueOverlay" role="dialog"
         aria-modal="true" aria-labelledby="addValueTitle">
         <div class="modal hidden" id="addValueModal">
             <div class="modal-header">
                 <div>
-                    <div class="sub"><i class="fas fa-piggy-bank" style="margin-right:4px;"></i> Aporte em Meta</div>
+                    <div class="sub"><i class="fas fa-piggy-bank modal-sub-icon" aria-hidden="true"></i> Aporte em Meta</div>
                     <h3 id="addValueTitle">Adicionar Valor</h3>
                 </div>
-                <button type="button" class="modal-close" onclick="closeAddValue()" aria-label="Fechar modal">
+                <button type="button" class="modal-close" id="btnCloseAddValueModal" aria-label="Fechar modal">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
-            <form id="addValueForm" onsubmit="submitAddValue(event)" novalidate>
+            <form id="addValueForm" novalidate>
                 <input type="hidden" id="addValueGoalId">
                 <div class="modal-body">
-                    <div class="form-group" style="padding: 8px 12px; background: var(--color-bg, #f8fafc); border-radius: 8px; border: 1px solid var(--color-border, #e2e8f0); margin-bottom: 9px;">
-                        <span style="font-size: 10.5px; text-transform: uppercase; font-weight: 700; color: var(--color-text-muted, #64748b); letter-spacing: 0.05em; display: block; margin-bottom: 2px;">Meta Selecionada</span>
-                        <strong id="addValueGoalTitle" style="font-size: 13.5px; color: var(--color-text, #0f172a); font-weight: 700;"></strong>
+                    <div class="form-group goal-modal-selected-box">
+                        <span class="goal-modal-selected-label">Meta Selecionada</span>
+                        <strong id="addValueGoalTitle" class="goal-modal-selected-title"></strong>
                     </div>
                     <div class="form-group">
                         <label for="addValueAmount">Valor do Aporte (R$) *</label>
                         <input type="text" id="addValueAmount" class="form-control" placeholder="0,00" required
                             aria-required="true" autofocus>
                     </div>
-                    <div class="form-group" style="background: var(--color-bg, #f8fafc); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-border, #e2e8f0); display: flex; justify-content: space-between; align-items: center; margin-bottom: 0;">
-                        <span style="font-size: 11.5px; color: var(--color-text-muted, #64748b);">Atual: <strong id="addValueCurrent" style="color: var(--color-text, #0f172a);">R$ 0,00</strong></span>
-                        <span style="font-size: 11.5px; color: var(--color-text-muted, #64748b);">Meta: <strong id="addValueTarget" style="color: var(--color-primary, #4338CA);">R$ 0,00</strong></span>
+                    <div class="form-group goal-modal-balance-bar">
+                        <span class="goal-modal-balance-item">Atual: <strong id="addValueCurrent" class="goal-modal-balance-current">R$ 0,00</strong></span>
+                        <span class="goal-modal-balance-item">Meta: <strong id="addValueTarget" class="goal-modal-balance-target">R$ 0,00</strong></span>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" onclick="closeAddValue()">Cancelar</button>
+                    <button type="button" class="btn btn-secondary" id="btnCancelAddValueModal">Cancelar</button>
                     <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Confirmar Aporte</button>
                 </div>
             </form>
@@ -659,37 +606,37 @@
     <!-- ==========================================
     MODAL - RESGATE / AJUSTE DE VALOR DA META
     ========================================== -->
-    <div class="modal-overlay" id="withdrawOverlay" onclick="if(event.target === this) closeWithdrawModal()" role="dialog"
+    <div class="modal-overlay" id="withdrawOverlay" role="dialog"
         aria-modal="true" aria-labelledby="withdrawTitle">
         <div class="modal hidden" id="withdrawModal">
             <div class="modal-header">
                 <div>
-                    <div class="sub"><i class="fas fa-hand-holding-usd" style="margin-right:4px;"></i> Resgate de Meta</div>
+                    <div class="sub"><i class="fas fa-hand-holding-usd modal-sub-icon" aria-hidden="true"></i> Resgate de Meta</div>
                     <h3 id="withdrawTitle">Resgatar / Retirar Valor</h3>
                 </div>
-                <button type="button" class="modal-close" onclick="closeWithdrawModal()" aria-label="Fechar modal">
+                <button type="button" class="modal-close" id="btnCloseWithdrawModal" aria-label="Fechar modal">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
-            <form id="withdrawForm" onsubmit="submitWithdraw(event)" novalidate>
+            <form id="withdrawForm" novalidate>
                 <input type="hidden" id="withdrawGoalId">
                 <div class="modal-body">
-                    <div class="form-group" style="padding: 8px 12px; background: var(--color-bg, #f8fafc); border-radius: 8px; border: 1px solid var(--color-border, #e2e8f0); margin-bottom: 9px;">
-                        <span style="font-size: 10.5px; text-transform: uppercase; font-weight: 700; color: var(--color-text-muted, #64748b); letter-spacing: 0.05em; display: block; margin-bottom: 2px;">Meta Selecionada</span>
-                        <strong id="withdrawGoalTitle" style="font-size: 13.5px; color: var(--color-text, #0f172a); font-weight: 700;"></strong>
+                    <div class="form-group goal-modal-selected-box">
+                        <span class="goal-modal-selected-label">Meta Selecionada</span>
+                        <strong id="withdrawGoalTitle" class="goal-modal-selected-title"></strong>
                     </div>
                     <div class="form-group">
                         <label for="withdrawAmount">Valor do Resgate (R$) *</label>
                         <input type="text" id="withdrawAmount" class="form-control" placeholder="0,00" required
                             aria-required="true" autofocus>
                     </div>
-                    <div class="form-group" style="background: var(--color-bg, #f8fafc); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-border, #e2e8f0); display: flex; justify-content: space-between; align-items: center; margin-bottom: 0;">
-                        <span style="font-size: 11.5px; color: var(--color-text-muted, #64748b);">Saldo Disponível na Meta: <strong id="withdrawCurrent" style="color: var(--color-text, #0f172a);">R$ 0,00</strong></span>
+                    <div class="form-group goal-modal-balance-bar">
+                        <span class="goal-modal-balance-item">Saldo Disponível na Meta: <strong id="withdrawCurrent" class="goal-modal-balance-current">R$ 0,00</strong></span>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" onclick="closeWithdrawModal()">Cancelar</button>
-                    <button type="submit" class="btn btn-danger" style="background:#F43F5E; border-color:#F43F5E;"><i class="fas fa-minus"></i> Confirmar Resgate</button>
+                    <button type="button" class="btn btn-secondary" id="btnCancelWithdrawModal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger btn-withdraw-confirm"><i class="fas fa-minus"></i> Confirmar Resgate</button>
                 </div>
             </form>
         </div>
@@ -698,71 +645,71 @@
     <!-- ==========================================
     MODAL - RENDIMENTO CDI & EXTRATO DE APORTES
     ========================================== -->
-    <div class="modal-overlay" id="goalYieldOverlay" onclick="if(event.target === this) closeGoalYieldModal()" role="dialog"
+    <div class="modal-overlay" id="goalYieldOverlay" role="dialog"
         aria-modal="true" aria-labelledby="goalYieldTitle">
-        <div class="modal hidden" id="goalYieldModal" style="max-width: 760px; width: 95%;">
+        <div class="modal hidden goal-yield-modal" id="goalYieldModal">
             <div class="modal-header">
                 <div>
-                    <div class="sub"><i class="fas fa-chart-line" style="margin-right:4px;"></i> Rentabilidade da Meta</div>
-                    <h3 id="goalYieldTitle">Rendimento CDI & Extrato de Aportes</h3>
+                    <div class="sub"><i class="fas fa-chart-line modal-sub-icon" aria-hidden="true"></i> Rentabilidade da Meta</div>
+                    <h3 id="goalYieldTitle">Rendimento CDI &amp; Extrato de Aportes</h3>
                 </div>
-                <button type="button" class="modal-close" onclick="closeGoalYieldModal()" aria-label="Fechar modal">
+                <button type="button" class="modal-close" id="btnCloseGoalYieldModal" aria-label="Fechar modal">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="modal-body" style="padding: 16px 20px;">
+            <div class="modal-body goal-yield-modal-body">
                 <!-- Header informativo da meta -->
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; background:linear-gradient(135deg, rgba(37,99,235,0.08) 0%, rgba(16,185,129,0.08) 100%); border-radius:12px; border:1px solid rgba(37,99,235,0.22); margin-bottom:14px;">
+                <div class="yield-header-banner">
                     <div>
-                        <span style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--color-text-muted); letter-spacing:0.04em;">Meta</span>
-                        <h4 id="yieldGoalTitle" style="margin:2px 0 0; font-size:15px; font-weight:700; color:var(--color-text);">Reserva</h4>
+                        <span class="yield-header-eyebrow">Meta</span>
+                        <h4 id="yieldGoalTitle" class="yield-goal-title">Reserva</h4>
                     </div>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <span style="font-size:12px; font-weight:600; color:var(--color-text-muted);">Rentabilidade:</span>
-                        <input type="number" id="yieldModalCdiPercentInput" value="100" min="1" max="500" style="width:70px; padding:4px 8px; font-size:12px; font-weight:700; border-radius:6px; border:1px solid var(--color-border); text-align:center;">
-                        <span style="font-size:12px; font-weight:700; color:var(--color-text);">% do CDI</span>
-                        <button type="button" class="btn btn-outline btn-sm" onclick="saveGoalCdiPercentDirect()" style="padding:4px 10px; font-size:11px;">Salvar %</button>
+                    <div class="yield-rate-controls">
+                        <span class="yield-rate-label">Rentabilidade:</span>
+                        <input type="number" id="yieldModalCdiPercentInput" class="yield-rate-input" value="100" min="1" max="500" aria-label="Percentual do CDI">
+                        <span class="yield-rate-unit">% do CDI</span>
+                        <button type="button" class="btn btn-outline btn-sm yield-rate-save-btn" id="btnSaveGoalCdiPercent">Salvar %</button>
                     </div>
                 </div>
 
                 <!-- Grid com os 6 cards de métricas solicitados -->
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap:10px; margin-bottom:16px;">
-                    <div style="background:var(--color-bg); padding:10px 12px; border-radius:10px; border:1px solid var(--color-border); text-align:center;">
-                        <div style="font-size:10px; color:var(--color-text-muted); font-weight:600; text-transform:uppercase;">Aportado</div>
-                        <div id="yieldStatDeposited" style="font-size:13.5px; font-weight:700; color:var(--color-text); margin-top:3px;">R$ 0,00</div>
+                <div class="yield-stats-grid">
+                    <div class="yield-stat-box">
+                        <div class="yield-stat-label">Aportado</div>
+                        <div id="yieldStatDeposited" class="yield-stat-value">R$ 0,00</div>
                     </div>
-                    <div style="background:rgba(0,184,148,0.06); padding:10px 12px; border-radius:10px; border:1px solid rgba(0,184,148,0.25); text-align:center;">
-                        <div style="font-size:10px; color:#00B894; font-weight:700; text-transform:uppercase;">Rendimento</div>
-                        <div id="yieldStatGrossYield" style="font-size:13.5px; font-weight:800; color:#00B894; margin-top:3px;">+R$ 0,00</div>
+                    <div class="yield-stat-box is-gross">
+                        <div class="yield-stat-label">Rendimento</div>
+                        <div id="yieldStatGrossYield" class="yield-stat-value">+R$ 0,00</div>
                     </div>
-                    <div style="background:var(--color-bg); padding:10px 12px; border-radius:10px; border:1px solid var(--color-border); text-align:center;">
-                        <div style="font-size:10px; color:var(--color-text-muted); font-weight:600; text-transform:uppercase;">Saldo Bruto</div>
-                        <div id="yieldStatGrossTotal" style="font-size:13.5px; font-weight:700; color:var(--color-text); margin-top:3px;">R$ 0,00</div>
+                    <div class="yield-stat-box">
+                        <div class="yield-stat-label">Saldo Bruto</div>
+                        <div id="yieldStatGrossTotal" class="yield-stat-value">R$ 0,00</div>
                     </div>
-                    <div style="background:rgba(239,68,68,0.05); padding:10px 12px; border-radius:10px; border:1px solid rgba(239,68,68,0.2); text-align:center;">
-                        <div style="font-size:10px; color:#ef4444; font-weight:600; text-transform:uppercase;">IOF Estimado</div>
-                        <div id="yieldStatIOF" style="font-size:13.5px; font-weight:700; color:#ef4444; margin-top:3px;">-R$ 0,00</div>
+                    <div class="yield-stat-box is-tax">
+                        <div class="yield-stat-label">IOF Estimado</div>
+                        <div id="yieldStatIOF" class="yield-stat-value">-R$ 0,00</div>
                     </div>
-                    <div style="background:rgba(239,68,68,0.05); padding:10px 12px; border-radius:10px; border:1px solid rgba(239,68,68,0.2); text-align:center;">
-                        <div style="font-size:10px; color:#ef4444; font-weight:600; text-transform:uppercase;">IR Estimado</div>
-                        <div id="yieldStatIR" style="font-size:13.5px; font-weight:700; color:#ef4444; margin-top:3px;">-R$ 0,00</div>
+                    <div class="yield-stat-box is-tax">
+                        <div class="yield-stat-label">IR Estimado</div>
+                        <div id="yieldStatIR" class="yield-stat-value">-R$ 0,00</div>
                     </div>
-                    <div style="background:rgba(37,99,235,0.08); padding:10px 12px; border-radius:10px; border:1px solid rgba(37,99,235,0.28); text-align:center;">
-                        <div style="font-size:10px; color:#2563EB; font-weight:800; text-transform:uppercase;">Saldo Líquido</div>
-                        <div id="yieldStatNetTotal" style="font-size:13.5px; font-weight:800; color:#2563EB; margin-top:3px;">R$ 0,00</div>
+                    <div class="yield-stat-box is-net">
+                        <div class="yield-stat-label">Saldo Líquido</div>
+                        <div id="yieldStatNetTotal" class="yield-stat-value">R$ 0,00</div>
                     </div>
                 </div>
 
                 <!-- Formulário para Registrar Novo Aporte -->
-                <div style="background:var(--color-bg); padding:12px 14px; border-radius:10px; border:1px solid var(--color-border); margin-bottom:16px;">
-                    <span style="font-size:11px; font-weight:700; color:var(--color-text); display:block; margin-bottom:8px;">
-                        <i class="fas fa-plus-circle" style="color:#00B894; margin-right:4px;"></i> Registrar Novo Aporte na Meta
+                <div class="yield-quick-deposit-box">
+                    <span class="yield-quick-deposit-heading">
+                        <i class="fas fa-plus-circle yield-quick-deposit-icon" aria-hidden="true"></i> Registrar Novo Aporte na Meta
                     </span>
-                    <form id="goalDepositForm" onsubmit="submitQuickDeposit(event)" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <form id="goalDepositForm" class="yield-deposit-form">
                         <input type="hidden" id="quickDepositGoalId">
-                        <input type="text" id="quickDepositAmount" placeholder="Valor (ex: 250,00)" required style="flex:1; min-width:130px; padding:6px 10px; font-size:12.5px; border-radius:6px; border:1px solid var(--color-border);">
-                        <input type="date" id="quickDepositDate" required style="width:140px; padding:6px 10px; font-size:12.5px; border-radius:6px; border:1px solid var(--color-border);">
-                        <button type="submit" class="btn btn-primary btn-sm" style="padding:6px 14px; font-size:12px;">
+                        <input type="text" id="quickDepositAmount" class="yield-deposit-amount" placeholder="Valor (ex: 250,00)" required aria-label="Valor do novo aporte">
+                        <input type="date" id="quickDepositDate" class="yield-deposit-date" required aria-label="Data do aporte">
+                        <button type="submit" class="btn btn-primary btn-sm yield-deposit-submit">
                             <i class="fas fa-check"></i> Adicionar Aporte
                         </button>
                     </form>
@@ -770,23 +717,23 @@
 
                 <!-- Histórico de Aportes -->
                 <div>
-                    <h5 style="font-size:12px; font-weight:700; color:var(--color-text-muted); text-transform:uppercase; margin:0 0 8px; letter-spacing:0.04em;">Histórico de Aportes & Rendimento</h5>
-                    <div style="max-height: 220px; overflow-y:auto; border:1px solid var(--color-border); border-radius:8px;">
-                        <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+                    <h5 class="yield-history-heading">Histórico de Aportes &amp; Rendimento</h5>
+                    <div class="yield-table-scroll">
+                        <table class="yield-table">
                             <thead>
-                                <tr style="background:var(--color-bg); border-bottom:1px solid var(--color-border); text-align:left; color:var(--color-text-muted);">
-                                    <th style="padding:8px 10px;">Data</th>
-                                    <th style="padding:8px 10px;">Aporte</th>
-                                    <th style="padding:8px 10px;">Tempo</th>
-                                    <th style="padding:8px 10px;">Bruto</th>
-                                    <th style="padding:8px 10px;">IOF / IR</th>
-                                    <th style="padding:8px 10px;">Líquido</th>
-                                    <th style="padding:8px 10px; text-align:right;">Ação</th>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Aporte</th>
+                                    <th>Tempo</th>
+                                    <th>Bruto</th>
+                                    <th>IOF / IR</th>
+                                    <th>Líquido</th>
+                                    <th class="is-actions">Ação</th>
                                 </tr>
                             </thead>
                             <tbody id="goalDepositsTableBody">
                                 <tr>
-                                    <td colspan="7" style="text-align:center; padding:16px; color:var(--color-text-muted);">Nenhum aporte registrado ainda.</td>
+                                    <td colspan="7" class="yield-table-empty">Nenhum aporte registrado ainda.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -794,7 +741,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" onclick="closeGoalYieldModal()">Fechar</button>
+                <button type="button" class="btn btn-secondary" id="btnCloseGoalYieldFooter">Fechar</button>
             </div>
         </div>
     </div>
@@ -802,7 +749,7 @@
     <!-- ==========================================
     EFEITO DE COMEMORAÇÃO EM TELA INTEIRA (CELEBRATION OVERLAY)
     ========================================== -->
-    <div class="celebration-overlay" id="celebrationOverlay" onclick="if(event.target === this) dismissCelebration()" role="dialog" aria-modal="true" aria-label="Comemoração de Meta Concluída">
+    <div class="celebration-overlay" id="celebrationOverlay" role="dialog" aria-modal="true" aria-label="Comemoração de Meta Concluída">
         <canvas id="celebrationCanvas" class="celebration-canvas"></canvas>
         <div class="celebration-modal" id="celebrationModal">
             <div class="celebration-badge-wrap">
@@ -813,11 +760,11 @@
             <div class="celebration-eyebrow">🎉 Meta Concluída com Sucesso! 🎉</div>
             <h2 class="celebration-title">Parabéns pela Conquista!</h2>
             <div class="celebration-goal-name">
-                <i class="fas fa-bullseye" style="color:#FFB300;"></i>
+                <i class="fas fa-bullseye celebration-goal-icon" aria-hidden="true"></i>
                 <span id="celebrationGoalTitle">Reserva de Emergência</span>
             </div>
             <p class="celebration-message">
-                Você alcançou seu objetivo de <strong id="celebrationGoalAmount" style="color:var(--color-text);">R$ 0,00</strong>! Cada meta conquistada é um marco gigante rumo à sua independência financeira.
+                Você alcançou seu objetivo de <strong id="celebrationGoalAmount" class="celebration-goal-amount">R$ 0,00</strong>! Cada meta conquistada é um marco gigante rumo à sua independência financeira.
             </p>
             <div>
                 <span class="celebration-badge-pill">
@@ -825,10 +772,10 @@
                 </span>
             </div>
             <div class="celebration-actions">
-                <button type="button" class="celebration-btn-secondary" onclick="retriggerConfetti()">
+                <button type="button" class="celebration-btn-secondary" id="btnCelebrationRetrigger">
                     🎊 Mais Confetes!
                 </button>
-                <button type="button" class="celebration-btn-primary" onclick="dismissCelebration()">
+                <button type="button" class="celebration-btn-primary" id="btnCelebrationDismiss">
                     Continuar <i class="fas fa-arrow-right"></i>
                 </button>
             </div>
@@ -838,7 +785,7 @@
     <!-- ==========================================
     MODAL - TODAS AS CONQUISTAS DO CICLO
     ========================================== -->
-    <div class="modal-overlay" id="allConquestsOverlay" onclick="if(event.target === this) window.closeAllConquestsModal && window.closeAllConquestsModal()" role="dialog"
+    <div class="modal-overlay" id="allConquestsOverlay" role="dialog"
         aria-modal="true" aria-labelledby="allConquestsTitle">
         <div class="modal hidden goals-companion-modal" id="allConquestsModal">
             <div class="modal-header">
@@ -846,7 +793,7 @@
                     <div class="sub" id="allConquestsSubtitle"><i class="fas fa-trophy" aria-hidden="true"></i> Ciclo atual</div>
                     <h3 id="allConquestsTitle">Todas as Conquistas do Ciclo</h3>
                 </div>
-                <button type="button" class="modal-close" onclick="window.closeAllConquestsModal && window.closeAllConquestsModal()" aria-label="Fechar modal">
+                <button type="button" class="modal-close" id="btnCloseAllConquestsModal" aria-label="Fechar modal">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
@@ -855,7 +802,7 @@
                 <ul class="companion-list" id="allConquestsModalList"></ul>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" onclick="window.closeAllConquestsModal && window.closeAllConquestsModal()">Fechar</button>
+                <button type="button" class="btn btn-secondary" id="btnCloseAllConquestsFooter">Fechar</button>
             </div>
         </div>
     </div>
@@ -863,7 +810,7 @@
     <!-- ==========================================
     MODAL - HISTÓRICO CONSOLIDADO DE MOVIMENTAÇÕES
     ========================================== -->
-    <div class="modal-overlay" id="allMovementsOverlay" onclick="if(event.target === this) window.closeAllMovementsModal && window.closeAllMovementsModal()" role="dialog"
+    <div class="modal-overlay" id="allMovementsOverlay" role="dialog"
         aria-modal="true" aria-labelledby="allMovementsTitle">
         <div class="modal hidden goals-companion-modal" id="allMovementsModal">
             <div class="modal-header">
@@ -871,7 +818,7 @@
                     <div class="sub"><i class="fas fa-history" aria-hidden="true"></i> Extrato Consolidado das Metas</div>
                     <h3 id="allMovementsTitle">Histórico de Aportes e Resgates</h3>
                 </div>
-                <button type="button" class="modal-close" onclick="window.closeAllMovementsModal && window.closeAllMovementsModal()" aria-label="Fechar modal">
+                <button type="button" class="modal-close" id="btnCloseAllMovementsModal" aria-label="Fechar modal">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
@@ -882,7 +829,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" onclick="window.closeAllMovementsModal && window.closeAllMovementsModal()">Fechar</button>
+                <button type="button" class="btn btn-secondary" id="btnCloseAllMovementsFooter">Fechar</button>
             </div>
         </div>
     </div>
@@ -966,8 +913,8 @@
                         <span class="cdi-sim-gain-badge tabular-num" id="simOutGainPct">+0,00%</span>
                     </div>
                     <div class="cdi-sim-bar-track" aria-hidden="true">
-                        <div class="cdi-sim-bar-principal" id="simBarPrincipal" style="width: 85%;"></div>
-                        <div class="cdi-sim-bar-yield" id="simBarYield" style="width: 15%;"></div>
+                        <div class="cdi-sim-bar-principal" id="simBarPrincipal"></div>
+                        <div class="cdi-sim-bar-yield" id="simBarYield"></div>
                     </div>
                     <div class="cdi-sim-bar-legend">
                         <span><i class="fas fa-circle is-p" aria-hidden="true"></i> Capital aportado (<span id="simLegendPrincipalPct">0%</span>)</span>
@@ -1438,13 +1385,13 @@
                         evolutionChartInstance.destroy();
                         evolutionChartInstance = null;
                     }
-                    canvas.style.display = 'none';
+                    canvas.classList.add('hidden');
                     emptyBox.classList.remove('hidden');
                     return;
                 }
 
                 emptyBox.classList.add('hidden');
-                canvas.style.display = 'block';
+                canvas.classList.remove('hidden');
                 if (evolutionChartInstance) {
                     evolutionChartInstance.destroy();
                 }
@@ -1749,10 +1696,17 @@
                     }).join('');
 
                     listEl.querySelectorAll('.companion-list-row').forEach(function (row) {
-                        row.addEventListener('click', function () {
+                        const activateRow = function () {
                             const gid = row.getAttribute('data-goal-id');
                             closeAllConquestsModal();
                             if (gid && typeof window.editGoal === 'function') window.editGoal(gid);
+                        };
+                        row.addEventListener('click', activateRow);
+                        row.addEventListener('keydown', function (ev) {
+                            if (ev.key === 'Enter' || ev.key === ' ') {
+                                ev.preventDefault();
+                                activateRow();
+                            }
                         });
                     });
                 }
@@ -1812,10 +1766,17 @@
                     }).join('');
 
                     listEl.querySelectorAll('.companion-list-row').forEach(function (row) {
-                        row.addEventListener('click', function () {
+                        const activateRow = function () {
                             const gid = row.getAttribute('data-goal-id');
                             closeAllMovementsModal();
                             if (gid && typeof window.openGoalYieldModal === 'function') window.openGoalYieldModal(gid);
+                        };
+                        row.addEventListener('click', activateRow);
+                        row.addEventListener('keydown', function (ev) {
+                            if (ev.key === 'Enter' || ev.key === ' ') {
+                                ev.preventDefault();
+                                activateRow();
+                            }
                         });
                     });
                 }
@@ -1908,7 +1869,19 @@
                 });
 
                 document.getElementById('btnConquestsSeeAll')?.addEventListener('click', openAllConquestsModal);
+                document.getElementById('btnCloseAllConquestsModal')?.addEventListener('click', closeAllConquestsModal);
+                document.getElementById('btnCloseAllConquestsFooter')?.addEventListener('click', closeAllConquestsModal);
+                document.getElementById('allConquestsOverlay')?.addEventListener('click', function (ev) {
+                    if (ev.target === ev.currentTarget) closeAllConquestsModal();
+                });
+
                 document.getElementById('btnRecentSeeHistory')?.addEventListener('click', openAllMovementsModal);
+                document.getElementById('btnCloseAllMovementsModal')?.addEventListener('click', closeAllMovementsModal);
+                document.getElementById('btnCloseAllMovementsFooter')?.addEventListener('click', closeAllMovementsModal);
+                document.getElementById('allMovementsOverlay')?.addEventListener('click', function (ev) {
+                    if (ev.target === ev.currentTarget) closeAllMovementsModal();
+                });
+
                 document.getElementById('btnKpiDetails')?.addEventListener('click', function () {
                     if (typeof window.setGoalsFilter === 'function') window.setGoalsFilter('completed');
                     document.getElementById('goalsContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

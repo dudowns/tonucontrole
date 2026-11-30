@@ -2298,11 +2298,13 @@ body.goals-page .cdi-sim-bar-track {
 
 body.goals-page .cdi-sim-bar-principal {
     background: #2563EB;
+    width: 85%;
     transition: width 0.2s ease;
 }
 
 body.goals-page .cdi-sim-bar-yield {
     background: #10B981;
+    width: 15%;
     transition: width 0.2s ease;
 }
 
@@ -2335,6 +2337,505 @@ body.goals-page .cdi-sim-disclaimer {
     display: flex;
     align-items: center;
     gap: 6px;
+}
+
+/* ==========================================================================
+   ACESSIBILIDADE, ESTADOS VAZIOS E CLASSES DE MODAIS (CSP STRICT)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .spinner {
+        animation: none !important;
+    }
+
+    .goal-card:hover {
+        transform: none !important;
+    }
+}
+
+*:focus-visible {
+    outline: 3px solid #2563EB !important;
+    outline-offset: 2px !important;
+}
+
+.skip-link {
+    position: absolute;
+    top: -100%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%);
+    color: #fff;
+    border-radius: 8px;
+    z-index: 999999;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+.skip-link:focus {
+    top: 16px;
+}
+
+body.goals-page .hero-stat-bar-fill {
+    width: 0%;
+}
+
+body.goals-page .goal-card-project {
+    --goal-accent-color: #2563EB;
+}
+
+body.goals-page .goal-card-project .goal-progress-fill {
+    width: 0%;
+}
+
+body.goals-page .goal-card-project .goal-progress-fill.completed {
+    width: 100%;
+}
+
+body.goals-page .goal-card-dividends {
+    --goal-accent-color: #10B981;
+}
+
+body.goals-page .goal-card-dividends .goal-progress-fill {
+    background: #10B981;
+}
+
+body.goals-page .goal-card-wealth {
+    --goal-accent-color: #2563EB;
+}
+
+body.goals-page .goal-card-wealth .goal-progress-fill {
+    background: #2563EB;
+}
+
+body.goals-page .goals-empty-state {
+    grid-column: 1 / -1;
+    padding: 40px 16px;
+}
+
+body.goals-page .goals-empty-cta {
+    margin-top: 10px;
+    font-size: 13px;
+}
+
+body.goals-page .goals-empty-cta.is-compact {
+    font-size: 12.5px;
+}
+
+body.goals-page .modal-sub-icon {
+    margin-right: 4px;
+}
+
+body.goals-page .modal-spacer {
+    flex: 1;
+}
+
+body.goals-page .modal-type-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+body.goals-page .type-card-opt-icon.is-project {
+    color: #38BDF8;
+}
+
+body.goals-page .type-card-opt-icon.is-financial {
+    color: #F59E0B;
+}
+
+body.goals-page .type-card-opt-icon.is-dividends {
+    color: #10B981;
+}
+
+body.goals-page .type-card-opt-icon.is-wealth {
+    color: #2563EB;
+}
+
+body.goals-page .cdi-percent-input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+body.goals-page .cdi-percent-suffix {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text-muted);
+}
+
+body.goals-page .goal-completed-group {
+    margin-top: 8px;
+}
+
+body.goals-page .goal-completed-check {
+    padding: 10px 12px;
+    background: var(--color-bg, #f8fafc);
+    border-radius: 8px;
+    border: 1px solid var(--color-border, #e2e8f0);
+    margin: 0;
+}
+
+body.goals-page .goal-completed-check label {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+body.goals-page .goal-modal-selected-box {
+    padding: 8px 12px;
+    background: var(--color-bg, #f8fafc);
+    border-radius: 8px;
+    border: 1px solid var(--color-border, #e2e8f0);
+    margin-bottom: 9px;
+}
+
+body.goals-page .goal-modal-selected-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--color-text-muted, #64748b);
+    letter-spacing: 0.05em;
+    display: block;
+    margin-bottom: 2px;
+}
+
+body.goals-page .goal-modal-selected-title {
+    font-size: 13.5px;
+    color: var(--color-text, #0f172a);
+    font-weight: 700;
+}
+
+body.goals-page .goal-modal-balance-bar {
+    background: var(--color-bg, #f8fafc);
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border, #e2e8f0);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0;
+}
+
+body.goals-page .goal-modal-balance-item {
+    font-size: 11.5px;
+    color: var(--color-text-muted, #64748b);
+}
+
+body.goals-page .goal-modal-balance-current {
+    color: var(--color-text, #0f172a);
+}
+
+body.goals-page .goal-modal-balance-target {
+    color: var(--color-primary, #4338CA);
+}
+
+body.goals-page .btn-withdraw-confirm {
+    background: #F43F5E;
+    border-color: #F43F5E;
+}
+
+body.goals-page .goal-yield-modal {
+    max-width: 760px;
+    width: 95%;
+}
+
+body.goals-page .goal-yield-modal-body {
+    padding: 16px 20px;
+}
+
+body.goals-page .yield-header-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(16, 185, 129, 0.08) 100%);
+    border-radius: 12px;
+    border: 1px solid rgba(37, 99, 235, 0.22);
+    margin-bottom: 14px;
+}
+
+body.goals-page .yield-header-eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    letter-spacing: 0.04em;
+}
+
+body.goals-page .yield-goal-title {
+    margin: 2px 0 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+body.goals-page .yield-rate-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+body.goals-page .yield-rate-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+body.goals-page .yield-rate-input {
+    width: 70px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    text-align: center;
+}
+
+body.goals-page .yield-rate-unit {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+body.goals-page .yield-rate-save-btn {
+    padding: 4px 10px;
+    font-size: 11px;
+}
+
+body.goals-page .yield-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+body.goals-page .yield-stat-box {
+    background: var(--color-bg);
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    text-align: center;
+}
+
+body.goals-page .yield-stat-box.is-gross {
+    background: rgba(0, 184, 148, 0.06);
+    border-color: rgba(0, 184, 148, 0.25);
+}
+
+body.goals-page .yield-stat-box.is-tax {
+    background: rgba(239, 68, 68, 0.05);
+    border-color: rgba(239, 68, 68, 0.2);
+}
+
+body.goals-page .yield-stat-box.is-net {
+    background: rgba(37, 99, 235, 0.08);
+    border-color: rgba(37, 99, 235, 0.28);
+}
+
+body.goals-page .yield-stat-label {
+    font-size: 10px;
+    color: var(--color-text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+body.goals-page .yield-stat-box.is-gross .yield-stat-label {
+    color: #00B894;
+    font-weight: 700;
+}
+
+body.goals-page .yield-stat-box.is-tax .yield-stat-label {
+    color: #EF4444;
+}
+
+body.goals-page .yield-stat-box.is-net .yield-stat-label {
+    color: #2563EB;
+    font-weight: 800;
+}
+
+body.goals-page .yield-stat-value {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-top: 3px;
+}
+
+body.goals-page .yield-stat-box.is-gross .yield-stat-value {
+    font-weight: 800;
+    color: #00B894;
+}
+
+body.goals-page .yield-stat-box.is-tax .yield-stat-value {
+    color: #EF4444;
+}
+
+body.goals-page .yield-stat-box.is-net .yield-stat-value {
+    font-weight: 800;
+    color: #2563EB;
+}
+
+body.goals-page .yield-quick-deposit-box {
+    background: var(--color-bg);
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    margin-bottom: 16px;
+}
+
+body.goals-page .yield-quick-deposit-heading {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-text);
+    display: block;
+    margin-bottom: 8px;
+}
+
+body.goals-page .yield-quick-deposit-icon {
+    color: #00B894;
+    margin-right: 4px;
+}
+
+body.goals-page .yield-deposit-form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+body.goals-page .yield-deposit-amount {
+    flex: 1;
+    min-width: 130px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+}
+
+body.goals-page .yield-deposit-date {
+    width: 140px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+}
+
+body.goals-page .yield-deposit-submit {
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+body.goals-page .yield-history-heading {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    margin: 0 0 8px;
+    letter-spacing: 0.04em;
+}
+
+body.goals-page .yield-table-scroll {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+body.goals-page .yield-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+}
+
+body.goals-page .yield-table thead tr {
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    color: var(--color-text-muted);
+}
+
+body.goals-page .yield-table th,
+body.goals-page .yield-table td {
+    padding: 8px 10px;
+}
+
+body.goals-page .yield-table th.is-actions,
+body.goals-page .yield-table td.yield-td-actions {
+    text-align: right;
+}
+
+body.goals-page .yield-deposit-row {
+    border-bottom: 1px solid var(--color-border);
+}
+
+body.goals-page .yield-td-date {
+    font-weight: 600;
+}
+
+body.goals-page .yield-badge-initial {
+    font-size: 9.5px;
+    color: var(--color-primary);
+}
+
+body.goals-page .yield-td-amount {
+    font-weight: 700;
+}
+
+body.goals-page .yield-td-days {
+    color: var(--color-text-muted);
+}
+
+body.goals-page .yield-td-gross {
+    color: #00B894;
+    font-weight: 700;
+}
+
+body.goals-page .yield-td-tax {
+    color: #EF4444;
+}
+
+body.goals-page .yield-td-net {
+    color: #4338CA;
+    font-weight: 700;
+}
+
+body.goals-page .btn-delete-deposit {
+    color: #EF4444;
+    background: none;
+    border: none;
+    padding: 2px 6px;
+    cursor: pointer;
+}
+
+body.goals-page .yield-table-empty {
+    text-align: center;
+    padding: 16px;
+    color: var(--color-text-muted);
+}
+
+body.goals-page .yield-table-status {
+    text-align: center;
+    padding: 16px;
+}
+
+body.goals-page .celebration-goal-icon {
+    color: #FFB300;
+}
+
+body.goals-page .celebration-goal-amount {
+    color: var(--color-text);
 }
 
 /* ==========================================================================
@@ -2833,4 +3334,16 @@ body.dark-theme.goals-page .cdi-sim-gain-badge,
     background: rgba(16, 185, 129, 0.18) !important;
     border-color: rgba(52, 211, 153, 0.30) !important;
     color: #6EE7B7 !important;
+}
+
+html.dark-theme body.goals-page .yield-td-net,
+body.dark-theme.goals-page .yield-td-net,
+[data-theme="dark"] body.goals-page .yield-td-net {
+    color: #93C5FD;
+}
+
+html.dark-theme body.goals-page .yield-stat-box.is-net,
+body.dark-theme.goals-page .yield-stat-box.is-net,
+[data-theme="dark"] body.goals-page .yield-stat-box.is-net {
+    background: rgba(37, 99, 235, 0.16);
 }
