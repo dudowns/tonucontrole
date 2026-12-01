@@ -60,6 +60,8 @@ let dividendsPieChart = null;
 let isUsingRealQuotes = false;
 let currentTab = 'carteira';
 let editingTransactionId = null;
+let portfolioSearchQuery = '';
+let desktopBindingsInitialized = false;
 
 // ============================================
 // FUNÇÕES AUXILIARES
@@ -185,7 +187,9 @@ function openModal(modalId) {
     if (!modal) return;
     document.querySelectorAll('.modal-overlay.active').forEach(m => {
         m.classList.remove('active');
+        m.classList.add('hidden');
     });
+    modal.classList.remove('hidden');
     modal.classList.add('active');
     document.body.classList.add('no-scroll');
 }
@@ -194,6 +198,7 @@ function closeModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
     modal.classList.remove('active');
+    modal.classList.add('hidden');
     const anyOpen = document.querySelectorAll('.modal-overlay.active').length === 0;
     if (anyOpen) {
         document.body.classList.remove('no-scroll');
@@ -203,6 +208,7 @@ function closeModal(modalId) {
 function closeAllModals() {
     document.querySelectorAll('.modal-overlay.active').forEach(m => {
         m.classList.remove('active');
+        m.classList.add('hidden');
     });
     document.body.classList.remove('no-scroll');
 }
@@ -512,6 +518,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     applyCorporateEventsVisibility();
     window.applyCorporateEventsVisibility = applyCorporateEventsVisibility;
+    initInvestmentsDesktopBindings();
 
     const opDate = document.getElementById('opDate');
     const divDate = document.getElementById('divDate');
@@ -560,7 +567,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Restaura aba ativa caso presente na URL ou sessão
     const hashTab = (window.location.hash || '').replace('#', '').trim();
-    if (['carteira', 'lancamentos', 'proventos'].includes(hashTab)) {
+    if (['carteira', 'lancamentos', 'proventos', 'eventos'].includes(hashTab)) {
         switchTab(hashTab);
     }
 });
@@ -577,7 +584,9 @@ async function switchTab(tab) {
     } catch (e) {}
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tab);
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', String(isActive));
     });
     document.querySelectorAll('.tab-content').forEach(content => {
         content.classList.toggle('active', content.id === `tab-${tab}`);
@@ -593,6 +602,9 @@ async function switchTab(tab) {
             renderProventosHistoryTable();
             renderProventosListTable();
         }
+    }
+    if (tab === 'lancamentos') {
+        renderTransactions();
     }
     if (tab === 'carteira') {
         renderChart();
@@ -1226,14 +1238,24 @@ async function deleteDividend(id) {
 // ============================================
 async function editTransaction(id) {
     try {
-        const { data, error } = await supabaseClient
-            .from('investments')
-            .select('*')
-            .eq('id', id)
-            .eq('user_id', currentUser.id)
-            .single();
-
-        if (error) throw error;
+        let data = null;
+        if (typeof supabaseClient !== 'undefined' && supabaseClient?.from && currentUser?.id) {
+            try {
+                const res = await supabaseClient
+                    .from('investments')
+                    .select('*')
+                    .eq('id', id)
+                    .eq('user_id', currentUser.id)
+                    .single();
+                if (!res.error && res.data) {
+                    data = res.data;
+                }
+            } catch (_) {}
+        }
+        if (!data && Array.isArray(allTransactions)) {
+            data = allTransactions.find(t => String(t.id) === String(id)) || null;
+        }
+        if (!data) throw new Error('Transação não encontrada');
 
         editingTransactionId = id;
 
@@ -2772,6 +2794,33 @@ function updateProventosSummary() {
 
     const progressBar = document.getElementById('provGoalProgressBar');
     if (progressBar) progressBar.style.width = `${Math.min(Math.max(goalPct, 0), 100)}%`;
+
+    // Recebidos vs A Receber summary chips
+    const todayISO = new Date().toISOString().substring(0, 10);
+    let paidTotal = 0;
+    let paidCount = 0;
+    let pendingTotal = 0;
+    let pendingCount = 0;
+    allDividends.forEach(d => {
+        const val = getDividendTotalValue(d);
+        const iso = getDividendISODate(d);
+        if (iso && iso > todayISO) {
+            pendingTotal += val;
+            pendingCount++;
+        } else {
+            paidTotal += val;
+            paidCount++;
+        }
+    });
+
+    const paidPill = document.getElementById('provPaidSummaryPill');
+    if (paidPill) {
+        paidPill.innerHTML = `<i class="fas fa-check-circle" aria-hidden="true"></i> Recebidos: ${formatCurrency(paidTotal)}${paidCount > 0 ? ` (${paidCount})` : ''}`;
+    }
+    const pendingPill = document.getElementById('provPendingSummaryPill');
+    if (pendingPill) {
+        pendingPill.innerHTML = `<i class="far fa-clock" aria-hidden="true"></i> A receber: ${formatCurrency(pendingTotal)}${pendingCount > 0 ? ` (${pendingCount})` : ''}`;
+    }
 }
 
 function updateDividendsSummary() {
@@ -2880,13 +2929,13 @@ function renderProventosHistoryTable() {
     if (filtered.length === 0) {
         body.innerHTML = `
             <tr>
-                <td colspan="15" style="text-align:center;padding:32px 16px;color:var(--color-text-muted);">
-                    <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
-                        <i class="fas fa-calendar-alt" style="font-size:24px; opacity:0.4;"></i>
-                        <span style="font-size:13px; font-weight:600; color:var(--color-text);">Nenhum histórico disponível</span>
-                        <span style="font-size:12px;">Cadastre seus proventos para acompanhar a matriz mensal por ano e ativo.</span>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="openDividendModal()" style="margin-top:6px; font-size:11px; padding:4px 12px; border-radius:6px; display:inline-flex; align-items:center; gap:5px;">
-                            <i class="fas fa-plus"></i> Novo Provento
+                <td colspan="15" class="matrix-empty-cell">
+                    <div class="matrix-empty-wrap">
+                        <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                        <span class="matrix-empty-title">Nenhum histórico disponível</span>
+                        <span class="matrix-empty-desc">Cadastre seus proventos para acompanhar a matriz mensal por ano e ativo.</span>
+                        <button type="button" class="btn btn-primary btn-sm" data-action="open-dividend">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Novo Provento
                         </button>
                     </div>
                 </td>
@@ -3020,6 +3069,7 @@ function renderProventosListTable() {
     const body = document.getElementById('dividendsBody');
     if (!body) return;
 
+    const statusFilter = document.getElementById('provListStatusSelect')?.value || 'ALL';
     const yearFilter = document.getElementById('provListYearSelect')?.value || 'ALL';
     const classFilter = document.getElementById('provListClassSelect')?.value || 'ALL';
     const tickerFilter = document.getElementById('provListTickerSelect')?.value || 'ALL';
@@ -3027,6 +3077,10 @@ function renderProventosListTable() {
     const todayISO = new Date().toISOString().substring(0, 10);
 
     let filtered = allDividends.filter(d => {
+        const iso = getDividendISODate(d);
+        if (statusFilter === 'recebidos' && iso > todayISO) return false;
+        if (statusFilter === 'a_receber' && iso <= todayISO) return false;
+
         const ym = getDividendYearMonth(d);
         if (yearFilter !== 'ALL') {
             if (!ym.year || String(ym.year) !== String(yearFilter)) return false;
@@ -3079,18 +3133,34 @@ function renderProventosListTable() {
     if (pill) pill.textContent = `Total ${formatCurrency(sumTotal)}`;
 
     if (filtered.length === 0) {
-        body.innerHTML = `
-            <div class="empty-state" style="padding:36px 16px;">
-                <span class="empty-icon">💰</span>
-                <h3>Nenhum provento encontrado</h3>
-                <p>Registre seus proventos recebidos ou a receber para acompanhar os rendimentos da sua carteira.</p>
-                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="openDividendModal()" style="font-size:12px; padding:6px 14px; border-radius:8px; display:inline-flex; align-items:center; gap:6px;">
-                        <i class="fas fa-plus"></i> Registrar Provento
-                    </button>
+        const hasFilters = statusFilter !== 'ALL' || yearFilter !== 'ALL' || classFilter !== 'ALL' || tickerFilter !== 'ALL';
+        if (allDividends.length > 0 && hasFilters) {
+            body.innerHTML = `
+                <div class="empty-state empty-state-compact">
+                    <span class="empty-icon">🔍</span>
+                    <h3>Nenhum provento com esses filtros</h3>
+                    <p>Ajuste o status, ano, tipo de ativo ou ticker selecionado para visualizar seus proventos.</p>
+                    <div class="empty-state-actions">
+                        <button type="button" class="btn btn-outline btn-sm" data-action="clear-prov-filters">
+                            <i class="fas fa-times" aria-hidden="true"></i> Limpar filtros
+                        </button>
+                    </div>
                 </div>
-            </div>
-        `;
+            `;
+        } else {
+            body.innerHTML = `
+                <div class="empty-state empty-state-compact">
+                    <span class="empty-icon">💰</span>
+                    <h3>Nenhum provento encontrado</h3>
+                    <p>Registre seus proventos recebidos ou a receber para acompanhar os rendimentos da sua carteira.</p>
+                    <div class="empty-state-actions">
+                        <button type="button" class="btn btn-primary btn-sm" data-action="open-dividend">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Registrar Provento
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
         return;
     }
 
@@ -3190,16 +3260,16 @@ function renderProventosListTable() {
             <div class="invest-row-slot">
                 <div class="swipe-row-wrap" data-swipe-row data-swipe-width="136">
                     <div class="swipe-actions-tray">
-                        <button type="button" class="swipe-action-btn swipe-action-edit" onclick="event.stopPropagation(); window.TonuCloseSwipeRows && window.TonuCloseSwipeRows(); openDividendModal('${safeId}')" aria-label="Editar provento">
+                        <button type="button" class="swipe-action-btn swipe-action-edit" data-prov-edit="${safeId}" aria-label="Editar provento">
                             <i class="fas fa-pencil-alt" aria-hidden="true"></i>
                             <span>Editar</span>
                         </button>
-                        <button type="button" class="swipe-action-btn swipe-action-delete" onclick="event.stopPropagation(); window.TonuCloseSwipeRows && window.TonuCloseSwipeRows(); deleteDividend('${safeId}')" aria-label="Apagar provento">
+                        <button type="button" class="swipe-action-btn swipe-action-delete" data-prov-delete="${safeId}" aria-label="Apagar provento">
                             <i class="fas fa-trash-alt" aria-hidden="true"></i>
                             <span>Apagar</span>
                         </button>
                     </div>
-                    <div class="invest-item-card clean-list-card compact-tx-card" data-swipe-content onclick="openDividendModal('${safeId}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDividendModal('${safeId}');}">
+                    <div class="invest-item-card clean-list-card compact-tx-card" data-swipe-content data-prov-id="${safeId}" role="button" tabindex="0">
                         <div class="mobile-icon-squircle" style="background:${squircleBg}; color:${iconColor};" title="${cls}">
                             <i class="${squircleIcon}" aria-hidden="true"></i>
                         </div>
@@ -3210,6 +3280,14 @@ function renderProventosListTable() {
                                     <span class="clean-card-amount ${isPaid ? 'income' : 'info'}">
                                         + ${formatCurrency(netVal)}
                                     </span>
+                                    <div class="invest-desktop-actions">
+                                        <button type="button" class="btn-icon-sm" data-prov-edit="${safeId}" title="Editar provento" aria-label="Editar provento ${ticker}">
+                                            <i class="fas fa-pencil-alt" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="btn-icon-sm btn-danger" data-prov-delete="${safeId}" title="Excluir provento" aria-label="Excluir provento ${ticker}">
+                                            <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="clean-card-meta-line">
@@ -3297,11 +3375,11 @@ function openMonthlyGoalModal() {
     const current = localStorage.getItem('tonu_dividend_monthly_goal') || '500';
     const input = document.getElementById('goalInputValue');
     if (input) input.value = formatCurrency(parseFloat(current)).replace('R$', '').trim();
-    document.getElementById('monthlyGoalModal')?.classList.remove('hidden');
+    openModal('monthlyGoalModal');
 }
 
 function closeMonthlyGoalModal() {
-    document.getElementById('monthlyGoalModal')?.classList.add('hidden');
+    closeModal('monthlyGoalModal');
 }
 
 function saveMonthlyGoal(e) {
@@ -3347,11 +3425,11 @@ function openAllTickersDistributionModal() {
         }).join('');
     }
 
-    document.getElementById('allTickersModal')?.classList.remove('hidden');
+    openModal('allTickersModal');
 }
 
 function closeAllTickersModal() {
-    document.getElementById('allTickersModal')?.classList.add('hidden');
+    closeModal('allTickersModal');
 }
 
 function filterMeusProventosByChartClick(label) {
@@ -3667,7 +3745,7 @@ function renderClassCards() {
         const isActive = cls === selectedClass ? 'active' : '';
 
         html += `
-            <div class="class-card ${isActive}" onclick="filterByClass('${cls}')" style="cursor:pointer;" data-class="${cls}">
+            <div class="class-card ${isActive}" data-class="${cls}" role="button" tabindex="0">
                 <div class="class-header">
                     <span class="class-name">${cls}</span>
                     <span class="class-icon">${icons[cls] || '📦'}</span>
@@ -3695,6 +3773,17 @@ function renderTable() {
         filtered = positions.filter(p => p.assetClass === selectedClass);
     }
 
+    const searchInputEl = document.getElementById('portfolioSearchInput');
+    const query = ((searchInputEl ? searchInputEl.value : portfolioSearchQuery) || '').trim().toUpperCase();
+    portfolioSearchQuery = query;
+    if (query) {
+        filtered = filtered.filter(p => {
+            const tk = (p.ticker || '').toUpperCase();
+            const cls = (p.assetClass || '').toUpperCase();
+            return tk.includes(query) || cls.includes(query);
+        });
+    }
+
     updateClassCounts();
 
     const total = positions.reduce((s, p) => s + p.currentValue, 0);
@@ -3708,18 +3797,33 @@ function renderTable() {
     renderPieChart();
 
     if (filtered.length === 0) {
-        container.innerHTML = `
-            <div class="empty-state">
-                <span class="empty-icon">📊</span>
-                <h3>Sua carteira está zerada</h3>
-                <p>Registre sua primeira compra para acompanhar a rentabilidade e proventos da sua carteira.</p>
-                <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap;">
-                    <button class="btn btn-primary" onclick="openOperationModal()" style="font-size:13px;" aria-label="Nova operação">
-                        <i class="fas fa-plus"></i> Nova operação
-                    </button>
+        if (positions.length > 0 && (query || selectedClass !== 'Todos')) {
+            container.innerHTML = `
+                <div class="empty-state empty-state-compact">
+                    <span class="empty-icon">🔍</span>
+                    <h3>Nenhum ativo encontrado</h3>
+                    <p>Nenhum ativo em custódia corresponde ao filtro atual.</p>
+                    <div class="empty-state-actions">
+                        <button type="button" class="btn btn-outline btn-sm" data-action="clear-portfolio-search">
+                            <i class="fas fa-times" aria-hidden="true"></i> Limpar busca
+                        </button>
+                    </div>
                 </div>
-            </div>
-        `;
+            `;
+        } else {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <span class="empty-icon">📊</span>
+                    <h3>Sua carteira está zerada</h3>
+                    <p>Registre sua primeira compra para acompanhar a rentabilidade e proventos da sua carteira.</p>
+                    <div class="empty-state-actions">
+                        <button type="button" class="btn btn-primary" data-action="open-operation" aria-label="Nova operação">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Nova operação
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
         return;
     }
 
@@ -3795,19 +3899,118 @@ function renderTable() {
 // ============================================
 // RENDER LANÇAMENTOS
 // ============================================
+function populateLancamentosFilterDropdown() {
+    const tickerSelect = document.getElementById('lancTickerSelect');
+    if (!tickerSelect) return;
+
+    const currentVal = tickerSelect.value || 'ALL';
+    const tickers = [...new Set(allTransactions.map(tx => (tx.ticker || '').toUpperCase().trim()).filter(Boolean))].sort();
+    tickerSelect.innerHTML = '<option value="ALL">Todos os ativos</option>' +
+        tickers.map(t => `<option value="${t}">${t}</option>`).join('');
+    if (tickers.includes(currentVal) || currentVal === 'ALL') {
+        tickerSelect.value = currentVal;
+    }
+}
+
 function renderTransactions() {
     const body = document.getElementById('transactionsBody');
     if (!body) return;
 
+    populateLancamentosFilterDropdown();
+
+    const searchQuery = (document.getElementById('lancSearchInput')?.value || '').trim().toUpperCase();
+    const periodFilter = document.getElementById('lancPeriodSelect')?.value || 'ALL';
+    const tickerFilter = document.getElementById('lancTickerSelect')?.value || 'ALL';
+    const classFilter = document.getElementById('lancClassSelect')?.value || 'ALL';
+    const typeFilter = document.getElementById('lancTypeSelect')?.value || 'ALL';
+
+    const clearBtn = document.getElementById('lancClearFiltersBtn');
+    const hasFilters = Boolean(searchQuery) || periodFilter !== 'ALL' || tickerFilter !== 'ALL' || classFilter !== 'ALL' || typeFilter !== 'ALL';
+    if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !hasFilters);
+    }
+
+    let cutoffKey = '';
+    if (periodFilter !== 'ALL') {
+        const now = new Date();
+        let cutoffDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (periodFilter === '30D') cutoffDate.setDate(cutoffDate.getDate() - 30);
+        else if (periodFilter === '3M') cutoffDate.setMonth(cutoffDate.getMonth() - 3);
+        else if (periodFilter === '6M') cutoffDate.setMonth(cutoffDate.getMonth() - 6);
+        else if (periodFilter === '12M') cutoffDate.setFullYear(cutoffDate.getFullYear() - 1);
+        else if (periodFilter === 'CURRENT_YEAR') cutoffDate = new Date(now.getFullYear(), 0, 1);
+        cutoffKey = `${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth() + 1).padStart(2, '0')}-${String(cutoffDate.getDate()).padStart(2, '0')}`;
+    }
+
+    const resolveTxClass = (tx) => {
+        const cleanTicker = (tx.ticker || '').toUpperCase().trim();
+        let rawClass = tx.asset_class;
+        if (KNOWN_STOCK_UNITS.has(cleanTicker)) rawClass = 'Ações';
+        else if (KNOWN_ETFS.has(cleanTicker)) rawClass = 'ETFs';
+        return normalizeClass(rawClass || inferClass(cleanTicker) || 'Ações');
+    };
+
+    const filtered = allTransactions.filter(tx => {
+        const cleanTicker = (tx.ticker || '').toUpperCase().trim();
+        const assetClass = resolveTxClass(tx);
+        const isBuy = (tx.type || '').toLowerCase().includes('compra') || (tx.type || '').toLowerCase().includes('buy');
+        const opLabel = isBuy ? 'Compra' : 'Venda';
+        const dateKey = normalizeInvestDateKey(tx.date);
+
+        if (cutoffKey && dateKey !== 'sem-data' && dateKey < cutoffKey) return false;
+        if (tickerFilter !== 'ALL' && cleanTicker !== tickerFilter) return false;
+        if (classFilter !== 'ALL' && assetClass !== classFilter) return false;
+        if (typeFilter !== 'ALL' && opLabel !== typeFilter) return false;
+        if (searchQuery) {
+            const noteUpper = (tx.note || '').toUpperCase();
+            if (!cleanTicker.includes(searchQuery) && !noteUpper.includes(searchQuery) && !assetClass.toUpperCase().includes(searchQuery)) {
+                return false;
+            }
+        }
+        return true;
+    });
+
+    // Atualiza pills resumo no cabeçalho da aba Lançamentos
+    let buySum = 0;
+    let sellSum = 0;
+    filtered.forEach(tx => {
+        const val = parseFloat(tx.total_value) || 0;
+        const isBuy = (tx.type || '').toLowerCase().includes('compra') || (tx.type || '').toLowerCase().includes('buy');
+        if (isBuy) buySum += val;
+        else sellSum += val;
+    });
+    const countEl = document.getElementById('lancCountSummary');
+    if (countEl) countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'operação' : 'operações'}`;
+    const buyEl = document.getElementById('lancBuySummary');
+    if (buyEl) buyEl.textContent = `Compras: ${formatCurrency(buySum)}`;
+    const sellEl = document.getElementById('lancSellSummary');
+    if (sellEl) sellEl.textContent = `Vendas: ${formatCurrency(sellSum)}`;
+
     if (allTransactions.length === 0) {
         body.innerHTML = `
-            <div class="empty-state" style="padding:32px 16px;">
+            <div class="empty-state empty-state-compact">
                 <span class="empty-icon">📭</span>
                 <h3>Nenhum lançamento registrado</h3>
                 <p>Registre suas operações para acompanhar seu histórico de compras e vendas.</p>
-                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="openOperationModal()">
-                        <i class="fas fa-plus"></i> Nova Operação
+                <div class="empty-state-actions">
+                    <button type="button" class="btn btn-primary btn-sm" data-action="open-operation">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Nova Operação
+                    </button>
+                </div>
+            </div>
+        `;
+        return;
+    }
+
+    if (filtered.length === 0) {
+        body.innerHTML = `
+            <div class="empty-state empty-state-compact">
+                <span class="empty-icon">🔍</span>
+                <h3>Nenhum lançamento com esses filtros</h3>
+                <p>Tente ajustar o período, ativo, classe ou busca digitada.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn btn-outline btn-sm" data-action="clear-lanc-filters">
+                        <i class="fas fa-times" aria-hidden="true"></i> Limpar filtros
                     </button>
                 </div>
             </div>
@@ -3819,7 +4022,7 @@ function renderTransactions() {
         ? sanitizeString(String(v ?? ''))
         : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-    const sorted = [...allTransactions].sort((a, b) => {
+    const sorted = [...filtered].sort((a, b) => {
         const keyA = normalizeInvestDateKey(a.date);
         const keyB = normalizeInvestDateKey(b.date);
         if (keyA !== keyB) return keyB.localeCompare(keyA);
@@ -3863,13 +4066,7 @@ function renderTransactions() {
             const squircleBg = isBuy ? 'rgba(0, 184, 148, 0.14)' : 'rgba(239, 68, 68, 0.14)';
 
             const cleanTicker = safeEsc((tx.ticker || '').toUpperCase().trim());
-            let rawClass = tx.asset_class;
-            if (KNOWN_STOCK_UNITS.has(cleanTicker)) {
-                rawClass = 'Ações';
-            } else if (KNOWN_ETFS.has(cleanTicker)) {
-                rawClass = 'ETFs';
-            }
-            const assetClass = safeEsc(normalizeClass(rawClass || inferClass(cleanTicker) || 'Ações'));
+            const assetClass = safeEsc(resolveTxClass(tx));
             const classIcon = classIcons[assetClass] || '📦';
             const qtyNum = Number(tx.quantity) || 0;
             const qtyFmt = qtyNum % 1 === 0 ? qtyNum.toFixed(0) : formatNumber(qtyNum, 4);
@@ -3878,16 +4075,16 @@ function renderTransactions() {
                 <div class="invest-row-slot">
                     <div class="swipe-row-wrap" data-swipe-row data-swipe-width="136">
                         <div class="swipe-actions-tray">
-                            <button type="button" class="swipe-action-btn swipe-action-edit" onclick="event.stopPropagation(); window.TonuCloseSwipeRows && window.TonuCloseSwipeRows(); editTransaction('${safeId}')" aria-label="Editar lançamento">
+                            <button type="button" class="swipe-action-btn swipe-action-edit" data-tx-edit="${safeId}" aria-label="Editar lançamento">
                                 <i class="fas fa-pencil-alt" aria-hidden="true"></i>
                                 <span>Editar</span>
                             </button>
-                            <button type="button" class="swipe-action-btn swipe-action-delete" onclick="event.stopPropagation(); window.TonuCloseSwipeRows && window.TonuCloseSwipeRows(); deleteTransaction('${safeId}')" aria-label="Apagar lançamento">
+                            <button type="button" class="swipe-action-btn swipe-action-delete" data-tx-delete="${safeId}" aria-label="Apagar lançamento">
                                 <i class="fas fa-trash-alt" aria-hidden="true"></i>
                                 <span>Apagar</span>
                             </button>
                         </div>
-                        <div class="invest-item-card clean-list-card compact-tx-card" data-swipe-content onclick="editTransaction('${safeId}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editTransaction('${safeId}');}">
+                        <div class="invest-item-card clean-list-card compact-tx-card" data-swipe-content data-tx-id="${safeId}" role="button" tabindex="0">
                             <div class="mobile-icon-squircle" style="background:${squircleBg}; color:${color};" title="${assetClass}">
                                 <i class="fas ${isBuy ? 'fa-arrow-up' : 'fa-arrow-down'}" aria-hidden="true"></i>
                             </div>
@@ -3898,6 +4095,14 @@ function renderTransactions() {
                                         <span class="clean-card-amount ${isBuy ? 'income' : 'expense'}">
                                             ${isBuy ? '+ ' : '- '}${formatCurrency(tx.total_value)}
                                         </span>
+                                        <div class="invest-desktop-actions">
+                                            <button type="button" class="btn-icon-sm" data-tx-edit="${safeId}" title="Editar lançamento" aria-label="Editar ${cleanTicker}">
+                                                <i class="fas fa-pencil-alt" aria-hidden="true"></i>
+                                            </button>
+                                            <button type="button" class="btn-icon-sm btn-danger" data-tx-delete="${safeId}" title="Excluir lançamento" aria-label="Excluir ${cleanTicker}">
+                                                <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="clean-card-meta-line">
@@ -5554,12 +5759,11 @@ function openCorporateEventModal(editEvent = null) {
         onCorpEventTypeChange('Desdobramento');
     }
 
-    modal.classList.remove('hidden');
+    openModal('corporateEventModal');
 }
 
 function closeCorporateEventModal() {
-    const modal = document.getElementById('corporateEventModal');
-    if (modal) modal.classList.add('hidden');
+    closeModal('corporateEventModal');
 }
 
 function onCorpEventTypeChange(type) {
@@ -5803,11 +6007,11 @@ function renderCorporateEvents() {
                 <td style="font-size:12px; color:var(--color-text-muted);">${noteStr}</td>
                 <td style="text-align:right;">
                     <div style="display:inline-flex; gap:6px;">
-                        <button class="btn-icon" onclick='openCorporateEventModal(${JSON.stringify(ev)})' title="Editar Evento">
-                            <i class="fas fa-edit"></i>
+                        <button type="button" class="btn-icon" data-corp-edit="${ev.id}" title="Editar Evento">
+                            <i class="fas fa-edit" aria-hidden="true"></i>
                         </button>
-                        <button class="btn-icon text-danger" onclick="deleteCorporateEvent('${ev.id}')" title="Excluir Evento">
-                            <i class="fas fa-trash-alt"></i>
+                        <button type="button" class="btn-icon text-danger" data-corp-delete="${ev.id}" title="Excluir Evento">
+                            <i class="fas fa-trash-alt" aria-hidden="true"></i>
                         </button>
                     </div>
                 </td>
@@ -5899,6 +6103,293 @@ function initProvTableDensity() {
     } catch(e) {}
 }
 window.initProvTableDensity = initProvTableDensity;
+
+function clearLancamentosFilters() {
+    const search = document.getElementById('lancSearchInput');
+    const period = document.getElementById('lancPeriodSelect');
+    const ticker = document.getElementById('lancTickerSelect');
+    const cls = document.getElementById('lancClassSelect');
+    const type = document.getElementById('lancTypeSelect');
+    if (search) search.value = '';
+    if (period) period.value = 'ALL';
+    if (ticker) ticker.value = 'ALL';
+    if (cls) cls.value = 'ALL';
+    if (type) type.value = 'ALL';
+    renderTransactions();
+}
+
+function clearProventosListFilters() {
+    const status = document.getElementById('provListStatusSelect');
+    const year = document.getElementById('provListYearSelect');
+    const cls = document.getElementById('provListClassSelect');
+    const ticker = document.getElementById('provListTickerSelect');
+    if (status) status.value = 'ALL';
+    if (year) {
+        year.value = 'ALL';
+        year.dataset.userInteracted = 'true';
+    }
+    if (cls) cls.value = 'ALL';
+    if (ticker) ticker.value = 'ALL';
+    renderProventosListTable();
+}
+
+function initInvestmentsDesktopBindings() {
+    if (desktopBindingsInitialized) return;
+    desktopBindingsInitialized = true;
+
+    const bindClick = (id, handler) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', handler);
+    };
+    const bindChange = (id, handler) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', handler);
+    };
+
+    // Sidebar & Header
+    bindClick('sidebarLogoutBtn', () => {
+        if (typeof window.logout === 'function') window.logout();
+        else if (typeof logout === 'function') logout();
+    });
+    bindClick('menuToggleBtn', () => {
+        if (typeof window.toggleSidebar === 'function') window.toggleSidebar();
+    });
+    bindClick('sidebarOverlay', () => {
+        if (typeof window.closeSidebar === 'function') window.closeSidebar();
+    });
+    bindClick('themeToggleBtn', () => {
+        if (typeof toggleTheme === 'function') toggleTheme();
+        else if (typeof window.toggleTheme === 'function') window.toggleTheme();
+    });
+    bindClick('notifBellBtn', (e) => {
+        if (typeof window.toggleNotificationDropdown === 'function') window.toggleNotificationDropdown(e);
+    });
+    bindClick('btnIRReportHeader', () => {
+        if (typeof window.openIRReportModal === 'function') window.openIRReportModal();
+    });
+    bindClick('btnCorpEventHeader', () => openCorporateEventModal());
+    bindClick('btnNewDividendHeader', () => openDividendModal());
+    bindClick('btnNewOperationHeader', () => openOperationModal());
+
+    // Carteira controls & search
+    bindChange('evolutionPeriodSelect', (e) => onPeriodSelectChange(e.target.value));
+    bindChange('evolutionClassSelect', (e) => onEvolutionClassChange(e.target.value));
+    bindChange('portfolioClassSelect', (e) => onPieClassChange(e.target.value));
+
+    const portfolioSearch = document.getElementById('portfolioSearchInput');
+    if (portfolioSearch) {
+        portfolioSearch.addEventListener('input', (e) => {
+            portfolioSearchQuery = e.target.value || '';
+            renderTable();
+        });
+        portfolioSearch.addEventListener('search', (e) => {
+            portfolioSearchQuery = e.target.value || '';
+            renderTable();
+        });
+    }
+
+    const classCardsContainer = document.getElementById('classCards');
+    if (classCardsContainer) {
+        classCardsContainer.addEventListener('click', (e) => {
+            const card = e.target.closest('.class-card[data-class]');
+            if (card && card.dataset.class) filterByClass(card.dataset.class);
+        });
+        classCardsContainer.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                const card = e.target.closest('.class-card[data-class]');
+                if (card && card.dataset.class) {
+                    e.preventDefault();
+                    filterByClass(card.dataset.class);
+                }
+            }
+        });
+    }
+
+    const assetListEl = document.getElementById('assetList');
+    if (assetListEl) {
+        assetListEl.addEventListener('click', (e) => {
+            if (e.target.closest('[data-action="open-operation"]')) {
+                openOperationModal();
+                return;
+            }
+            if (e.target.closest('[data-action="clear-portfolio-search"]')) {
+                portfolioSearchQuery = '';
+                const inp = document.getElementById('portfolioSearchInput');
+                if (inp) inp.value = '';
+                filterByClass('Todos');
+            }
+        });
+    }
+
+    // Lançamentos controls & delegated actions
+    bindClick('btnLancNovo', () => openOperationModal());
+    const lancSearch = document.getElementById('lancSearchInput');
+    if (lancSearch) {
+        lancSearch.addEventListener('input', () => renderTransactions());
+        lancSearch.addEventListener('search', () => renderTransactions());
+    }
+    bindChange('lancPeriodSelect', () => renderTransactions());
+    bindChange('lancTickerSelect', () => renderTransactions());
+    bindChange('lancClassSelect', () => renderTransactions());
+    bindChange('lancTypeSelect', () => renderTransactions());
+    bindClick('lancClearFiltersBtn', clearLancamentosFilters);
+
+    const txBody = document.getElementById('transactionsBody');
+    if (txBody) {
+        txBody.addEventListener('click', (e) => {
+            const openOp = e.target.closest('[data-action="open-operation"]');
+            if (openOp) { openOperationModal(); return; }
+            const clearBtn = e.target.closest('[data-action="clear-lanc-filters"]');
+            if (clearBtn) { clearLancamentosFilters(); return; }
+            const editBtn = e.target.closest('[data-tx-edit]');
+            if (editBtn) {
+                e.stopPropagation();
+                if (window.TonuCloseSwipeRows) window.TonuCloseSwipeRows();
+                editTransaction(editBtn.dataset.txEdit);
+                return;
+            }
+            const delBtn = e.target.closest('[data-tx-delete]');
+            if (delBtn) {
+                e.stopPropagation();
+                if (window.TonuCloseSwipeRows) window.TonuCloseSwipeRows();
+                deleteTransaction(delBtn.dataset.txDelete);
+                return;
+            }
+            const card = e.target.closest('[data-tx-id]');
+            if (card) editTransaction(card.dataset.txId);
+        });
+        txBody.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                const card = e.target.closest('[data-tx-id]');
+                if (card && !e.target.closest('button')) {
+                    e.preventDefault();
+                    editTransaction(card.dataset.txId);
+                }
+            }
+        });
+    }
+
+    // Proventos controls & delegated actions
+    bindClick('btnProvNovoTop', () => openDividendModal());
+    bindClick('btnEditProvGoal', () => openMonthlyGoalModal());
+    bindClick('btnVerTodosTickers', () => openAllTickersDistributionModal());
+
+    document.querySelectorAll('#provPeriodicityToggle [data-periodicity]').forEach(btn => {
+        btn.addEventListener('click', () => setProventosPeriodicity(btn.dataset.periodicity));
+    });
+
+    bindChange('provChartPeriodSelect', () => onProventosChartFilterChange());
+    bindChange('provChartClassSelect', () => onProventosChartFilterChange());
+    bindChange('provChartTickerSelect', () => onProventosChartFilterChange());
+
+    bindChange('provHistoryStatusSelect', () => renderProventosHistoryTable());
+    bindChange('provHistoryClassSelect', () => renderProventosHistoryTable());
+    bindChange('provHistoryTickerSelect', () => renderProventosHistoryTable());
+
+    document.querySelectorAll('#provMatrixTable thead th[data-matrix-sort]').forEach(th => {
+        th.addEventListener('click', () => toggleMatrixSort(th.dataset.matrixSort));
+    });
+
+    const provMatrixBody = document.getElementById('provMatrixBody');
+    if (provMatrixBody) {
+        provMatrixBody.addEventListener('click', (e) => {
+            if (e.target.closest('[data-action="open-dividend"]')) {
+                openDividendModal();
+            }
+        });
+    }
+
+    bindChange('provListStatusSelect', () => renderProventosListTable());
+    bindChange('provListYearSelect', () => renderProventosListTable());
+    bindChange('provListClassSelect', () => renderProventosListTable());
+    bindChange('provListTickerSelect', () => renderProventosListTable());
+    bindChange('provListSortSelect', (e) => onProvListSortSelectChange(e.target.value));
+    bindClick('btnProvRefresh', () => loadDividends());
+    bindClick('btnProvNovoList', () => openDividendModal());
+
+    const divBody = document.getElementById('dividendsBody');
+    if (divBody) {
+        divBody.addEventListener('click', (e) => {
+            const openDiv = e.target.closest('[data-action="open-dividend"]');
+            if (openDiv) { openDividendModal(); return; }
+            const clearProv = e.target.closest('[data-action="clear-prov-filters"]');
+            if (clearProv) { clearProventosListFilters(); return; }
+            const editBtn = e.target.closest('[data-prov-edit]');
+            if (editBtn) {
+                e.stopPropagation();
+                if (window.TonuCloseSwipeRows) window.TonuCloseSwipeRows();
+                openDividendModal(editBtn.dataset.provEdit);
+                return;
+            }
+            const delBtn = e.target.closest('[data-prov-delete]');
+            if (delBtn) {
+                e.stopPropagation();
+                if (window.TonuCloseSwipeRows) window.TonuCloseSwipeRows();
+                deleteDividend(delBtn.dataset.provDelete);
+                return;
+            }
+            const card = e.target.closest('[data-prov-id]');
+            if (card) openDividendModal(card.dataset.provId);
+        });
+        divBody.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                const card = e.target.closest('[data-prov-id]');
+                if (card && !e.target.closest('button')) {
+                    e.preventDefault();
+                    openDividendModal(card.dataset.provId);
+                }
+            }
+        });
+    }
+
+    // Eventos corporativos
+    bindClick('btnCorpEventTabNew', () => openCorporateEventModal());
+    const corpBody = document.getElementById('corporateEventsBody');
+    if (corpBody) {
+        corpBody.addEventListener('click', (e) => {
+            const editBtn = e.target.closest('[data-corp-edit]');
+            if (editBtn) {
+                const ev = allCorporateEvents.find(item => String(item.id) === String(editBtn.dataset.corpEdit));
+                if (ev) openCorporateEventModal(ev);
+                return;
+            }
+            const delBtn = e.target.closest('[data-corp-delete]');
+            if (delBtn) {
+                deleteCorporateEvent(delBtn.dataset.corpDelete);
+            }
+        });
+    }
+
+    // Formulários e modais
+    const opForm = document.getElementById('operationForm');
+    if (opForm) opForm.addEventListener('submit', saveOperation);
+
+    const divForm = document.getElementById('dividendForm');
+    if (divForm) divForm.addEventListener('submit', saveDividend);
+    const divTicker = document.getElementById('divTicker');
+    if (divTicker) divTicker.addEventListener('input', onDividendTickerInput);
+
+    const goalForm = document.getElementById('monthlyGoalForm');
+    if (goalForm) goalForm.addEventListener('submit', saveMonthlyGoal);
+
+    const corpForm = document.getElementById('corporateEventForm');
+    if (corpForm) corpForm.addEventListener('submit', saveCorporateEvent);
+    bindChange('corpEventType', (e) => onCorpEventTypeChange(e.target.value));
+
+    document.addEventListener('click', (e) => {
+        const closeTrigger = e.target.closest('[data-close-modal]');
+        if (closeTrigger) {
+            const targetId = closeTrigger.dataset.closeModal;
+            if (targetId === 'dividendModal') closeDividendModal();
+            else if (targetId === 'operationModal') closeOperationModal();
+            else if (targetId === 'monthlyGoalModal') closeMonthlyGoalModal();
+            else if (targetId === 'allTickersModal') closeAllTickersModal();
+            else if (targetId === 'corporateEventModal') closeCorporateEventModal();
+            else if (targetId) closeModal(targetId);
+        }
+    });
+}
+window.initInvestmentsDesktopBindings = initInvestmentsDesktopBindings;
 
 if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') {
