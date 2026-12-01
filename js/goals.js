@@ -38,12 +38,58 @@ let cachedDividendsUpdatedAt = null;
 let confirmedGoalsCache = [];
 const inFlightGoalActions = new Set();
 let loadGoalsSeq = 0;
+let renderGoalsSeq = 0;
 let supportsGoalsDeletedAtColumn = null; // null = desconhecido, true = V3 (com deleted_at), false = V2 (sem deleted_at)
 let goalsListenersBound = false;
 
 function sanitizeCssHexColor(color, fallback = '#4338CA') {
     const val = String(color || '').trim();
     return /^#[0-9a-fA-F]{3,8}$/.test(val) ? val : fallback;
+}
+
+function getContinuousGoalsStorageKey() {
+    const uid = currentUser?.id || 'anon';
+    return `tonu_continuous_goals_${uid}`;
+}
+
+function getContinuousGoalsSet() {
+    try {
+        if (typeof localStorage === 'undefined') return new Set();
+        const raw = localStorage.getItem(getContinuousGoalsStorageKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    } catch (_) {
+        return new Set();
+    }
+}
+
+function isLocallyMarkedContinuous(goalId) {
+    if (!goalId) return false;
+    return getContinuousGoalsSet().has(String(goalId));
+}
+
+function setLocallyMarkedContinuous(goalId, isContinuous) {
+    if (!goalId) return;
+    try {
+        if (typeof localStorage === 'undefined') return;
+        const set = getContinuousGoalsSet();
+        const key = String(goalId);
+        if (isContinuous) set.add(key);
+        else set.delete(key);
+        localStorage.setItem(getContinuousGoalsStorageKey(), JSON.stringify(Array.from(set)));
+    } catch (_) {}
+}
+
+function isMissingArchiveGoalRpcError(error) {
+    if (!error) return false;
+    const code = String(error.code || '').toUpperCase();
+    const status = Number(error.status ?? error.statusCode ?? 0);
+    const msg = `${error.message || ''} ${error.details || ''} ${error.hint || ''}`.toLowerCase();
+    if (code === 'PGRST202' || code === '42883' || status === 404) return true;
+    if (msg.includes('archive_goal') && (msg.includes('could not find') || msg.includes('does not exist') || msg.includes('schema cache'))) {
+        return true;
+    }
+    return false;
 }
 
 function isMissingGoalsDeletedAtError(error) {
@@ -240,15 +286,31 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 // ============================================
 function parseBrazilianNumber(value) {
     if (value === null || value === undefined || value === '') return 0;
-    if (typeof value === 'number') return isNaN(value) ? 0 : value;
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
     let str = String(value).trim().replace(/[R$\s]/gi, '');
-    if (str.includes('.') && str.includes(',')) {
-        str = str.replace(/\./g, '').replace(',', '.');
-    } else if (str.includes(',')) {
+    if (!str) return 0;
+    str = str.replace(/[^0-9.,-]/g, '');
+    if (!str) return 0;
+
+    const lastComma = str.lastIndexOf(',');
+    const lastDot = str.lastIndexOf('.');
+
+    if (lastComma !== -1 && lastDot !== -1) {
+        if (lastComma > lastDot) {
+            str = str.replace(/\./g, '').replace(',', '.');
+        } else {
+            str = str.replace(/,/g, '');
+        }
+    } else if (lastComma !== -1) {
         str = str.replace(',', '.');
+    } else if (lastDot !== -1) {
+        if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(str)) {
+            str = str.replace(/\./g, '');
+        }
     }
+
     const num = parseFloat(str);
-    return isNaN(num) ? 0 : num;
+    return Number.isFinite(num) ? num : 0;
 }
 window.parseBrazilianNumber = parseBrazilianNumber;
 
@@ -454,16 +516,28 @@ window.formatEquityTimestamp = formatEquityTimestamp;
 function resolveGoalYear(g) {
     if (!g) return currentCycleYear;
     if (g.target_year === 'continuous' || g.year === 'continuous' || g.is_continuous === true || g.temporal_mode === 'continuous') return 'continuous';
-    if (g.target_year && !isNaN(parseInt(g.target_year))) return parseInt(g.target_year);
-    if (g.year && !isNaN(parseInt(g.year))) return parseInt(g.year);
+    if (g.target_year !== null && g.target_year !== undefined && g.target_year !== '') {
+        const y = parseInt(g.target_year, 10);
+        if (!isNaN(y) && y > 1900 && y < 2200) return y;
+    }
+    if ((g.target_year === null || g.target_year === undefined || g.target_year === '') && isLocallyMarkedContinuous(g.id)) {
+        return 'continuous';
+    }
+    if (g.year !== null && g.year !== undefined && g.year !== '') {
+        const y = parseInt(g.year, 10);
+        if (!isNaN(y) && y > 1900 && y < 2200) return y;
+    }
+    if ((g.target_year === null || g.target_year === '') && !g.deadline) {
+        return 'continuous';
+    }
     if (g.deadline) {
-        const y = parseInt(String(g.deadline).substring(0, 4));
+        const y = parseInt(String(g.deadline).substring(0, 4), 10);
         if (!isNaN(y) && y > 1900 && y < 2200) return y;
     }
     const t = (g.title || '').toLowerCase();
-    if (t.includes('longo prazo') || t.includes('reserva de emergência')) return 'continuous';
+    if (t.includes('longo prazo') || t.includes('reserva de emergência') || t.includes('aposentadoria')) return 'continuous';
     if (g.created_at) {
-        const y = parseInt(String(g.created_at).substring(0, 4));
+        const y = parseInt(String(g.created_at).substring(0, 4), 10);
         if (!isNaN(y) && y > 1900 && y < 2200) return y;
     }
     return currentCycleYear;
@@ -602,18 +676,20 @@ window.checkWealthGoalsCompletion = checkWealthGoalsCompletion;
 function changeYear(delta) {
     currentCycleYear += delta;
     updateTemporalHeader();
+    updateGoalsStats(allGoals);
     renderFilteredGoals();
 }
 window.changeYear = changeYear;
 
 // Alterna entre Ciclo Anual e Metas de Longo Prazo
 function setTemporalMode(mode) {
-    currentTemporalMode = mode;
+    currentTemporalMode = mode === 'continuous' ? 'continuous' : 'year';
     const btnYear = document.getElementById('btnViewYear');
     const btnCont = document.getElementById('btnViewContinuous');
-    if (btnYear) btnYear.classList.toggle('active', mode === 'year');
-    if (btnCont) btnCont.classList.toggle('active', mode === 'continuous');
+    if (btnYear) btnYear.classList.toggle('active', currentTemporalMode === 'year');
+    if (btnCont) btnCont.classList.toggle('active', currentTemporalMode === 'continuous');
     updateTemporalHeader();
+    updateGoalsStats(allGoals);
     renderFilteredGoals();
 }
 window.setTemporalMode = setTemporalMode;
@@ -717,6 +793,7 @@ async function postponeGoal(goalId, targetYear) {
                 userId: currentUser.id,
                 ...updatePayload
             });
+            setLocallyMarkedContinuous(goal.id, false);
             Object.assign(goal, updatePayload);
             renderFilteredGoals();
             updateGoalsStats(allGoals);
@@ -780,6 +857,7 @@ async function postponeGoal(goalId, targetYear) {
                     userId: currentUser.id,
                     ...updatePayload
                 });
+                setLocallyMarkedContinuous(goal.id, false);
                 Object.assign(goal, updatePayload);
                 renderFilteredGoals();
                 updateGoalsStats(allGoals);
@@ -789,6 +867,7 @@ async function postponeGoal(goalId, targetYear) {
             throw error;
         }
 
+        setLocallyMarkedContinuous(goal.id, false);
         if (data) {
             await applyConfirmedServerGoal(data);
         } else {
@@ -1152,12 +1231,14 @@ function updateGoalsStats(goals) {
     if (elCycleScore) elCycleScore.textContent = `${cycleCompleted} / ${cycleTotal}`;
     if (elCyclePct) elCyclePct.textContent = `${cyclePct}% Conquistadas`;
 
-    // Métricas Globais (usam estritamente o saldo confirmado; movimentações pendentes são exibidas em separado)
-    const totalAccumulated = goals.reduce((acc, g) => acc + (Number(g._confirmedAmount ?? g.current_amount) || 0), 0);
-    const totalPendingDelta = goals.reduce((acc, g) => acc + (Number(g._pendingNetDelta) || 0), 0);
-    const hasPendingQueue = goals.some(g => g._hasPendingOps || g._hasFailedOps);
-    const globalTarget = goals.reduce((acc, g) => acc + (Number(g.target_amount) || 0), 0);
-    const completedCount = goals.filter(isGoalComplete).length;
+    // Métricas Globais (usam estritamente o saldo confirmado; metas de projeto/hábito não entram nos totais em R$)
+    const safeGoals = Array.isArray(goals) ? goals : [];
+    const monetaryGoals = safeGoals.filter(g => g && g.type !== 'habit' && g.type !== 'project');
+    const totalAccumulated = monetaryGoals.reduce((acc, g) => acc + (Number(g._confirmedAmount ?? g.current_amount) || 0), 0);
+    const totalPendingDelta = monetaryGoals.reduce((acc, g) => acc + (Number(g._pendingNetDelta) || 0), 0);
+    const hasPendingQueue = safeGoals.some(g => g && (g._hasPendingOps || g._hasFailedOps));
+    const globalTarget = monetaryGoals.reduce((acc, g) => acc + (Number(g.target_amount) || 0), 0);
+    const completedCount = safeGoals.filter(isGoalComplete).length;
 
     const globalPct = globalTarget > 0 ? Math.min(100, Math.round((totalAccumulated / globalTarget) * 100)) : 0;
     const remainingGlobal = Math.max(0, globalTarget - totalAccumulated);
@@ -1335,13 +1416,30 @@ function _filterVisibleGoals() {
         list = list.filter(isGoalComplete);
     }
 
-    // 3. Filtro de Busca por Texto
+    // 3. Filtro de Busca por Texto (insensível a acentos, inclui categoria e valores formatados)
     if (currentSearch) {
+        const normalizeText = (txt) => String(txt || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+        const normQuery = normalizeText(currentSearch);
+
         list = list.filter(g => {
-            const titleMatch = (g.title || '').toLowerCase().includes(currentSearch);
-            const targetMatch = String(g.target_amount || '').includes(currentSearch);
-            const currentMatch = String(g.current_amount || '').includes(currentSearch);
-            return titleMatch || targetMatch || currentMatch;
+            const catLabel = resolveGoalCategory(g).label || '';
+            const titleMatch = normalizeText(g.title).includes(normQuery);
+            const categoryMatch = normalizeText(catLabel).includes(normQuery);
+            const confirmedVal = Number(g._confirmedAmount ?? g.current_amount) || 0;
+            const projectedVal = typeof g._projectedAmount === 'number' ? g._projectedAmount : confirmedVal;
+            const targetVal = Number(g.target_amount) || 0;
+            const haystackNumbers = [
+                String(g.target_amount || ''),
+                String(g.current_amount || ''),
+                formatNumberInput(targetVal),
+                formatNumberInput(confirmedVal),
+                formatNumberInput(projectedVal)
+            ].join(' ').toLowerCase();
+            const valueMatch = haystackNumbers.includes(normQuery);
+            return titleMatch || categoryMatch || valueMatch;
         });
     }
 
@@ -1469,13 +1567,14 @@ function _renderDividendsCard(g, isComplete, goalYear) {
     const percent = analysis.percentMonth;
     const isMonthlyTargetMet = targetAmount > 0 && monthlyDivs >= targetAmount;
 
+    const displayYear = goalYear === 'continuous' ? currentCycleYear : goalYear;
     let consistencyText = '';
     if (analysis.monthsOnTarget > 0) {
         consistencyText = `<span><i class="fas fa-bullseye" aria-hidden="true"></i> <strong>${analysis.monthsOnTarget} ${analysis.monthsOnTarget === 1 ? 'mês atingiu' : 'meses atingiram'}</strong> o alvo de ${formatCurrency(targetAmount)}</span>`;
     } else if (analysis.totalYear > 0) {
-        consistencyText = `<span><i class="fas fa-chart-bar" aria-hidden="true"></i> Acumulado em ${goalYear}: <strong>${formatCurrency(analysis.totalYear)}</strong> (Média: ${formatCurrency(analysis.avgYear)}/mês)</span>`;
+        consistencyText = `<span><i class="fas fa-chart-bar" aria-hidden="true"></i> Acumulado em ${displayYear}: <strong>${formatCurrency(analysis.totalYear)}</strong> (Média: ${formatCurrency(analysis.avgYear)}/mês)</span>`;
     } else {
-        consistencyText = `<span><i class="fas fa-clock" aria-hidden="true"></i> Aguardando primeiros proventos registrados em ${goalYear}</span>`;
+        consistencyText = `<span><i class="fas fa-clock" aria-hidden="true"></i> Aguardando primeiros proventos registrados em ${displayYear}</span>`;
     }
 
     return `
@@ -1645,7 +1744,7 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
     const pctDisplay = Math.round(percent);
     const remaining = Math.max(0, (g.target_amount || 0) - confirmedAmount);
 
-    let deadlineLabel = 'Sem prazo definido';
+    let deadlineLabel = goalYear === 'continuous' ? 'Longo Prazo • Sem prazo' : 'Sem prazo definido';
     if (g.deadline) {
         const now = new Date();
         const targetDate = new Date(g.deadline);
@@ -1655,7 +1754,7 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
         } else if (daysDiff > 0) {
             deadlineLabel = `${daysDiff} dias restantes (${formatDate(g.deadline)})`;
         } else {
-            deadlineLabel = `Ciclo ${goalYear}`;
+            deadlineLabel = goalYear === 'continuous' ? 'Longo Prazo' : `Ciclo ${goalYear}`;
         }
     }
 
@@ -1792,12 +1891,15 @@ function _renderGoalCard(g) {
 async function renderGoals(goals) {
     const container = document.getElementById('goalsContainer');
     if (!container) return;
+    const myRenderSeq = ++renderGoalsSeq;
 
     // Atualiza patrimônio e proventos em cache para metas automáticas
     await Promise.allSettled([
         getLatestPortfolioValue(),
         loadDividendsForGoals()
     ]);
+
+    if (myRenderSeq !== renderGoalsSeq) return;
 
     if (goals.length === 0) {
         container.innerHTML = _emptyStateHtml();
@@ -1830,12 +1932,25 @@ async function renderGoals(goals) {
 // ============================================
 // MODAL PRINCIPAL & SELEÇÃO DE TIPOS
 // ============================================
-function selectModalGoalType(type) {
+function selectModalGoalType(type, options = {}) {
+    const editId = document.getElementById('editId')?.value;
+    if (!options.force && editId) {
+        const existingGoal = allGoals.find(g => String(g.id) === String(editId));
+        if (existingGoal && (existingGoal.type || 'financial') === 'financial' && type !== 'financial') {
+            if (typeof showToast === 'function') {
+                showToast('O tipo de uma meta financeira existente não pode ser alterado.', 'warning');
+            }
+            return;
+        }
+    }
+
     selectedModalType = type;
     const typeInput = document.getElementById('gType');
     if (typeInput) typeInput.value = type;
 
-    document.querySelectorAll('.type-card-opt').forEach(el => el.classList.remove('selected'));
+    if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('.type-card-opt').forEach(el => el.classList.remove('selected'));
+    }
     if (type === 'habit' || type === 'project') {
         document.getElementById('typeOptProject')?.classList.add('selected');
     } else if (type === 'dividends') {
@@ -1850,36 +1965,37 @@ function selectModalGoalType(type) {
     const targetGroup = document.getElementById('goalTargetGroup');
     const currentGroup = document.getElementById('goalCurrentGroup');
     const cdiGroup = document.getElementById('goalCdiGroup');
+    const completedGroup = typeof document.querySelector === 'function' ? document.querySelector('.goal-completed-group') : null;
     const lblTarget = document.getElementById('lblTarget');
     const gTarget = document.getElementById('gTarget');
-    const gCurrent = document.getElementById('gCurrent');
 
     if (type === 'habit' || type === 'project') {
         if (amountRow) amountRow.style.display = 'none';
         if (cdiGroup) cdiGroup.style.display = 'none';
-        if (gTarget) { gTarget.required = false; gTarget.value = '1'; }
-        if (gCurrent) gCurrent.value = '0';
+        if (completedGroup) completedGroup.style.display = 'block';
+        if (gTarget) gTarget.required = false;
     } else if (type === 'dividends') {
         if (amountRow) amountRow.style.display = 'flex';
         if (targetGroup) targetGroup.style.display = 'block';
         if (currentGroup) currentGroup.style.display = 'none';
         if (cdiGroup) cdiGroup.style.display = 'none';
+        if (completedGroup) completedGroup.style.display = 'none';
         if (lblTarget) lblTarget.innerHTML = 'Meta Mensal de Proventos (R$/mês) *';
-        if (gTarget) { gTarget.required = true; gTarget.placeholder = '1,00'; }
-        if (gCurrent) gCurrent.value = '0';
+        if (gTarget) { gTarget.required = true; gTarget.placeholder = '500,00'; }
     } else if (type === 'wealth' || type === 'net_worth') {
         if (amountRow) amountRow.style.display = 'flex';
         if (targetGroup) targetGroup.style.display = 'block';
         if (currentGroup) currentGroup.style.display = 'none';
         if (cdiGroup) cdiGroup.style.display = 'none';
+        if (completedGroup) completedGroup.style.display = 'none';
         if (lblTarget) lblTarget.innerHTML = 'Meta de Patrimônio Total (R$) *';
-        if (gTarget) { gTarget.required = true; gTarget.placeholder = '10.000,00'; }
-        if (gCurrent) gCurrent.value = '0';
+        if (gTarget) { gTarget.required = true; gTarget.placeholder = '100.000,00'; }
     } else { // financial
         if (amountRow) amountRow.style.display = 'flex';
         if (targetGroup) targetGroup.style.display = 'block';
         if (currentGroup) currentGroup.style.display = 'block';
         if (cdiGroup) cdiGroup.style.display = 'block';
+        if (completedGroup) completedGroup.style.display = 'block';
         if (lblTarget) lblTarget.innerHTML = 'Valor Total (R$) *';
         if (gTarget) { gTarget.required = true; gTarget.placeholder = '10.000,00'; }
     }
@@ -1892,7 +2008,7 @@ function handleCycleSelectChange() {
     if (!deadlineInput) return;
     if (cycleVal === 'continuous') {
         deadlineInput.value = '';
-    } else if (cycleVal && !deadlineInput.value) {
+    } else if (cycleVal && (!deadlineInput.value || /^\d{4}-12-31$/.test(deadlineInput.value))) {
         deadlineInput.value = `${cycleVal}-12-31`;
     }
 }
@@ -1923,12 +2039,19 @@ function openModal(id = null) {
         gCurrentEl.title = '';
     }
     document.getElementById('gDeadline').value = '';
-    document.getElementById('gCategory').value = 'home';
+    document.getElementById('gCategory').value = 'other';
     document.getElementById('gColor').value = '#4338CA';
     if (document.getElementById('gCdiPercent')) document.getElementById('gCdiPercent').value = '100';
     if (gCompletedEl) {
         gCompletedEl.checked = false;
         gCompletedEl.disabled = false;
+        gCompletedEl.title = '';
+    }
+    if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('.type-card-opt').forEach(el => {
+            el.classList.remove('is-locked');
+            el.removeAttribute?.('aria-disabled');
+        });
     }
     deleteBtn.classList.add('hidden');
     title.textContent = 'Nova Meta';
@@ -1939,7 +2062,7 @@ function openModal(id = null) {
         cycleSelect.value = currentTemporalMode === 'continuous' ? 'continuous' : String(currentCycleYear);
     }
 
-    selectModalGoalType('financial');
+    selectModalGoalType('financial', { force: true });
 
     if (window.TonuCSRF) {
         let csrfInput = document.getElementById('csrfTokenGoal');
@@ -1954,7 +2077,7 @@ function openModal(id = null) {
     }
 
     if (id) {
-        const goal = allGoals.find(g => g.id === id);
+        const goal = allGoals.find(g => String(g.id) === String(id));
         if (goal) {
             document.getElementById('editId').value = goal.id;
             document.getElementById('gTitle').value = goal.title;
@@ -1977,10 +2100,19 @@ function openModal(id = null) {
             }
 
             const resolvedType = goal.type || 'financial';
-            selectModalGoalType(resolvedType);
+            selectModalGoalType(resolvedType, { force: true });
 
-            // Bloqueia edição manual do saldo em metas financeiras existentes
+            // Bloqueia edição manual do saldo e alteração de tipo em metas financeiras existentes
             if (resolvedType === 'financial') {
+                if (typeof document.querySelectorAll === 'function') {
+                    document.querySelectorAll('.type-card-opt').forEach(el => {
+                        const optType = el.dataset ? el.dataset.goalType : el.getAttribute?.('data-goal-type');
+                        if (optType !== 'financial') {
+                            el.classList.add('is-locked');
+                            el.setAttribute?.('aria-disabled', 'true');
+                        }
+                    });
+                }
                 if (gCurrentEl) {
                     gCurrentEl.readOnly = true;
                     gCurrentEl.disabled = true;
@@ -2125,13 +2257,14 @@ async function toggleHabitStatus(goalId) {
 window.toggleHabitStatus = toggleHabitStatus;
 
 function formatNumberInput(value) {
-    if (value === null || value === undefined || isNaN(value)) return '';
-    return Number(value).toFixed(2).replace('.', ',');
+    if (value === null || value === undefined || value === '') return '';
+    const num = typeof value === 'number' ? value : parseBrazilianNumber(value);
+    if (!Number.isFinite(num)) return '';
+    return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function parseNumberInput(value) {
-    if (!value) return 0;
-    return parseFloat(value.replace(/\./g, '').replace(',', '.')) || 0;
+    return parseBrazilianNumber(value);
 }
 
 function closeModal() {
@@ -2161,7 +2294,12 @@ async function saveGoal(event) {
     const prevGoal = editId ? allGoals.find(g => String(g.id) === String(editId)) : null;
     const wasCompleted = prevGoal ? isGoalComplete(prevGoal) : false;
 
-    const type = document.getElementById('gType')?.value || selectedModalType || 'financial';
+    let type = document.getElementById('gType')?.value || selectedModalType || 'financial';
+    if (editId && prevGoal && (prevGoal.type || 'financial') === 'financial' && type !== 'financial') {
+        showToast('Metas financeiras existentes não podem ter seu tipo alterado.', 'warning');
+        type = 'financial';
+    }
+
     const title = document.getElementById('gTitle').value.trim();
     let target = parseNumberInput(document.getElementById('gTarget')?.value);
     let current = parseNumberInput(document.getElementById('gCurrent')?.value);
@@ -2170,8 +2308,12 @@ async function saveGoal(event) {
     const category = document.getElementById('gCategory') ? document.getElementById('gCategory').value : 'other';
     const color = document.getElementById('gColor').value;
 
-    if (!title) {
-        showToast('Informe o título da meta!', 'error');
+    if (!title || title.length < 2) {
+        showToast('Informe um título com pelo menos 2 caracteres!', 'error');
+        return;
+    }
+    if (title.length > 100) {
+        showToast('Título muito longo (máximo 100 caracteres).', 'error');
         return;
     }
 
@@ -2185,7 +2327,7 @@ async function saveGoal(event) {
         current = confirmedCur;
     }
 
-    const targetYear = cycle === 'continuous' ? null : parseInt(cycle);
+    const targetYear = cycle === 'continuous' ? null : parseInt(cycle, 10);
     if (!deadline && targetYear) {
         deadline = `${targetYear}-12-31`;
     }
@@ -2196,17 +2338,17 @@ async function saveGoal(event) {
         completed = document.getElementById('gCompleted')?.checked || false;
         current = completed ? 1 : 0;
     } else if (type === 'dividends') {
-        current = getMonthlyDividendsTotal();
+        current = roundGoalAmount(getMonthlyDividendsTotal());
         completed = target > 0 ? (current >= target) : false;
-        if (target <= 0) {
-            showToast('Informe a meta mensal esperada de proventos!', 'error');
+        if (!target || target <= 0 || target > 999999999.99) {
+            showToast('Informe uma meta mensal válida de proventos!', 'error');
             return;
         }
     } else if (type === 'wealth' || type === 'net_worth') {
-        current = await getLatestPortfolioValue();
+        current = roundGoalAmount(await getLatestPortfolioValue());
         completed = target > 0 ? (current >= target) : false;
-        if (target <= 0) {
-            showToast('Informe o valor alvo de patrimônio!', 'error');
+        if (!target || target <= 0 || target > 999999999.99) {
+            showToast('Informe um valor alvo válido de patrimônio!', 'error');
             return;
         }
     } else { // financial
@@ -2284,6 +2426,20 @@ async function saveGoal(event) {
             }
         }
 
+        const syncNewGoalView = () => {
+            setLocallyMarkedContinuous(newGoalId, cycle === 'continuous');
+            if (!editId) {
+                if (cycle === 'continuous' && currentTemporalMode !== 'continuous') {
+                    setTemporalMode('continuous');
+                } else if (cycle !== 'continuous' && targetYear) {
+                    if (currentTemporalMode !== 'year' || currentCycleYear !== targetYear) {
+                        currentCycleYear = targetYear;
+                        setTemporalMode('year');
+                    }
+                }
+            }
+        };
+
         const queueState = editId && window.tonuSync && typeof window.tonuSync.hasPendingOrBlockedGoalOps === 'function'
             ? await window.tonuSync.hasPendingOrBlockedGoalOps(editId, currentUser?.id)
             : { hasPending: false, hasFailed: false };
@@ -2308,41 +2464,44 @@ async function saveGoal(event) {
                     });
                 }
             }
+            syncNewGoalView();
             showToast('📦 Meta salva localmente! Sincronização pendente.', 'success');
             closeModal();
             await loadGoals();
             return;
         }
 
-        let result;
-        if (editId) {
-            result = await supabaseClient
-                .from('goals')
-                .update(payload)
-                .eq('id', editId)
-                .eq('user_id', currentUser.id);
-        } else {
-            result = await supabaseClient
-                .from('goals')
-                .insert([payload]);
-        }
-
-        // Se o banco remoto não tiver target_year ou category, faz fallback seguro mantendo o UUID
-        if (result.error && (result.error.code === 'PGRST204' || (result.error.message && (result.error.message.includes('target_year') || result.error.message.includes('category'))))) {
-            const fallbackData = { ...payload };
-            delete fallbackData.target_year;
-            delete fallbackData.category;
+        const writePayload = async (dataToWrite) => {
             if (editId) {
-                result = await supabaseClient
+                return await supabaseClient
                     .from('goals')
-                    .update(fallbackData)
+                    .update(dataToWrite)
                     .eq('id', editId)
                     .eq('user_id', currentUser.id);
-            } else {
-                result = await supabaseClient
-                    .from('goals')
-                    .insert([fallbackData]);
             }
+            return await supabaseClient
+                .from('goals')
+                .insert([dataToWrite]);
+        };
+
+        let workingPayload = { ...payload };
+        let result = await writePayload(workingPayload);
+
+        // Fallback seguro caso o schema remoto ainda não possua colunas opcionais (V1/V2)
+        for (let attempt = 0; attempt < 3 && result.error; attempt++) {
+            const errCode = String(result.error.code || '').toUpperCase();
+            const errMsg = `${result.error.message || ''} ${result.error.details || ''}`.toLowerCase();
+            if (errCode !== 'PGRST204' && errCode !== '42703') break;
+
+            let removed = false;
+            for (const optionalCol of ['target_year', 'category', 'cdi_percent', 'milestones_fired']) {
+                if (Object.prototype.hasOwnProperty.call(workingPayload, optionalCol) && (errMsg.includes(optionalCol) || errCode === 'PGRST204')) {
+                    delete workingPayload[optionalCol];
+                    removed = true;
+                }
+            }
+            if (!removed) break;
+            result = await writePayload(workingPayload);
         }
 
         if (result.error) {
@@ -2364,6 +2523,7 @@ async function saveGoal(event) {
                         });
                     }
                 }
+                syncNewGoalView();
                 showToast('📶 Conexão instável: meta salva na fila offline.', 'info');
                 closeModal();
                 await loadGoals();
@@ -2374,6 +2534,7 @@ async function saveGoal(event) {
             return;
         }
 
+        syncNewGoalView();
         await loadGoals();
 
         if (!editId && !allGoals.some(g => String(g.id) === String(newGoalId))) {
@@ -2419,7 +2580,7 @@ async function saveGoal(event) {
 window.saveGoal = saveGoal;
 
 // ============================================
-// ARQUIVAR META (V3: archive_goal, sem DELETE físico no Desktop)
+// ARQUIVAR OU EXCLUIR META (V3: archive_goal; V2 fallback: DELETE)
 // ============================================
 async function deleteGoal(id = null) {
     const editId = id || document.getElementById('editId').value;
@@ -2430,10 +2591,13 @@ async function deleteGoal(id = null) {
         return;
     }
 
+    const isLegacySchemaWithoutArchive = supportsGoalsDeletedAtColumn === false;
     const confirmedDelete = await window.TonuConfirm({
-        title: 'Arquivar meta?',
-        message: 'Esta meta será arquivada e seu histórico financeiro será preservado.',
-        confirmText: 'Arquivar',
+        title: isLegacySchemaWithoutArchive ? 'Excluir meta?' : 'Excluir ou arquivar meta?',
+        message: isLegacySchemaWithoutArchive
+            ? 'Esta ação excluirá permanentemente a meta selecionada.'
+            : 'A meta será removida da sua lista (com histórico preservado quando o arquivamento estiver ativo).',
+        confirmText: isLegacySchemaWithoutArchive ? 'Excluir' : 'Confirmar',
         danger: true
     });
     if (!confirmedDelete) return;
@@ -2472,6 +2636,7 @@ async function deleteGoal(id = null) {
                 movementId: archiveMovementId,
                 userId: currentUser.id
             });
+            setLocallyMarkedContinuous(editId, false);
             showToast('📦 Arquivamento agendado na fila após movimentações pendentes.', 'info');
             closeModal();
             await persistConfirmedCacheAndRefreshUI();
@@ -2483,12 +2648,26 @@ async function deleteGoal(id = null) {
         });
 
         if (error) {
+            if (isMissingArchiveGoalRpcError(error)) {
+                const { error: delError } = await supabaseClient
+                    .from('goals')
+                    .delete()
+                    .eq('id', editId)
+                    .eq('user_id', currentUser.id);
+                if (delError) throw delError;
+                setLocallyMarkedContinuous(editId, false);
+                await applyConfirmedServerGoal({ id: editId, deleted_at: new Date().toISOString() }, { archived: true });
+                showToast('Meta excluída com sucesso! 🗑️', 'success');
+                closeModal();
+                return;
+            }
             if (classifyGoalRpcError(error) === 'transient' && window.tonuSync && currentUser?.id) {
                 await window.tonuSync.enqueue('ARCHIVE_GOAL', {
                     goalId: editId,
                     movementId: archiveMovementId,
                     userId: currentUser.id
                 });
+                setLocallyMarkedContinuous(editId, false);
                 showToast('📶 Conexão instável: arquivamento salvo na fila.', 'info');
                 closeModal();
                 await persistConfirmedCacheAndRefreshUI();
@@ -2497,18 +2676,19 @@ async function deleteGoal(id = null) {
             throw error;
         }
 
+        setLocallyMarkedContinuous(editId, false);
         await applyConfirmedServerGoal(data?.goal || { id: editId, deleted_at: new Date().toISOString() }, { archived: true });
         showToast('Meta arquivada com histórico preservado! 🗃️', 'success');
         closeModal();
     } catch (error) {
-        console.error('❌ Erro ao arquivar meta:', error);
-        showToast(error?.message || 'Erro ao arquivar meta', 'error');
+        console.error('❌ Erro ao arquivar/excluir meta:', error);
+        showToast(error?.message || 'Erro ao excluir meta', 'error');
     } finally {
         inFlightGoalActions.delete(lockKey);
         isProcessing = false;
         if (btn) {
             btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-trash"></i> Excluir';
+            btn.innerHTML = '<i class="fas fa-trash-can" aria-hidden="true"></i> Excluir';
         }
     }
 }
@@ -2522,15 +2702,15 @@ function openAddValue(id) {
         return;
     }
 
-    const goal = allGoals.find(g => g.id === id);
+    const goal = allGoals.find(g => String(g.id) === String(id));
     if (!goal) return;
 
-    document.getElementById('addValueGoalId').value = id;
+    document.body.classList.add('no-scroll');
+    document.getElementById('addValueGoalId').value = goal.id;
     document.getElementById('addValueGoalTitle').textContent = goal.title;
-    document.getElementById('addValueCurrent').textContent = formatCurrency(goal.current_amount);
+    document.getElementById('addValueCurrent').textContent = formatCurrency(goal._confirmedAmount ?? goal.current_amount ?? 0);
     document.getElementById('addValueTarget').textContent = formatCurrency(goal.target_amount);
     document.getElementById('addValueAmount').value = '';
-    document.getElementById('addValueAmount').focus();
 
     if (window.TonuCSRF) {
         let csrfInput = document.getElementById('csrfTokenAddValue');
@@ -2547,6 +2727,9 @@ function openAddValue(id) {
 
     document.getElementById('addValueOverlay').classList.add('active');
     document.getElementById('addValueModal').classList.remove('hidden');
+    setTimeout(() => {
+        document.getElementById('addValueAmount')?.focus();
+    }, 80);
 }
 
 function closeAddValue() {
@@ -2564,7 +2747,7 @@ function openWithdrawModal(id) {
         return;
     }
 
-    const goal = allGoals.find(g => g.id === id);
+    const goal = allGoals.find(g => String(g.id) === String(id));
     if (!goal) return;
 
     const effectiveBalance = getGoalEffectiveAvailable(goal);
@@ -2582,7 +2765,9 @@ function openWithdrawModal(id) {
     document.getElementById('withdrawGoalTitle').textContent = goal.title;
     document.getElementById('withdrawCurrent').textContent = formatCurrency(goal._confirmedAmount ?? goal.current_amount ?? 0);
     document.getElementById('withdrawAmount').value = '';
-    document.getElementById('withdrawAmount').focus();
+    setTimeout(() => {
+        document.getElementById('withdrawAmount')?.focus();
+    }, 80);
 
     if (window.TonuCSRF) {
         let csrfInput = document.getElementById('csrfTokenWithdraw');
@@ -3372,7 +3557,8 @@ async function updateCdiGlobalCard(goals) {
     let totalNetYield = 0;
 
     goalsList.forEach(g => {
-        const cur = Number(g.current_amount) || 0;
+        if (!g || (g.type && g.type !== 'financial')) return;
+        const cur = Number(g._confirmedAmount ?? g.current_amount) || 0;
         if (cur <= 0) return;
 
         const cdiPct = parseFloat(g.cdi_percent) || 100;
@@ -3674,7 +3860,7 @@ async function saveGoalCdiPercentDirect() {
     const input = document.getElementById('yieldModalCdiPercentInput');
     const val = parseFloat(input?.value) || 100;
 
-    const goal = allGoals.find(g => g.id === currentYieldGoalId);
+    const goal = allGoals.find(g => String(g.id) === String(currentYieldGoalId));
     if (!goal) return;
 
     goal.cdi_percent = val;
