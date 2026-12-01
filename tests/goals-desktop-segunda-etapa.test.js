@@ -447,15 +447,50 @@ async function runTests() {
         console.log('✓ 1. Parsing e formatação numérica BR/US sem distorção');
     }
 
-    // 2. resolveGoalYear: continuous com target_year: null (sem usar 0) + marcador local com deadline
+    // 2. resolveGoalYear: metas legadas (target_year: null, deadline: null) permanecem visíveis no ciclo + Longo Prazo (target_year: null, nunca 0)
     {
         const h = createHarness();
+        const yearNow = new Date().getFullYear();
+        const uid = '11111111-1111-4111-8111-111111111111';
+        h.server.goals.push({
+            id: 'g-legacy',
+            user_id: uid,
+            title: 'Comprar Notebook',
+            type: 'financial',
+            target_amount: 5000,
+            current_amount: 1000,
+            target_year: null,
+            deadline: null,
+            created_at: `${yearNow}-02-15T10:00:00Z`
+        });
         await h.bootPage();
 
-        // Banco retorna target_year: null sem deadline
-        assert.strictEqual(h.context.resolveGoalYear({ id: 'g-null', target_year: null, deadline: null, title: 'Reserva Geral', created_at: '2026-01-01' }), 'continuous');
-        // Objeto legado sem propriedade target_year (compatibilidade tests/unit.test.js)
+        // Meta existente/legada com target_year: null e deadline: null NÃO deve sumir para Longo Prazo; deve permanecer no Ciclo atual
+        assert.strictEqual(
+            h.context.resolveGoalYear({ id: 'g-legacy', target_year: null, deadline: null, title: 'Comprar Notebook', created_at: `${yearNow}-02-15T10:00:00Z` }),
+            yearNow,
+            'Meta existente com target_year: null e deadline: null deve permanecer no ano de criação'
+        );
+        assert.strictEqual(h.getEl('badgeFilterAll').textContent, '1', 'Meta existente sem deadline deve aparecer na contagem do ciclo atual');
+        assert.strictEqual(h.eval('_filterVisibleGoals()').length, 1, 'Meta existente sem deadline deve ser renderizada no ciclo atual');
         assert.strictEqual(h.context.resolveGoalYear({ id: 'g-undef', title: 'Meta Legada', created_at: '2025-04-10T00:00:00Z' }), 2025);
+        assert.strictEqual(h.context.resolveGoalYear({ id: 'g-res', target_year: null, deadline: null, title: 'Reserva de Emergência', created_at: `${yearNow}-01-01` }), 'continuous');
+        assert.strictEqual(h.context.resolveGoalYear({ id: 'g-apos', target_year: null, deadline: null, title: 'Aposentadoria', created_at: `${yearNow}-01-01` }), 'continuous');
+
+        // Criação via UI no modo Longo Prazo sem deadline -> target_year: null e classificada localmente como 'continuous'
+        h.context.openModal();
+        h.context.selectModalGoalType('financial');
+        h.getEl('gTitle').value = 'Fundo Educacional';
+        h.getEl('gTarget').value = '100.000,00';
+        h.getEl('gCurrent').value = '0,00';
+        h.getEl('gCycleSelect').value = 'continuous';
+        h.getEl('gDeadline').value = '';
+        await h.context.saveGoal({ preventDefault: () => {}, target: h.getEl('goalForm') });
+
+        const savedNoDeadline = h.server.goals.find(g => g.title === 'Fundo Educacional');
+        assert(savedNoDeadline, 'Meta contínua sem deadline deve ter sido inserida');
+        assert.strictEqual(savedNoDeadline.target_year, null, 'target_year contínuo deve permanecer null (nunca 0)');
+        assert.strictEqual(h.context.resolveGoalYear(savedNoDeadline), 'continuous', 'Meta salva como Longo Prazo sem deadline deve resolver para continuous');
 
         // Criação via UI no modo Longo Prazo com deadline manual -> target_year: null (jamais 0) e continua classificada como 'continuous'
         h.context.openModal();
@@ -478,7 +513,7 @@ async function runTests() {
         assert.strictEqual(updated.target_year, 2027);
         assert.strictEqual(h.context.resolveGoalYear(updated), 2027);
         passed++;
-        console.log('✓ 2. resolveGoalYear, Longo Prazo (target_year: null) e postponeGoal consistentes');
+        console.log('✓ 2. resolveGoalYear (legadas visíveis + Longo Prazo target_year: null) e postponeGoal consistentes');
     }
 
     // 3. deleteGoal: fallback físico em V2 quando archive_goal não existe (PGRST202 / 42883 / 404)
@@ -658,8 +693,8 @@ async function runTests() {
         const h = createHarness();
         await h.bootPage();
         const cardsHtml = [
-            h.eval(`_renderGoalCard({ id: 'a', title: 'Projeto', type: 'habit', target_year: null, completed: false })`),
-            h.eval(`_renderGoalCard({ id: 'b', title: 'Reserva', type: 'financial', target_amount: 1000, current_amount: 200, target_year: null })`),
+            h.eval(`_renderGoalCard({ id: 'a', title: 'Projeto', type: 'habit', target_year: null, temporal_mode: 'continuous', completed: false })`),
+            h.eval(`_renderGoalCard({ id: 'b', title: 'Reserva de Emergência', type: 'financial', target_amount: 1000, current_amount: 200, target_year: null })`),
             h.eval(`_renderGoalCard({ id: 'c', title: 'Proventos', type: 'dividends', target_amount: 500, target_year: null })`),
             h.eval(`_renderGoalCard({ id: 'd', title: 'Patrimônio', type: 'wealth', target_amount: 100000, target_year: null })`)
         ].join('\n');

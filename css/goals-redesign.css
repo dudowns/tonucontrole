@@ -2449,6 +2449,15 @@ body.goals-page .goals-empty-cta.is-compact {
     font-size: 12.5px;
 }
 
+body.goals-page .goals-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+
 body.goals-page .modal-sub-icon {
     margin-right: 4px;
 }

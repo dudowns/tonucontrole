@@ -527,9 +527,6 @@ function resolveGoalYear(g) {
         const y = parseInt(g.year, 10);
         if (!isNaN(y) && y > 1900 && y < 2200) return y;
     }
-    if ((g.target_year === null || g.target_year === '') && !g.deadline) {
-        return 'continuous';
-    }
     if (g.deadline) {
         const y = parseInt(String(g.deadline).substring(0, 4), 10);
         if (!isNaN(y) && y > 1900 && y < 2200) return y;
@@ -1456,14 +1453,52 @@ window.renderFilteredGoals = renderFilteredGoals;
 // ============================================
 function _emptyStateHtml() {
     if (allGoals.length > 0) {
+        let continuousCount = 0;
+        const yearCounts = new Map();
+        allGoals.forEach((g) => {
+            const gy = resolveGoalYear(g);
+            if (gy === 'continuous') continuousCount++;
+            else if (typeof gy === 'number') yearCounts.set(gy, (yearCounts.get(gy) || 0) + 1);
+        });
+
+        const recoveryButtons = [];
+        if (currentFilter !== 'all' || currentSearch) {
+            recoveryButtons.push(`
+                <button type="button" class="btn btn-secondary goals-empty-cta is-compact" data-action="reset-goals-filters">
+                    <i class="fas fa-filter" aria-hidden="true"></i> Mostrar todas
+                </button>
+            `);
+        }
+        if (currentTemporalMode !== 'continuous' && continuousCount > 0) {
+            recoveryButtons.push(`
+                <button type="button" class="btn btn-secondary goals-empty-cta is-compact" data-action="switch-temporal-continuous">
+                    <i class="fas fa-infinity" aria-hidden="true"></i> Ver Longo Prazo (${continuousCount})
+                </button>
+            `);
+        }
+        Array.from(yearCounts.entries())
+            .filter(([yr]) => currentTemporalMode === 'continuous' || yr !== currentCycleYear)
+            .sort((a, b) => b[0] - a[0])
+            .slice(0, 2)
+            .forEach(([yr, cnt]) => {
+                recoveryButtons.push(`
+                    <button type="button" class="btn btn-secondary goals-empty-cta is-compact" data-action="switch-cycle-year" data-year="${yr}">
+                        <i class="fas fa-calendar-alt" aria-hidden="true"></i> Ver Ciclo ${yr} (${cnt})
+                    </button>
+                `);
+            });
+
         return `
             <div class="empty-state goals-empty-state">
                 <span class="empty-icon" aria-hidden="true"><i class="fas fa-calendar-alt"></i></span>
                 <h3>Nenhuma meta neste filtro ou ciclo</h3>
-                <p>Você não tem metas cadastradas para ${currentTemporalMode === 'continuous' ? 'Longo Prazo' : 'o ciclo de ' + currentCycleYear}.</p>
-                <button type="button" class="btn btn-primary goals-empty-cta is-compact" data-action="open-new-goal">
-                    <i class="fas fa-plus" aria-hidden="true"></i> Criar meta para este ciclo
-                </button>
+                <p>Você não tem metas exibidas para ${currentTemporalMode === 'continuous' ? 'Longo Prazo' : 'o ciclo de ' + currentCycleYear}.</p>
+                <div class="goals-empty-actions">
+                    <button type="button" class="btn btn-primary goals-empty-cta is-compact" data-action="open-new-goal">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Criar meta para este ciclo
+                    </button>
+                    ${recoveryButtons.join('')}
+                </div>
             </div>
         `;
     }
@@ -4201,6 +4236,27 @@ function setupGoalsPageEventListeners() {
                 case 'open-new-goal':
                     openModal();
                     return;
+                case 'reset-goals-filters': {
+                    currentSearch = '';
+                    const searchInput = document.getElementById('goalsSearchInput');
+                    if (searchInput) searchInput.value = '';
+                    const clearBtn = document.getElementById('goalsSearchClearBtn');
+                    if (clearBtn) clearBtn.classList.add('hidden');
+                    setGoalsFilter('all');
+                    return;
+                }
+                case 'switch-temporal-continuous':
+                    setTemporalMode('continuous');
+                    return;
+                case 'switch-cycle-year': {
+                    const rawYr = actionEl.dataset ? actionEl.dataset.year : actionEl.getAttribute?.('data-year');
+                    const yr = parseInt(rawYr, 10);
+                    if (!isNaN(yr)) {
+                        currentCycleYear = yr;
+                        setTemporalMode('year');
+                    }
+                    return;
+                }
                 case 'toggle-habit':
                     e.stopPropagation();
                     if (goalId) toggleHabitStatus(goalId);
