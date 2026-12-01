@@ -319,7 +319,7 @@ function onDividendTickerInput(e) {
 
     if (pos) {
         if (hint) {
-            hint.innerHTML = `<span style="color:#00B894;"><i class="fas fa-check-circle"></i> Na sua carteira: <strong>${pos.quantity} cotas/ações</strong></span>`;
+            hint.innerHTML = `<span class="invest-hint-success"><i class="fas fa-check-circle"></i> Na sua carteira: <strong>${pos.quantity} cotas/ações</strong></span>`;
         }
         if (qtyInput && (!qtyInput.value || qtyInput.dataset.autoFilled === 'true')) {
             qtyInput.value = pos.quantity;
@@ -1104,6 +1104,7 @@ async function saveDividend(e) {
 
         // Salva e atualiza o cache canônico IndexedDB
         allDividends = [data, ...allDividends.filter(d => String(d.id) !== String(data.id))];
+        if (typeof window !== 'undefined') window.allDividends = allDividends;
         if (window.tonuSync && currentUser?.id) {
             if (!navigator.onLine) {
                 await window.tonuSync.enqueue(editId ? 'UPDATE_DIVIDEND' : 'INSERT_DIVIDEND', data);
@@ -1216,6 +1217,19 @@ async function deleteDividend(id) {
         }
 
         allDividends = allDividends.filter(d => String(d.id) !== String(id));
+        if (typeof window !== 'undefined') window.allDividends = allDividends;
+        try {
+            const uid = currentUser ? currentUser.id : 'demo';
+            [`tonucontrole_dividends_${uid}`, `tonu_dividends_${uid}`].forEach(k => {
+                const raw = localStorage.getItem(k);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        localStorage.setItem(k, JSON.stringify(parsed.filter(d => String(d.id) !== String(id))));
+                    }
+                }
+            });
+        } catch (e) {}
         if (window.tonuSync && currentUser?.id) {
             if (!isOnline) {
                 await window.tonuSync.enqueue('DELETE_DIVIDEND', { id });
@@ -2614,9 +2628,9 @@ async function loadDividends() {
                 renderTableSkeleton(dBody, 4, 11);
             } else {
                 dBody.innerHTML = '<div class="invest-statement-groups"><div class="invest-day-items">' +
-                    '<div class="skeleton-shimmer" style="width:100%;height:56px;border-radius:12px;"></div>' +
-                    '<div class="skeleton-shimmer" style="width:100%;height:56px;border-radius:12px;"></div>' +
-                    '<div class="skeleton-shimmer" style="width:100%;height:56px;border-radius:12px;"></div>' +
+                    '<div class="skeleton-shimmer invest-prov-skeleton"></div>' +
+                    '<div class="skeleton-shimmer invest-prov-skeleton"></div>' +
+                    '<div class="skeleton-shimmer invest-prov-skeleton"></div>' +
                     '</div></div>';
             }
         }
@@ -2662,6 +2676,24 @@ async function loadDividends() {
 
         const storageKey = `tonucontrole_dividends_${currentUser ? currentUser.id : 'demo'}`;
         const isDemo = localStorage.getItem('tonu_is_demo_active') === 'true' || localStorage.getItem('tonucontrole_is_demo_dividends') === 'true';
+        const seenKeys = new Set(loaded.map(d => `${d.ticker}_${d.date}_${d.total_value}`));
+
+        // Se não veio do banco, consulta o cache canônico IndexedDB (tonuSync)
+        if (!fetchedFromDb && window.tonuSync && currentUser?.id) {
+            try {
+                const idbCached = await window.tonuSync.getCachedDividends(currentUser.id);
+                if (Array.isArray(idbCached) && idbCached.length > 0) {
+                    idbCached.forEach(p => {
+                        const uk = `${p.ticker}_${p.date}_${p.total_value}`;
+                        const isDemoItem = p.is_demo || String(p.id || '').startsWith('demo-');
+                        if (!seenKeys.has(uk) && (!isDemoItem || isDemo)) {
+                            loaded.push(p);
+                            seenKeys.add(uk);
+                        }
+                    });
+                }
+            } catch (e) {}
+        }
 
         // Sempre busca e mescla com proventos salvos localmente
         try {
@@ -2672,7 +2704,6 @@ async function loadDividends() {
             if (isDemo) {
                 keysToCheck.push('tonucontrole_dividends_demo', 'tonu_dividends');
             }
-            const seenKeys = new Set(loaded.map(d => `${d.ticker}_${d.date}_${d.total_value}`));
 
             // Pré-carrega valores do localStorage de uma única vez para evitar bloqueio da thread principal
             const preloaded = {};
@@ -2709,7 +2740,14 @@ async function loadDividends() {
             } catch (e) {}
         }
 
+        if (fetchedFromDb && loaded.length > 0 && window.tonuSync && currentUser?.id) {
+            try {
+                await window.tonuSync.setCachedDividends(currentUser.id, loaded);
+            } catch (e) {}
+        }
+
         allDividends = loaded;
+        if (typeof window !== 'undefined') window.allDividends = allDividends;
         updateDemoUIState(isDemo);
 
         console.log('📊 Proventos prontos para visualização:', allDividends.length);
@@ -2728,6 +2766,7 @@ async function loadDividends() {
     } catch (error) {
         console.error('❌ Erro ao carregar proventos:', error);
         allDividends = [];
+        if (typeof window !== 'undefined') window.allDividends = allDividends;
     }
 }
 
@@ -3270,7 +3309,7 @@ function renderProventosListTable() {
                         </button>
                     </div>
                     <div class="invest-item-card clean-list-card compact-tx-card" data-swipe-content data-prov-id="${safeId}" role="button" tabindex="0">
-                        <div class="mobile-icon-squircle" style="background:${squircleBg}; color:${iconColor};" title="${cls}">
+                        <div class="mobile-icon-squircle ${isPaid ? 'squircle-prov-paid' : 'squircle-prov-pending'}" title="${cls}">
                             <i class="${squircleIcon}" aria-hidden="true"></i>
                         </div>
                         <div class="clean-card-body">
@@ -3297,8 +3336,8 @@ function renderProventosListTable() {
                                 <span class="clean-tag qty-tag">${formatNumber(qtyVal, 2)} un. × ${formatCurrency(unitVal)}</span>
                                 ${isJCP && Math.abs(totalVal - netVal) > 0.009 ? `<span class="clean-tag bruto-tag">Bruto: ${formatCurrency(totalVal)}</span>` : ''}
                                 <span class="clean-card-meta-dates">
-                                    <span><i class="far fa-calendar-alt" style="margin-right:3px;" aria-hidden="true"></i>Pag: ${datePayDisplay}</span>
-                                    ${dataComDisplay ? `<span><i class="far fa-bookmark" style="margin-right:3px;" aria-hidden="true"></i>Com: ${dataComDisplay}</span>` : ''}
+                                    <span><i class="far fa-calendar-alt invest-meta-date-icon" aria-hidden="true"></i>Pag: ${datePayDisplay}</span>
+                                    ${dataComDisplay ? `<span><i class="far fa-bookmark invest-meta-date-icon" aria-hidden="true"></i>Com: ${dataComDisplay}</span>` : ''}
                                 </span>
                             </div>
                         </div>
@@ -3402,23 +3441,23 @@ function openAllTickersDistributionModal() {
     if (!container) return;
 
     if (!last12MTickersData || last12MTickersData.length === 0) {
-        container.innerHTML = '<p style="font-size:12px;color:var(--color-text-muted);text-align:center;padding:16px 0;">Nenhum provento registrado nos últimos 12 meses.</p>';
+        container.innerHTML = '<p class="all-tickers-empty">Nenhum provento registrado nos últimos 12 meses.</p>';
     } else {
         const totalSum = last12MTickersData.reduce((a, b) => a + b[1], 0);
-        const colors = ['#0984E3', '#10B981', '#4338CA', '#FDCB6E', '#E17055', '#D63031', '#00CEC9', '#FD79A8'];
+        const colorsCount = 8;
 
         container.innerHTML = last12MTickersData.map((item, idx) => {
             const pct = totalSum > 0 ? ((item[1] / totalSum) * 100).toFixed(2).replace('.', ',') : '0,00';
-            const color = colors[idx % colors.length];
+            const colorIdx = idx % colorsCount;
             return `
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--color-bg); border-radius:8px; border:1px solid var(--color-border);">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <span style="width:10px; height:10px; border-radius:50%; background:${color}; display:inline-block;"></span>
-                        <strong style="font-size:13px;">${item[0]}</strong>
+                <div class="all-tickers-row">
+                    <div class="all-tickers-left">
+                        <span class="all-tickers-dot dist-color-${colorIdx}"></span>
+                        <strong class="all-tickers-ticker">${item[0]}</strong>
                     </div>
-                    <div style="text-align:right;">
-                        <div style="font-weight:700; font-size:13px;">${formatCurrency(item[1])}</div>
-                        <div style="font-size:11px; color:var(--color-text-muted);">${pct}%</div>
+                    <div class="all-tickers-right">
+                        <div class="all-tickers-val">${formatCurrency(item[1])}</div>
+                        <div class="all-tickers-pct">${pct}%</div>
                     </div>
                 </div>
             `;
@@ -3474,7 +3513,7 @@ function updateSummary() {
     const previousTotal = totalCurrentValue - dayChange;
     const dayPct = previousTotal > 0 ? (dayChange / previousTotal) * 100 : 0;
 
-    const totalDividends = allDividends.reduce((sum, d) => sum + (parseBrazilianNumber(d.total_value) || 0), 0);
+    const totalDividends = allDividends.reduce((sum, d) => sum + getDividendTotalValue(d), 0);
     const dividendsCount = allDividends.length;
 
     salvarPatrimonio(Math.round(totalCurrentValue * 100) / 100);
@@ -3517,7 +3556,7 @@ function updateSummary() {
         else assetCountEl.textContent = positions.length;
     }
     if (assetSubEl) assetSubEl.textContent =
-        `${positions.length} posição${positions.length !== 1 ? 'ões' : ''} ativa${positions.length !== 1 ? 's' : ''}`;
+        `${positions.length} posiç${positions.length !== 1 ? 'ões' : 'ão'} ativa${positions.length !== 1 ? 's' : ''}`;
 
     if (returnEl) {
         const colorClass = returnPct >= 0 ? 'text-success' : 'text-danger';
@@ -3623,10 +3662,16 @@ async function updateAchievementCard(totalCurrentEquity, totalInvested) {
             }
         }
 
-        if (proventos90Dias === 0 && Array.isArray(window.allDividends)) {
-            proventos90Dias = window.allDividends
-                .filter(d => d.date >= date90DaysAgoStr && d.date <= todayStr)
-                .reduce((acc, d) => acc + (parseFloat(d.total_value || d.amount) || 0), 0);
+        const localDividends = (Array.isArray(allDividends) && allDividends.length > 0)
+            ? allDividends
+            : (Array.isArray(window.allDividends) ? window.allDividends : []);
+        if (proventos90Dias === 0 && localDividends.length > 0) {
+            proventos90Dias = localDividends
+                .filter(d => {
+                    const isoDate = (typeof getDividendISODate === 'function' ? getDividendISODate(d) : '') || (d.date ? String(d.date).slice(0, 10) : '');
+                    return isoDate && isoDate >= date90DaysAgoStr && isoDate <= todayStr;
+                })
+                .reduce((acc, d) => acc + (getDividendTotalValue(d) || parseFloat(d.amount) || 0), 0);
         }
 
         let growthHtml = '';
@@ -3645,8 +3690,8 @@ async function updateAchievementCard(totalCurrentEquity, totalInvested) {
                 const sign = diff >= 0 ? '+' : '';
                 const diffFmt = typeof formatCurrency === 'function' ? formatCurrency(Math.abs(diff)) : `R$ ${Math.abs(diff).toFixed(2)}`;
                 const word = diff >= 0 ? 'cresceu' : 'variou';
-                const color = diff >= 0 ? '#00b894' : '#ef4444';
-                growthHtml = `Seu patrimônio ${word} <strong style="color:${color}; margin: 0 4px;">${sign}${diffFmt} (${sign}${pct.toFixed(2)}%)</strong> nos últimos 30 dias`;
+                const diffClass = diff >= 0 ? 'is-positive' : 'is-negative';
+                growthHtml = `Seu patrimônio ${word} <strong class="achievement-diff-value ${diffClass}">${sign}${diffFmt} (${sign}${pct.toFixed(2)}%)</strong> nos últimos 30 dias`;
             } else {
                 const firstDate = pastSnapshots[0]?.date ? (typeof formatDate === 'function' ? formatDate(pastSnapshots[0].date) : pastSnapshots[0].date) : formattedToday;
                 growthHtml = `Histórico iniciado em ${firstDate} • Acompanhe a evolução diária da sua carteira`;
@@ -3656,7 +3701,7 @@ async function updateAchievementCard(totalCurrentEquity, totalInvested) {
         }
 
         const provFmt = typeof formatCurrency === 'function' ? formatCurrency(proventos90Dias) : `R$ ${proventos90Dias.toFixed(2)}`;
-        const provHtml = `<i class="fas fa-coins" style="color:#00B894; margin-right:4px;"></i> Você recebeu <strong>${provFmt}</strong> em proventos nos últimos 90 dias`;
+        const provHtml = `<i class="fas fa-coins achievement-prov-icon" aria-hidden="true"></i> Você recebeu <strong>${provFmt}</strong> em proventos nos últimos 90 dias`;
 
         if (growthElPC) growthElPC.innerHTML = growthHtml;
         if (divsElPC) divsElPC.innerHTML = provHtml;
@@ -3831,16 +3876,16 @@ function renderTable() {
 
     let html = `
         <div class="portfolio-table-wrap">
-            <table class="transactions-table" style="min-width:700px;">
+            <table class="transactions-table portfolio-positions-table">
                 <thead>
                     <tr>
                         <th>Ativo</th>
-                        <th style="text-align:right;">Qtd.</th>
-                        <th style="text-align:right;">Preço Médio</th>
-                        <th style="text-align:right;">Cotação Atual</th>
-                        <th style="text-align:right;">Valor Total</th>
-                        <th style="text-align:right;">Ganho / Rentabilidade</th>
-                        <th style="text-align:right;">% Carteira</th>
+                        <th class="num-col">Qtd.</th>
+                        <th class="num-col">Preço Médio</th>
+                        <th class="num-col">Cotação Atual</th>
+                        <th class="num-col">Valor Total</th>
+                        <th class="num-col">Ganho / Rentabilidade</th>
+                        <th class="num-col">% Carteira</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -3860,29 +3905,29 @@ function renderTable() {
         const signChange = changePct > 0 ? '+' : '';
 
         const quoteBadge = isRealQuote 
-            ? `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#00B894;margin-left:4px;" title="Cotação ao vivo (B3)"></span>`
-            : `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#94A3B8;margin-left:4px;" title="Preço Médio de Aquisição"></span>`;
+            ? `<span class="quote-live-dot is-live" title="Cotação ao vivo (B3)"></span>`
+            : `<span class="quote-live-dot is-avg" title="Preço Médio de Aquisição"></span>`;
 
         html += `
             <tr>
                 <td>
-                    <div style="display:flex;align-items:center;gap:8px;">
-                        <span style="font-weight:700;font-size:14px;letter-spacing:-0.01em;">${p.ticker}</span>
-                        <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:9999px;background:var(--color-bg);border:1px solid var(--color-border);color:var(--color-text-light);">${p.assetClass}</span>
+                    <div class="portfolio-ticker-cell">
+                        <span class="portfolio-ticker-name">${p.ticker}</span>
+                        <span class="portfolio-class-pill">${p.assetClass}</span>
                     </div>
                 </td>
-                <td style="text-align:right;font-weight:600;font-variant-numeric:tabular-nums;">${quantity}</td>
-                <td style="text-align:right;font-weight:500;color:var(--color-text-light);font-variant-numeric:tabular-nums;">${formatCurrency(p.averageCost)}</td>
-                <td style="text-align:right;font-weight:600;font-variant-numeric:tabular-nums;">
+                <td class="num-col num-qty">${quantity}</td>
+                <td class="num-col num-avg">${formatCurrency(p.averageCost)}</td>
+                <td class="num-col num-quote">
                     ${formatCurrency(price)}${quoteBadge}
-                    ${isRealQuote && Math.abs(changePct) > 0.001 ? `<div style="font-size:11px;font-weight:600;" class="${changeClass}">${signChange}${changePct.toFixed(2)}%</div>` : ''}
+                    ${isRealQuote && Math.abs(changePct) > 0.001 ? `<div class="portfolio-sub-pct ${changeClass}">${signChange}${changePct.toFixed(2)}%</div>` : ''}
                 </td>
-                <td style="text-align:right;font-weight:800;font-size:14.5px;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;">${formatCurrency(p.currentValue)}</td>
-                <td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums;" class="${gainClass}">
+                <td class="num-col num-total">${formatCurrency(p.currentValue)}</td>
+                <td class="num-col num-gain ${gainClass}">
                     ${signGain}${formatCurrency(gain)}
-                    <div style="font-size:11px;font-weight:600;">${signGain}${gainPct.toFixed(2)}%</div>
+                    <div class="portfolio-sub-pct">${signGain}${gainPct.toFixed(2)}%</div>
                 </td>
-                <td style="text-align:right;font-weight:600;color:var(--color-text-light);font-variant-numeric:tabular-nums;">${p.portfolioPct.toFixed(1)}%</td>
+                <td class="num-col num-pct">${p.portfolioPct.toFixed(1)}%</td>
             </tr>
         `;
     });
@@ -4085,7 +4130,7 @@ function renderTransactions() {
                             </button>
                         </div>
                         <div class="invest-item-card clean-list-card compact-tx-card" data-swipe-content data-tx-id="${safeId}" role="button" tabindex="0">
-                            <div class="mobile-icon-squircle" style="background:${squircleBg}; color:${color};" title="${assetClass}">
+                            <div class="mobile-icon-squircle ${isBuy ? 'squircle-tx-buy' : 'squircle-tx-sell'}" title="${assetClass}">
                                 <i class="fas ${isBuy ? 'fa-arrow-up' : 'fa-arrow-down'}" aria-hidden="true"></i>
                             </div>
                             <div class="clean-card-body">
@@ -4110,7 +4155,7 @@ function renderTransactions() {
                                     <span class="badge-mobile ${isBuy ? 'op-buy' : 'op-sell'}">${badgeText}</span>
                                     <span class="clean-tag qty-tag">${qtyFmt} un. @ ${formatCurrency(tx.unit_price)}</span>
                                     <span class="clean-card-meta-dates">
-                                        <span><i class="far fa-calendar-alt" style="margin-right:3px;" aria-hidden="true"></i>${formatDate(tx.date)}</span>
+                                        <span><i class="far fa-calendar-alt invest-meta-date-icon" aria-hidden="true"></i>${formatDate(tx.date)}</span>
                                     </span>
                                 </div>
                             </div>
@@ -4798,15 +4843,16 @@ function renderChart() {
         const gnPct = inv > 0 ? (Math.abs(gn / inv) * 100).toFixed(2).replace('.', ',') : '0,00';
         const gnSign = gn < -0.001 ? '-' : (gn > 0.001 ? '+' : '');
         
-        let gnColor = isDark ? '#E2E8F0' : '#64748B'; // Neutro para zero
-        let gnIndicatorColor = '#94A3B8';
+        let gnToneClass = 'is-neutral';
         if (gn < -0.001) {
-            gnColor = '#EF4444';
-            gnIndicatorColor = '#EF4444';
+            gnToneClass = 'is-neg';
         } else if (gn > 0.001) {
-            gnColor = '#00B894';
-            gnIndicatorColor = '#96e9c1';
+            gnToneClass = 'is-pos';
         }
+
+        const gnIndicatorClass = gn < -0.001
+            ? 'tooltip-indicator-gain-neg'
+            : (gn > 0.001 ? 'tooltip-indicator-gain-pos' : 'tooltip-indicator-gain-neutral');
 
         tooltipEl.innerHTML = `
             <div class="tooltip-header">
@@ -4815,25 +4861,25 @@ function renderChart() {
             </div>
             <div class="tooltip-row">
                 <div class="tooltip-label">
-                    <span class="tooltip-indicator" style="background: #2cb875;"></span>
+                    <span class="tooltip-indicator tooltip-indicator-applied"></span>
                     <span>Valor aplicado</span>
                 </div>
                 <div class="tooltip-value">${formatCurrency(inv)}</div>
             </div>
             <div class="tooltip-row">
                 <div class="tooltip-label">
-                    <span class="tooltip-indicator" style="background: ${gnIndicatorColor};"></span>
+                    <span class="tooltip-indicator ${gnIndicatorClass}"></span>
                     <span>Ganho de Capital</span>
                 </div>
-                <div class="tooltip-value" style="color: ${gnColor}; font-weight: 600;">
+                <div class="tooltip-value tooltip-value-gain ${gnToneClass}">
                     ${gnSign}${formatCurrency(Math.abs(gn))} (${gnSign}${gnPct}%)
                 </div>
             </div>
-            <div class="tooltip-row" style="border-top: 1px solid rgba(0,0,0,0.1); margin-top: 4px; padding-top: 4px;">
+            <div class="tooltip-row tooltip-row-total">
                 <div class="tooltip-label">
-                    <span style="font-weight: 700;">Patrimônio Total</span>
+                    <span class="tooltip-total-label">Patrimônio Total</span>
                 </div>
-                <div class="tooltip-value" style="font-weight: 700;">${formatCurrency(tot)}</div>
+                <div class="tooltip-value tooltip-total-value">${formatCurrency(tot)}</div>
             </div>
             <div class="tooltip-arrow"></div>
         `;
@@ -5088,7 +5134,7 @@ function renderChart() {
 // ============================================
 function renderPieChart() {
     const canvas = document.getElementById('pieChart');
-    if (!canvas) return;
+    if (!canvas || !canvas.isConnected) return;
 
     const ctx = canvas.getContext('2d');
     const isDark = document.body.classList.contains('dark-theme');
@@ -5136,6 +5182,11 @@ function renderPieChart() {
         pieChart = null;
     }
 
+    const carteiraTab = document.getElementById('tab-carteira');
+    if (carteiraTab && !carteiraTab.classList.contains('active')) {
+        return;
+    }
+
     if (data.length === 0) {
         pieChart = new Chart(ctx, {
             type: 'doughnut',
@@ -5150,7 +5201,6 @@ function renderPieChart() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                resizeDelay: 50,
                 plugins: {
                     legend: { display: false },
                     tooltip: { enabled: false }
@@ -5175,7 +5225,6 @@ function renderPieChart() {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            resizeDelay: 50,
             cutout: '64%',
             plugins: {
                 legend: {
@@ -5200,6 +5249,7 @@ function renderPieChart() {
                                     text: `${label}        ${pct}%`,
                                     fillStyle: dataset.backgroundColor[i],
                                     strokeStyle: dataset.backgroundColor[i],
+                                    fontColor: textColor,
                                     lineWidth: 0,
                                     hidden: false,
                                     index: i
@@ -5238,8 +5288,7 @@ function renderPieChart() {
 // ============================================
 function renderDividendsChart() {
     const canvas = document.getElementById('dividendsChart');
-    if (!canvas) {
-        console.warn('⚠️ Canvas dividendsChart não encontrado');
+    if (!canvas || !canvas.isConnected) {
         return;
     }
 
@@ -5253,6 +5302,11 @@ function renderDividendsChart() {
     if (dividendsChart) {
         dividendsChart.destroy();
         dividendsChart = null;
+    }
+
+    const provTab = document.getElementById('tab-proventos');
+    if (provTab && !provTab.classList.contains('active')) {
+        return;
     }
 
     // Filter dividends based on selected class & ticker
@@ -5404,14 +5458,13 @@ function renderDividendsChart() {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            resizeDelay: 50,
             interaction: {
                 mode: 'index',
                 intersect: false,
                 axis: 'x'
             },
             onClick: (event, elements) => {
-                const index = getBarIndexFromEvent(dividendsChart, event.native || event) ?? (elements?.[0]?.index ?? null);
+                const index = (typeof getBarIndexFromEvent === 'function' ? getBarIndexFromEvent(dividendsChart, event.native || event) : null) ?? (elements?.[0]?.index ?? null);
                 if (index !== null && index !== undefined && labels[index]) {
                     const clickedLabel = labels[index];
                     filterMeusProventosByChartClick(clickedLabel);
@@ -5478,8 +5531,7 @@ function renderDividendsChart() {
 // ============================================
 function renderDividendsPieChart() {
     const canvas = document.getElementById('dividendsPieChart');
-    if (!canvas) {
-        console.warn('⚠️ Canvas dividendsPieChart não encontrado');
+    if (!canvas || !canvas.isConnected) {
         return;
     }
 
@@ -5528,15 +5580,15 @@ function renderDividendsPieChart() {
 
     if (legendContainer) {
         if (sorted.length === 0) {
-            legendContainer.innerHTML = '<span style="font-size:11px;color:var(--color-text-muted);">Sem proventos registrados</span>';
+            legendContainer.innerHTML = '<span class="dist-empty-note">Sem proventos registrados</span>';
         } else {
             legendContainer.innerHTML = sorted.slice(0, 3).map((item, idx) => {
                 const pct = total12M > 0 ? ((item[1] / total12M) * 100).toFixed(2).replace('.', ',') : '0,00';
-                const color = colors[idx % colors.length];
+                const colorIdx = idx % colors.length;
                 return `
                     <div class="dist-legend-item">
                         <div class="dist-ticker-wrap">
-                            <span class="dist-color-box" style="background:${color};"></span>
+                            <span class="dist-color-box dist-color-${colorIdx}"></span>
                             <span>${item[0]}</span>
                         </div>
                         <span class="dist-pct">${pct}%</span>
@@ -5544,6 +5596,11 @@ function renderDividendsPieChart() {
                 `;
             }).join('');
         }
+    }
+
+    const provTab = document.getElementById('tab-proventos');
+    if (provTab && !provTab.classList.contains('active')) {
+        return;
     }
 
     if (sorted.length === 0) {
@@ -5560,7 +5617,6 @@ function renderDividendsPieChart() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                resizeDelay: 50,
                 cutout: '65%',
                 plugins: {
                     legend: { display: false },
@@ -5590,7 +5646,6 @@ function renderDividendsPieChart() {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            resizeDelay: 50,
             cutout: '65%',
             plugins: {
                 legend: {
@@ -5951,8 +6006,8 @@ function renderCorporateEvents() {
     if (!allCorporateEvents || allCorporateEvents.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="8" style="text-align:center; padding:35px; color:var(--color-text-muted);">
-                    <i class="fas fa-bolt" style="font-size:28px; color:var(--color-primary,#4338CA); margin-bottom:8px; display:block; opacity:0.6;"></i>
+                <td colspan="8" class="corp-events-empty-td">
+                    <i class="fas fa-bolt corp-events-empty-icon"></i>
                     Nenhum evento corporativo registrado.<br>
                     <small>Cadastre desdobramentos, agrupamentos ou bonificações para ajustar automaticamente seu preço médio.</small>
                 </td>
@@ -5998,15 +6053,15 @@ function renderCorporateEvents() {
 
         return `
             <tr>
-                <td style="font-weight:600;">${dateStr}</td>
-                <td><strong style="color:var(--color-primary,#4338CA);">${ev.ticker}</strong></td>
-                <td><span class="badge" style="background:rgba(67,56,202,0.12); color:#4338CA; padding:4px 8px; border-radius:6px; font-weight:600; font-size:11px;">${evType}</span></td>
+                <td class="corp-ev-date">${dateStr}</td>
+                <td><strong class="corp-ev-ticker">${ev.ticker}</strong></td>
+                <td><span class="badge corp-ev-badge">${evType}</span></td>
                 <td>${detail}</td>
-                <td style="font-weight:500;">${cotasImpact}</td>
-                <td style="color:#00b894; font-weight:500;">${costImpact}</td>
-                <td style="font-size:12px; color:var(--color-text-muted);">${noteStr}</td>
-                <td style="text-align:right;">
-                    <div style="display:inline-flex; gap:6px;">
+                <td class="corp-ev-cotas">${cotasImpact}</td>
+                <td class="corp-ev-cost">${costImpact}</td>
+                <td class="corp-ev-note">${noteStr}</td>
+                <td class="corp-ev-actions-td">
+                    <div class="corp-ev-actions-wrap">
                         <button type="button" class="btn-icon" data-corp-edit="${ev.id}" title="Editar Evento">
                             <i class="fas fa-edit" aria-hidden="true"></i>
                         </button>
@@ -6386,6 +6441,18 @@ function initInvestmentsDesktopBindings() {
             else if (targetId === 'allTickersModal') closeAllTickersModal();
             else if (targetId === 'corporateEventModal') closeCorporateEventModal();
             else if (targetId) closeModal(targetId);
+        }
+    });
+
+    window.addEventListener('themeChanged', () => {
+        const carteiraTab = document.getElementById('tab-carteira');
+        const provTab = document.getElementById('tab-proventos');
+        if (currentTab === 'proventos' || (provTab && provTab.classList.contains('active'))) {
+            renderDividendsChart();
+            renderDividendsPieChart();
+        } else if (currentTab === 'carteira' || (carteiraTab && carteiraTab.classList.contains('active'))) {
+            renderChart();
+            renderPieChart();
         }
     });
 }

@@ -3,7 +3,7 @@
 // ============================================
 
 // NOTA: Sincronizar CACHE_NAME com a versão em package.json a cada release
-const CACHE_NAME = 'tonucontrole-v3.2.37';
+const CACHE_NAME = 'tonucontrole-v3.2.38';
 
 const RELATIVE_ASSETS = [
   './',
@@ -224,6 +224,16 @@ self.addEventListener('notificationclick', (event) => {
 self.addEventListener('fetch', (event) => {
   // Ignora requisições de API ou métodos não-GET
   if (event.request.method !== 'GET' || event.request.url.includes('/api/')) {
+    return;
+  }
+
+  // Bypass de requisições externas (cross-origin) para que sejam tratadas diretamente pelo documento sob suas diretivas CSP (script-src, style-src, font-src)
+  try {
+    const requestUrl = new URL(event.request.url);
+    if (requestUrl.origin !== self.location.origin) {
+      return;
+    }
+  } catch (e) {
     return;
   }
 
