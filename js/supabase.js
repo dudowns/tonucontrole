@@ -43,24 +43,48 @@ window.getBaseUrl = getBaseUrl;
 const DEFAULT_SUPABASE_URL = 'https://rbtxrbacdpenbslqcbbl.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJidHhyYmFjZHBlbmJzbHFjYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0MDA5MjksImV4cCI6MjEwMTk3NjkyOX0.VDmJ-pty8oLzkgEad4WBpk7leR9ZR-b_bXXUE3HkPcM';
 
+function isValidSupabaseHttpUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    var trimmed = rawUrl.trim();
+    if (!trimmed || /^\/+$/.test(trimmed)) return false;
+    try {
+        var parsed = new URL(trimmed);
+        return (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+            Boolean(parsed.hostname) &&
+            (parsed.hostname.indexOf('.') !== -1 || parsed.hostname === 'localhost');
+    } catch (_) {
+        return false;
+    }
+}
+
+function isValidSupabaseKey(rawKey) {
+    if (!rawKey || typeof rawKey !== 'string') return false;
+    var trimmed = rawKey.trim();
+    return trimmed.length >= 20 && !/^\/+$/.test(trimmed);
+}
+
 // ============================================
 // RESOLUÇÃO DE CONFIGURAÇÃO SUPABASE
 // ============================================
 function resolveSupabaseCredentials() {
     // 1. Objeto dinâmico injetado pelo servidor Express no HTML
-    if (typeof window !== 'undefined' && window.__TONU_CONFIG__ && window.__TONU_CONFIG__.supabaseUrl && window.__TONU_CONFIG__.supabaseAnonKey) {
+    if (typeof window !== 'undefined' && window.__TONU_CONFIG__ &&
+        isValidSupabaseHttpUrl(window.__TONU_CONFIG__.supabaseUrl) &&
+        isValidSupabaseKey(window.__TONU_CONFIG__.supabaseAnonKey)) {
         return {
-            url: window.__TONU_CONFIG__.supabaseUrl,
-            anonKey: window.__TONU_CONFIG__.supabaseAnonKey,
+            url: window.__TONU_CONFIG__.supabaseUrl.trim(),
+            anonKey: window.__TONU_CONFIG__.supabaseAnonKey.trim(),
             source: 'injected'
         };
     }
 
     // 2. Objeto de configuração global alternativo
-    if (typeof window !== 'undefined' && window.APP_CONFIG && window.APP_CONFIG.SUPABASE_URL && window.APP_CONFIG.SUPABASE_ANON_KEY) {
+    if (typeof window !== 'undefined' && window.APP_CONFIG &&
+        isValidSupabaseHttpUrl(window.APP_CONFIG.SUPABASE_URL) &&
+        isValidSupabaseKey(window.APP_CONFIG.SUPABASE_ANON_KEY)) {
         return {
-            url: window.APP_CONFIG.SUPABASE_URL,
-            anonKey: window.APP_CONFIG.SUPABASE_ANON_KEY,
+            url: window.APP_CONFIG.SUPABASE_URL.trim(),
+            anonKey: window.APP_CONFIG.SUPABASE_ANON_KEY.trim(),
             source: 'app_config'
         };
     }
@@ -90,7 +114,7 @@ function showConfigurationErrorNotice(message) {
     var banner = document.createElement('div');
     banner.id = noticeId;
     banner.style.cssText = 'position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:999999; background:#ff7675; color:#ffffff; padding:12px 20px; border-radius:10px; font-family:sans-serif; font-size:13px; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,0.25); text-align:center; max-width:90%;';
-    banner.innerHTML = `⚠️ <strong>Erro de Configuração:</strong> ${message}`;
+    banner.textContent = '⚠️ Erro de Configuração: ' + String(message || '');
     document.body ? document.body.appendChild(banner) : window.addEventListener('DOMContentLoaded', () => document.body.appendChild(banner));
 }
 
@@ -104,7 +128,10 @@ var SUPABASE_URL = creds ? creds.url : '';
 var SUPABASE_ANON_KEY = creds ? creds.anonKey : '';
 
 function initializeSupabaseClient(url, key) {
-    if (!url || !key) {
+    var safeUrl = isValidSupabaseHttpUrl(url) ? url.trim() : DEFAULT_SUPABASE_URL;
+    var safeKey = isValidSupabaseKey(key) ? key.trim() : DEFAULT_SUPABASE_ANON_KEY;
+
+    if (!safeUrl || !safeKey) {
         console.error('❌ Falha na inicialização do Supabase: credenciais ausentes.');
         showConfigurationErrorNotice('Não foi possível carregar as credenciais de banco de dados.');
         return null;
@@ -120,16 +147,25 @@ function initializeSupabaseClient(url, key) {
         }
     };
 
-    if (typeof supabase !== 'undefined' && supabase.createClient) {
-        clientInstance = supabase.createClient(url, key, options);
-    } else if (typeof window.supabase !== 'undefined' && window.supabase.createClient) {
-        clientInstance = window.supabase.createClient(url, key, options);
+    var sdk = (typeof supabase !== 'undefined' && supabase.createClient)
+        ? supabase
+        : ((typeof window !== 'undefined' && window.supabase && window.supabase.createClient) ? window.supabase : null);
+
+    if (sdk) {
+        try {
+            clientInstance = sdk.createClient(safeUrl, safeKey, options);
+        } catch (err) {
+            console.warn('⚠️ Erro ao inicializar cliente Supabase com URL fornecida, usando padrão de produção:', err);
+            safeUrl = DEFAULT_SUPABASE_URL;
+            safeKey = DEFAULT_SUPABASE_ANON_KEY;
+            clientInstance = sdk.createClient(safeUrl, safeKey, options);
+        }
     } else {
         console.warn('⚠️ Supabase JS SDK não encontrado no escopo global.');
     }
 
-    SUPABASE_URL = url;
-    SUPABASE_ANON_KEY = key;
+    SUPABASE_URL = safeUrl;
+    SUPABASE_ANON_KEY = safeKey;
     supabaseClient = clientInstance;
     window.supabaseClient = clientInstance;
 
@@ -155,10 +191,15 @@ if (typeof fetch === 'function' && typeof window !== 'undefined' && !window.loca
             return res.json();
         })
         .then(function (data) {
-            if (data && data.supabaseUrl && data.supabaseAnonKey) {
-                window.__TONU_CONFIG__ = Object.assign(window.__TONU_CONFIG__ || {}, data);
-                if (data.supabaseUrl !== SUPABASE_URL || data.supabaseAnonKey !== SUPABASE_ANON_KEY) {
-                    initializeSupabaseClient(data.supabaseUrl, data.supabaseAnonKey);
+            if (data && isValidSupabaseHttpUrl(data.supabaseUrl) && isValidSupabaseKey(data.supabaseAnonKey)) {
+                var cleanUrl = data.supabaseUrl.trim();
+                var cleanKey = data.supabaseAnonKey.trim();
+                window.__TONU_CONFIG__ = Object.assign(window.__TONU_CONFIG__ || {}, data, {
+                    supabaseUrl: cleanUrl,
+                    supabaseAnonKey: cleanKey
+                });
+                if (cleanUrl !== SUPABASE_URL || cleanKey !== SUPABASE_ANON_KEY) {
+                    initializeSupabaseClient(cleanUrl, cleanKey);
                 }
             }
         })

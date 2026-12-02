@@ -141,17 +141,41 @@ app.use((req, res, next) => {
 const DEFAULT_SUPABASE_URL = 'https://rbtxrbacdpenbslqcbbl.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJidHhyYmFjZHBlbmJzbHFjYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0MDA5MjksImV4cCI6MjEwMTk3NjkyOX0.VDmJ-pty8oLzkgEad4WBpk7leR9ZR-b_bXXUE3HkPcM';
 
+function resolveValidSupabaseUrl(rawUrl) {
+    const candidate = String(rawUrl || '').trim();
+    if (!candidate || /^\/+$/.test(candidate)) return DEFAULT_SUPABASE_URL;
+    try {
+        const parsed = new URL(candidate);
+        if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.hostname && (parsed.hostname.includes('.') || parsed.hostname === 'localhost')) {
+            return parsed.origin;
+        }
+    } catch (_) {}
+    return DEFAULT_SUPABASE_URL;
+}
+
+function resolveValidSupabaseAnonKey(rawKey) {
+    const candidate = String(rawKey || '').trim();
+    if (!candidate || /^\/+$/.test(candidate) || candidate.length < 20) return DEFAULT_SUPABASE_ANON_KEY;
+    return candidate;
+}
+
+function resolveValidPublicToken(rawToken) {
+    const candidate = String(rawToken || '').trim();
+    if (!candidate || /^\/+$/.test(candidate)) return '';
+    return candidate;
+}
+
 // Configuração pública do cliente (Variáveis de ambiente controladas)
 app.get(['/api/config', '/tonucontrole/api/config'], (req, res) => {
-    const supabaseUrl = process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL;
-    const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY;
-    const brapiToken = process.env.BRAPI_TOKEN;
+    const supabaseUrl = resolveValidSupabaseUrl(process.env.SUPABASE_URL);
+    const supabaseAnonKey = resolveValidSupabaseAnonKey(process.env.SUPABASE_ANON_KEY);
+    const brapiToken = resolveValidPublicToken(process.env.BRAPI_TOKEN);
 
     res.setHeader('Cache-Control', 'public, max-age=60');
     return res.json({
         supabaseUrl,
         supabaseAnonKey,
-        brapiToken: brapiToken || ''
+        brapiToken
     });
 });
 
@@ -539,9 +563,9 @@ function buildTopCategoriesSummary(catTotals, catItems, totalOutflows, totalInco
 }
 
 async function fetchUserFinancialSummary(userId, userJwt) {
-    const supabaseUrl = (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).replace(/\/+$/, '');
-    const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-    const anonKey = process.env.SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY;
+    const supabaseUrl = resolveValidSupabaseUrl(process.env.SUPABASE_URL).replace(/\/+$/, '');
+    const serviceRoleKey = resolveValidPublicToken(process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const anonKey = resolveValidSupabaseAnonKey(process.env.SUPABASE_ANON_KEY);
     const apiKey = serviceRoleKey || anonKey;
     const authToken = serviceRoleKey || userJwt || anonKey;
 
@@ -1379,9 +1403,9 @@ app.get(['/sw.js', '/tonucontrole/sw.js'], (req, res) => {
 
 function getClientConfigScript(nonce) {
     const config = {
-        supabaseUrl: process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL,
-        supabaseAnonKey: process.env.SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY,
-        brapiToken: process.env.BRAPI_TOKEN || ''
+        supabaseUrl: resolveValidSupabaseUrl(process.env.SUPABASE_URL),
+        supabaseAnonKey: resolveValidSupabaseAnonKey(process.env.SUPABASE_ANON_KEY),
+        brapiToken: resolveValidPublicToken(process.env.BRAPI_TOKEN)
     };
     const sanitizedJson = JSON.stringify(config).replace(/</g, '\\u003c');
     const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
