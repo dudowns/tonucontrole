@@ -1667,37 +1667,45 @@
 
                 // Tentativa 2: Fallback via Edge Function send-push (ignora restrições RLS através da service_role)
                 if (!syncSuccess) {
-                    try {
-                        const supabaseUrl = window.SUPABASE_URL || 'https://rbtxrbacdpenbslqcbbl.supabase.co';
-                        const supabaseKey = window.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJidHhyYmFjZHBlbmJzbHFjYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0MDA5MjksImV4cCI6MjEwMTk3NjkyOX0.VDmJ-pty8oLzkgEad4WBpk7leR9ZR-b_bXXUE3HkPcM';
+                    const activeCreds = window.TonuSupabaseConfig && typeof window.TonuSupabaseConfig.getActiveCredentials === 'function'
+                        ? window.TonuSupabaseConfig.getActiveCredentials()
+                        : null;
 
-                        const resp = await fetch(`${supabaseUrl}/functions/v1/send-push`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'apikey': supabaseKey,
-                                'Authorization': `Bearer ${supabaseKey}`
-                            },
-                            body: JSON.stringify({
-                                mode: 'save-preferences',
-                                user_id: userId,
-                                preferences: updated
-                            })
-                        });
+                    if (!activeCreds || !activeCreds.supabaseUrl || !activeCreds.supabaseAnonKey) {
+                        console.warn('⚠️ [Push] Credenciais centrais do Supabase indisponíveis ou bloqueadas; envio para send-push cancelado.');
+                    } else {
+                        try {
+                            const supabaseUrl = activeCreds.supabaseUrl.replace(/\/+$/, '');
+                            const supabaseKey = activeCreds.supabaseAnonKey;
 
-                        if (resp.ok) {
-                            const resData = await resp.json();
-                            if (resData.ok) {
-                                console.log('✅ [Push] Preferências salvas no Supabase via Edge Function:', resData);
-                                syncSuccess = true;
-                                syncError = null;
+                            const resp = await fetch(`${supabaseUrl}/functions/v1/send-push`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'apikey': supabaseKey,
+                                    'Authorization': `Bearer ${supabaseKey}`
+                                },
+                                body: JSON.stringify({
+                                    mode: 'save-preferences',
+                                    user_id: userId,
+                                    preferences: updated
+                                })
+                            });
+
+                            if (resp.ok) {
+                                const resData = await resp.json();
+                                if (resData.ok) {
+                                    console.log('✅ [Push] Preferências salvas no Supabase via Edge Function:', resData);
+                                    syncSuccess = true;
+                                    syncError = null;
+                                }
+                            } else {
+                                const errTxt = await resp.text();
+                                console.warn('⚠️ [Push] Edge Function fallback falhou:', errTxt);
                             }
-                        } else {
-                            const errTxt = await resp.text();
-                            console.warn('⚠️ [Push] Edge Function fallback falhou:', errTxt);
+                        } catch (efErr) {
+                            console.warn('⚠️ [Push] Erro de rede no Edge Function fallback:', efErr);
                         }
-                    } catch (efErr) {
-                        console.warn('⚠️ [Push] Erro de rede no Edge Function fallback:', efErr);
                     }
                 }
             } else {
@@ -1824,8 +1832,16 @@
             const { data: { session } } = await window.supabaseClient.auth.getSession();
             if (!session) return;
 
-            const supabaseUrl = window.SUPABASE_URL || 'https://rbtxrbacdpenbslqcbbl.supabase.co';
-            const supabaseKey = window.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJidHhyYmFjZHBlbmJzbHFjYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0MDA5MjksImV4cCI6MjEwMTk3NjkyOX0.VDmJ-pty8oLzkgEad4WBpk7leR9ZR-b_bXXUE3HkPcM';
+            const activeCreds = window.TonuSupabaseConfig && typeof window.TonuSupabaseConfig.getActiveCredentials === 'function'
+                ? window.TonuSupabaseConfig.getActiveCredentials()
+                : null;
+            if (!activeCreds || !activeCreds.supabaseUrl || !activeCreds.supabaseAnonKey) {
+                console.warn('⚠️ [Realtime Push] Credenciais centrais do Supabase indisponíveis ou bloqueadas; envio cancelado.');
+                return;
+            }
+
+            const supabaseUrl = activeCreds.supabaseUrl.replace(/\/+$/, '');
+            const supabaseKey = activeCreds.supabaseAnonKey;
 
             await fetch(`${supabaseUrl}/functions/v1/send-push`, {
                 method: 'POST',

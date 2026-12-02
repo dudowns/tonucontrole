@@ -38,62 +38,381 @@ window.getBaseUrl = getBaseUrl;
 
 // ============================================
 // ============================================
-// CREDENCIAIS PADRÃO DE PRODUÇÃO (FALLBACK OFFLINE / GITHUB PAGES)
+// CREDENCIAIS PADRÃO DE PRODUÇÃO (APENAS HOSTING ESTÁTICO PÚBLICO / GITHUB PAGES / PWA)
 // ============================================
 const DEFAULT_SUPABASE_URL = 'https://rbtxrbacdpenbslqcbbl.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJidHhyYmFjZHBlbmJzbHFjYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0MDA5MjksImV4cCI6MjEwMTk3NjkyOX0.VDmJ-pty8oLzkgEad4WBpk7leR9ZR-b_bXXUE3HkPcM';
 
-function isValidSupabaseHttpUrl(rawUrl) {
-    if (!rawUrl || typeof rawUrl !== 'string') return false;
-    var trimmed = rawUrl.trim();
-    if (!trimmed || /^\/+$/.test(trimmed)) return false;
+function isMaskedSlashValue(raw) {
+    if (typeof raw !== 'string') return false;
+    var trimmed = raw.trim();
+    if (!trimmed) return false;
+    return /^\/+$/.test(trimmed) || /^\/{2,}/.test(trimmed);
+}
+
+function decodeJwtJsonPartClient(segment) {
+    if (typeof segment !== 'string' || !/^[A-Za-z0-9_-]+$/.test(segment)) {
+        return null;
+    }
     try {
-        var parsed = new URL(trimmed);
-        return (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-            Boolean(parsed.hostname) &&
-            (parsed.hostname.indexOf('.') !== -1 || parsed.hostname === 'localhost');
+        var base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+        var padLen = base64.length % 4;
+        if (padLen === 2) base64 += '==';
+        else if (padLen === 3) base64 += '=';
+        else if (padLen === 1) return null;
+
+        var binary = atob(base64);
+        var jsonText = binary;
+        if (typeof TextDecoder === 'function') {
+            var bytes = new Uint8Array(binary.length);
+            for (var i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            jsonText = new TextDecoder('utf-8').decode(bytes);
+        }
+        var parsed = JSON.parse(jsonText);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return null;
+        }
+        return parsed;
     } catch (_) {
-        return false;
+        return null;
     }
 }
 
-function isValidSupabaseKey(rawKey) {
-    if (!rawKey || typeof rawKey !== 'string') return false;
+function parseValidSupabaseUrl(rawUrl) {
+    if (typeof rawUrl !== 'string') {
+        return { valid: false, code: 'SUPABASE_URL_MISSING', error: 'SUPABASE_URL ausente ou inválida.' };
+    }
+    var trimmed = rawUrl.trim();
+    if (!trimmed) {
+        return { valid: false, code: 'SUPABASE_URL_MISSING', error: 'SUPABASE_URL não configurada.' };
+    }
+    if (isMaskedSlashValue(trimmed)) {
+        return { valid: false, code: 'SUPABASE_MASKED_CONFIG', error: 'SUPABASE_URL mascarada com barras ("////").' };
+    }
+    if (/[\s\u0000-\u001F]/.test(trimmed)) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID', error: 'SUPABASE_URL contém caracteres ou espaços inválidos.' };
+    }
+
+    var parsed;
+    try {
+        parsed = new URL(trimmed);
+    } catch (_) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID', error: 'SUPABASE_URL malformada.' };
+    }
+
+    var hostname = (parsed.hostname || '').toLowerCase();
+    var isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+    var validProtocol = parsed.protocol === 'https:' || (parsed.protocol === 'http:' && isLocal);
+
+    if (!validProtocol) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID_PROTOCOL', error: 'SUPABASE_URL deve usar HTTPS (ou HTTP apenas em localhost/127.0.0.1).' };
+    }
+    if (parsed.username || parsed.password) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID', error: 'SUPABASE_URL não pode conter credenciais embutidas.' };
+    }
+    if (!hostname || (!isLocal && (hostname.indexOf('.') === -1 || !/^[a-z0-9.-]+$/.test(hostname) || hostname.charAt(0) === '.' || hostname.charAt(hostname.length - 1) === '.' || hostname.indexOf('..') !== -1))) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID_HOST', error: 'SUPABASE_URL possui hostname inválido.' };
+    }
+    if ((parsed.pathname && parsed.pathname !== '/') || parsed.search || parsed.hash) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID', error: 'SUPABASE_URL deve informar apenas a origem do projeto (sem path, query ou hash).' };
+    }
+
+    var sbMatch = hostname.match(/^([a-z0-9-]+)\.supabase\.(co|in)$/);
+    var projectRef = sbMatch ? sbMatch[1] : null;
+
+    return {
+        valid: true,
+        url: parsed.origin,
+        hostname: hostname,
+        projectRef: projectRef,
+        isLocal: isLocal
+    };
+}
+
+/**
+ * Validação ESTRUTURAL do JWT do Supabase (formato, cabeçalho, claims e role).
+ * Não constitui verificação criptográfica de assinatura (feita pelo servidor Supabase).
+ */
+function parseValidSupabaseAnonKey(rawKey) {
+    if (typeof rawKey !== 'string') {
+        return { valid: false, code: 'SUPABASE_KEY_MISSING', error: 'SUPABASE_ANON_KEY ausente ou inválida.' };
+    }
     var trimmed = rawKey.trim();
-    return trimmed.length >= 20 && !/^\/+$/.test(trimmed);
+    if (!trimmed) {
+        return { valid: false, code: 'SUPABASE_KEY_MISSING', error: 'SUPABASE_ANON_KEY não configurada.' };
+    }
+    if (isMaskedSlashValue(trimmed)) {
+        return { valid: false, code: 'SUPABASE_MASKED_CONFIG', error: 'SUPABASE_ANON_KEY mascarada com barras ("////").' };
+    }
+    if (/[\s\u0000-\u001F]/.test(trimmed)) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID', error: 'SUPABASE_ANON_KEY contém espaços ou caracteres inválidos.' };
+    }
+
+    var parts = trimmed.split('.');
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_JWT', error: 'SUPABASE_ANON_KEY não possui estrutura JWT válida (header.payload.signature).' };
+    }
+    if (!/^[A-Za-z0-9_-]+$/.test(parts[2]) || parts[2].length < 16) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_SIGNATURE', error: 'Assinatura da SUPABASE_ANON_KEY ausente ou estruturalmente inválida.' };
+    }
+
+    var header = decodeJwtJsonPartClient(parts[0]);
+    var payload = decodeJwtJsonPartClient(parts[1]);
+    if (!header || !payload) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_JSON', error: 'SUPABASE_ANON_KEY possui header ou payload JSON inválido.' };
+    }
+
+    if (typeof header.alg !== 'string' || !header.alg.trim() || header.alg.trim().toLowerCase() === 'none') {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_ALG', error: 'SUPABASE_ANON_KEY possui algoritmo JWT inválido ou inseguro ("none").' };
+    }
+    if (header.typ !== undefined && (typeof header.typ !== 'string' || header.typ.trim().toUpperCase() !== 'JWT')) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_TYP', error: 'SUPABASE_ANON_KEY possui header typ inválido.' };
+    }
+
+    if (payload.role === 'service_role') {
+        return { valid: false, code: 'SUPABASE_FORBIDDEN_KEY_ROLE', error: 'SUPABASE_SERVICE_ROLE_KEY não pode ser usada no navegador.' };
+    }
+    if (payload.role !== 'anon') {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_ROLE', error: 'SUPABASE_ANON_KEY não possui claim role="anon".' };
+    }
+    if (typeof payload.iss !== 'string' || !payload.iss.trim()) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_ISSUER', error: 'SUPABASE_ANON_KEY não possui claim iss válido.' };
+    }
+
+    var projectRef = null;
+    if (payload.ref !== undefined) {
+        if (typeof payload.ref !== 'string' || !/^[a-z0-9-]+$/i.test(payload.ref.trim())) {
+            return { valid: false, code: 'SUPABASE_KEY_INVALID_REF', error: 'SUPABASE_ANON_KEY possui claim ref inválido.' };
+        }
+        projectRef = payload.ref.trim().toLowerCase();
+    } else if (payload.iss.trim().toLowerCase() === 'supabase') {
+        return { valid: false, code: 'SUPABASE_KEY_MISSING_REF', error: 'SUPABASE_ANON_KEY com iss="supabase" exige claim ref.' };
+    }
+
+    if (payload.iat !== undefined && (typeof payload.iat !== 'number' || !Number.isFinite(payload.iat) || payload.iat <= 0)) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_CLAIMS', error: 'Claim iat da SUPABASE_ANON_KEY inválido.' };
+    }
+    if (payload.exp !== undefined && (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp))) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_CLAIMS', error: 'Claim exp da SUPABASE_ANON_KEY inválido.' };
+    }
+    if (typeof payload.iat === 'number' && typeof payload.exp === 'number' && payload.exp <= payload.iat) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_CLAIMS', error: 'Claims iat/exp da SUPABASE_ANON_KEY inconsistentes.' };
+    }
+
+    return {
+        valid: true,
+        key: trimmed,
+        role: payload.role,
+        issuer: payload.iss.trim(),
+        projectRef: projectRef
+    };
+}
+
+function validateSupabaseCredentialPair(rawUrl, rawKey) {
+    var urlStr = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+    var keyStr = typeof rawKey === 'string' ? rawKey.trim() : '';
+
+    if (isMaskedSlashValue(urlStr) || isMaskedSlashValue(keyStr)) {
+        return {
+            valid: false,
+            code: 'SUPABASE_MASKED_CONFIG',
+            error: 'Configuração do Supabase mascarada com barras ("////"); inicialização bloqueada sem fallback para produção.'
+        };
+    }
+
+    if ((urlStr && !keyStr) || (!urlStr && keyStr)) {
+        return {
+            valid: false,
+            code: 'SUPABASE_INCOMPLETE_CONFIG',
+            error: 'Configuração incompleta: SUPABASE_URL e SUPABASE_ANON_KEY devem ser informadas em conjunto.'
+        };
+    }
+
+    var urlRes = parseValidSupabaseUrl(urlStr);
+    if (!urlRes.valid) {
+        return { valid: false, code: urlRes.code, error: urlRes.error };
+    }
+
+    var keyRes = parseValidSupabaseAnonKey(keyStr);
+    if (!keyRes.valid) {
+        return { valid: false, code: keyRes.code, error: keyRes.error };
+    }
+
+    if (urlRes.projectRef) {
+        if (!keyRes.projectRef) {
+            return {
+                valid: false,
+                code: 'SUPABASE_KEY_MISSING_REF',
+                error: 'Anon key incompatível: ausência de claim "ref" para corresponder ao projeto da URL.'
+            };
+        }
+        if (urlRes.projectRef !== keyRes.projectRef) {
+            return {
+                valid: false,
+                code: 'SUPABASE_PROJECT_MISMATCH',
+                error: 'Credenciais incompatíveis: URL aponta para o projeto "' + urlRes.projectRef + '", mas a anon key pertence ao projeto "' + keyRes.projectRef + '".'
+            };
+        }
+    }
+
+    return {
+        valid: true,
+        supabaseUrl: urlRes.url,
+        supabaseAnonKey: keyRes.key,
+        projectRef: urlRes.projectRef || keyRes.projectRef || null
+    };
+}
+
+function isHomologHostname(hostname) {
+    return /(^|[.-])(homolog|homologacao|homologação|staging|stage|hml|qa|preview)(\.|-|$)/i.test(String(hostname || '').toLowerCase());
+}
+
+function isGitHubPagesHost(hostname) {
+    var host = String(hostname || '').toLowerCase();
+    return host === 'github.io' || host.endsWith('.github.io');
+}
+
+function isStaticPublicHost(hostname, protocol) {
+    var host = String(hostname || '').toLowerCase();
+    var proto = String(protocol || '').toLowerCase();
+    if (isHomologHostname(host)) {
+        return false;
+    }
+    if (proto === 'file:' || proto === 'capacitor:' || proto === 'ionic:') {
+        return true;
+    }
+    if (isGitHubPagesHost(host)) {
+        return true;
+    }
+    return false;
 }
 
 // ============================================
 // RESOLUÇÃO DE CONFIGURAÇÃO SUPABASE
 // ============================================
 function resolveSupabaseCredentials() {
+    var win = typeof window !== 'undefined' ? window : null;
+
     // 1. Objeto dinâmico injetado pelo servidor Express no HTML
-    if (typeof window !== 'undefined' && window.__TONU_CONFIG__ &&
-        isValidSupabaseHttpUrl(window.__TONU_CONFIG__.supabaseUrl) &&
-        isValidSupabaseKey(window.__TONU_CONFIG__.supabaseAnonKey)) {
+    if (win && win.__TONU_CONFIG__ && typeof win.__TONU_CONFIG__ === 'object') {
+        var injected = win.__TONU_CONFIG__;
+        if (injected.valid === false || injected.error || injected.configError) {
+            return {
+                valid: false,
+                url: '',
+                anonKey: '',
+                projectRef: null,
+                source: 'injected_error',
+                code: injected.code || 'SERVER_CONFIG_INVALID',
+                error: injected.error || injected.configError || 'Configuração do Supabase inválida no servidor.'
+            };
+        }
+        var injectedPair = validateSupabaseCredentialPair(injected.supabaseUrl, injected.supabaseAnonKey);
+        if (!injectedPair.valid) {
+            return {
+                valid: false,
+                url: '',
+                anonKey: '',
+                projectRef: null,
+                source: 'injected_invalid',
+                code: injectedPair.code,
+                error: injectedPair.error
+            };
+        }
         return {
-            url: window.__TONU_CONFIG__.supabaseUrl.trim(),
-            anonKey: window.__TONU_CONFIG__.supabaseAnonKey.trim(),
-            source: 'injected'
+            valid: true,
+            url: injectedPair.supabaseUrl,
+            anonKey: injectedPair.supabaseAnonKey,
+            projectRef: injectedPair.projectRef,
+            source: 'injected',
+            code: null,
+            error: null
         };
     }
 
-    // 2. Objeto de configuração global alternativo
-    if (typeof window !== 'undefined' && window.APP_CONFIG &&
-        isValidSupabaseHttpUrl(window.APP_CONFIG.SUPABASE_URL) &&
-        isValidSupabaseKey(window.APP_CONFIG.SUPABASE_ANON_KEY)) {
+    // 2. Objeto de configuração global alternativo (apenas quando possuir chaves Supabase explícitas)
+    if (win && win.APP_CONFIG && typeof win.APP_CONFIG === 'object') {
+        var appCfg = win.APP_CONFIG;
+        var hasExplicitAppCfg = ('SUPABASE_URL' in appCfg) || ('SUPABASE_ANON_KEY' in appCfg) || ('supabaseUrl' in appCfg) || ('supabaseAnonKey' in appCfg);
+        if (hasExplicitAppCfg) {
+            var rawAppUrl = ('SUPABASE_URL' in appCfg) ? appCfg.SUPABASE_URL : appCfg.supabaseUrl;
+            var rawAppKey = ('SUPABASE_ANON_KEY' in appCfg) ? appCfg.SUPABASE_ANON_KEY : appCfg.supabaseAnonKey;
+            var appPair = validateSupabaseCredentialPair(rawAppUrl, rawAppKey);
+            if (!appPair.valid) {
+                return {
+                    valid: false,
+                    url: '',
+                    anonKey: '',
+                    projectRef: null,
+                    source: 'app_config_invalid',
+                    code: appPair.code,
+                    error: appPair.error
+                };
+            }
+            return {
+                valid: true,
+                url: appPair.supabaseUrl,
+                anonKey: appPair.supabaseAnonKey,
+                projectRef: appPair.projectRef,
+                source: 'app_config',
+                code: null,
+                error: null
+            };
+        }
+    }
+
+    // 3. Hospedagem estática pública (GitHub Pages e PWA estático sem servidor Express)
+    var loc = (win && win.location) ? win.location : (typeof location !== 'undefined' ? location : null);
+    var hostname = loc && loc.hostname ? String(loc.hostname).toLowerCase() : '';
+    var protocol = loc && loc.protocol ? String(loc.protocol).toLowerCase() : '';
+    var explicitClientEnv = win && win.__TONU_ENV__ ? String(win.__TONU_ENV__).trim().toLowerCase() : '';
+
+    if (explicitClientEnv && explicitClientEnv !== 'production' && explicitClientEnv !== 'prod') {
         return {
-            url: window.APP_CONFIG.SUPABASE_URL.trim(),
-            anonKey: window.APP_CONFIG.SUPABASE_ANON_KEY.trim(),
-            source: 'app_config'
+            valid: false,
+            url: '',
+            anonKey: '',
+            projectRef: null,
+            source: 'client_env_missing',
+            code: 'SUPABASE_CONFIG_MISSING',
+            error: 'Ambiente "' + explicitClientEnv + '" sem configuração Supabase explícita; fallback para produção bloqueado.'
         };
     }
 
-    // 3. Fallback para credenciais oficiais de produção (Garante GitHub Pages, mobile, PWA e estático)
+    if (isStaticPublicHost(hostname, protocol) && !isHomologHostname(hostname)) {
+        var staticPair = validateSupabaseCredentialPair(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
+        if (!staticPair.valid) {
+            return {
+                valid: false,
+                url: '',
+                anonKey: '',
+                projectRef: null,
+                source: 'static_default_invalid',
+                code: staticPair.code,
+                error: staticPair.error
+            };
+        }
+        return {
+            valid: true,
+            url: staticPair.supabaseUrl,
+            anonKey: staticPair.supabaseAnonKey,
+            projectRef: staticPair.projectRef,
+            source: 'default_public_static',
+            code: null,
+            error: null
+        };
+    }
+
     return {
-        url: DEFAULT_SUPABASE_URL,
-        anonKey: DEFAULT_SUPABASE_ANON_KEY,
-        source: 'default_production'
+        valid: false,
+        url: '',
+        anonKey: '',
+        projectRef: null,
+        source: 'missing_config',
+        code: 'SUPABASE_CONFIG_MISSING',
+        error: 'Credenciais do Supabase não configuradas para este ambiente; fallback automático para produção bloqueado.'
     };
 }
 
@@ -109,13 +428,23 @@ function removeConfigurationErrorNotice() {
 function showConfigurationErrorNotice(message) {
     if (typeof document === 'undefined') return;
     var noticeId = 'tonu-config-error-banner';
-    if (document.getElementById(noticeId)) return;
+    var existing = document.getElementById(noticeId);
+    if (existing) {
+        existing.textContent = '⚠️ Erro de Configuração: ' + String(message || '');
+        return;
+    }
 
     var banner = document.createElement('div');
     banner.id = noticeId;
     banner.style.cssText = 'position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:999999; background:#ff7675; color:#ffffff; padding:12px 20px; border-radius:10px; font-family:sans-serif; font-size:13px; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,0.25); text-align:center; max-width:90%;';
     banner.textContent = '⚠️ Erro de Configuração: ' + String(message || '');
-    document.body ? document.body.appendChild(banner) : window.addEventListener('DOMContentLoaded', () => document.body.appendChild(banner));
+    if (document.body) {
+        document.body.appendChild(banner);
+    } else if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('DOMContentLoaded', function () {
+            if (document.body) document.body.appendChild(banner);
+        });
+    }
 }
 
 // ============================================
@@ -124,17 +453,36 @@ function showConfigurationErrorNotice(message) {
 var supabaseClient = null;
 var creds = resolveSupabaseCredentials();
 
-var SUPABASE_URL = creds ? creds.url : '';
-var SUPABASE_ANON_KEY = creds ? creds.anonKey : '';
+var SUPABASE_URL = creds && creds.valid ? creds.url : '';
+var SUPABASE_ANON_KEY = creds && creds.valid ? creds.anonKey : '';
+if (typeof window !== 'undefined') {
+    window.SUPABASE_URL = SUPABASE_URL;
+    window.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
+}
+
+function clearSupabaseClientState(code, errorMessage, cause) {
+    SUPABASE_URL = '';
+    SUPABASE_ANON_KEY = '';
+    supabaseClient = null;
+    if (typeof window !== 'undefined') {
+        window.SUPABASE_URL = '';
+        window.SUPABASE_ANON_KEY = '';
+        window.supabaseClient = null;
+        window.__TONU_SUPABASE_ERROR__ = {
+            code: code || 'SUPABASE_CONFIG_INVALID',
+            error: errorMessage || 'Configuração do Supabase inválida.',
+            cause: cause || null
+        };
+    }
+    console.error('❌ Supabase bloqueado [' + (code || 'SUPABASE_CONFIG_INVALID') + ']:', errorMessage, cause || '');
+    showConfigurationErrorNotice(errorMessage || 'Não foi possível validar as credenciais do Supabase.');
+    return null;
+}
 
 function initializeSupabaseClient(url, key) {
-    var safeUrl = isValidSupabaseHttpUrl(url) ? url.trim() : DEFAULT_SUPABASE_URL;
-    var safeKey = isValidSupabaseKey(key) ? key.trim() : DEFAULT_SUPABASE_ANON_KEY;
-
-    if (!safeUrl || !safeKey) {
-        console.error('❌ Falha na inicialização do Supabase: credenciais ausentes.');
-        showConfigurationErrorNotice('Não foi possível carregar as credenciais de banco de dados.');
-        return null;
+    var pair = validateSupabaseCredentialPair(url, key);
+    if (!pair.valid) {
+        return clearSupabaseClientState(pair.code, pair.error);
     }
 
     var clientInstance = null;
@@ -153,60 +501,131 @@ function initializeSupabaseClient(url, key) {
 
     if (sdk) {
         try {
-            clientInstance = sdk.createClient(safeUrl, safeKey, options);
+            clientInstance = sdk.createClient(pair.supabaseUrl, pair.supabaseAnonKey, options);
         } catch (err) {
-            console.warn('⚠️ Erro ao inicializar cliente Supabase com URL fornecida, usando padrão de produção:', err);
-            safeUrl = DEFAULT_SUPABASE_URL;
-            safeKey = DEFAULT_SUPABASE_ANON_KEY;
-            clientInstance = sdk.createClient(safeUrl, safeKey, options);
+            var causeMsg = (err && err.message) ? err.message : String(err || 'Erro desconhecido ao criar cliente');
+            return clearSupabaseClientState(
+                'SUPABASE_SDK_INIT_FAILED',
+                'Falha ao inicializar SDK do Supabase (' + causeMsg + ').',
+                err
+            );
         }
     } else {
         console.warn('⚠️ Supabase JS SDK não encontrado no escopo global.');
     }
 
-    SUPABASE_URL = safeUrl;
-    SUPABASE_ANON_KEY = safeKey;
+    SUPABASE_URL = pair.supabaseUrl;
+    SUPABASE_ANON_KEY = pair.supabaseAnonKey;
     supabaseClient = clientInstance;
-    window.supabaseClient = clientInstance;
+    if (typeof window !== 'undefined') {
+        window.SUPABASE_URL = pair.supabaseUrl;
+        window.SUPABASE_ANON_KEY = pair.supabaseAnonKey;
+        window.supabaseClient = clientInstance;
+        window.__TONU_SUPABASE_ERROR__ = null;
+    }
 
-    // Remove qualquer aviso residual de erro
+    // Remove qualquer aviso residual de erro apenas após validação e inicialização bem-sucedidas
     removeConfigurationErrorNotice();
 
     return clientInstance;
 }
 
-// Inicializa imediatamente com as credenciais resolvidas
-if (creds && creds.url && creds.anonKey) {
+// Inicializa imediatamente se as credenciais forem válidas; caso contrário, bloqueia com erro explícito
+if (creds && creds.valid) {
     initializeSupabaseClient(creds.url, creds.anonKey);
+} else {
+    clearSupabaseClientState(
+        creds && creds.code,
+        (creds && creds.error) || 'Credenciais do Supabase não configuradas ou inválidas.'
+    );
 }
 
-// Busca assíncrona em background para atualizar credenciais dinâmicas do servidor (se houver e não for host puramente estático como GitHub Pages)
-if (typeof fetch === 'function' && typeof window !== 'undefined' && !window.location.hostname.includes('github.io')) {
+function getActiveCredentials() {
+    if (typeof window !== 'undefined' && window.__TONU_SUPABASE_ERROR__) {
+        return null;
+    }
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        return null;
+    }
+    var pair = validateSupabaseCredentialPair(SUPABASE_URL, SUPABASE_ANON_KEY);
+    if (!pair.valid) {
+        return null;
+    }
+    return {
+        supabaseUrl: pair.supabaseUrl,
+        supabaseAnonKey: pair.supabaseAnonKey,
+        projectRef: pair.projectRef
+    };
+}
+
+if (typeof window !== 'undefined') {
+    window.TonuSupabaseConfig = {
+        DEFAULT_SUPABASE_URL: DEFAULT_SUPABASE_URL,
+        DEFAULT_SUPABASE_ANON_KEY: DEFAULT_SUPABASE_ANON_KEY,
+        isMaskedSlashValue: isMaskedSlashValue,
+        isHomologHostname: isHomologHostname,
+        isGitHubPagesHost: isGitHubPagesHost,
+        isStaticPublicHost: isStaticPublicHost,
+        parseValidSupabaseUrl: parseValidSupabaseUrl,
+        parseValidSupabaseAnonKey: parseValidSupabaseAnonKey,
+        validateSupabaseCredentialPair: validateSupabaseCredentialPair,
+        resolveSupabaseCredentials: resolveSupabaseCredentials,
+        initializeSupabaseClient: initializeSupabaseClient,
+        clearSupabaseClientState: clearSupabaseClientState,
+        getActiveCredentials: getActiveCredentials
+    };
+}
+
+// Busca assíncrona em background para sincronizar credenciais dinâmicas do servidor (exceto hosts estáticos como GitHub Pages / file:)
+if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location &&
+    !isStaticPublicHost(window.location.hostname, window.location.protocol)) {
     var baseApi = (typeof window.getBaseUrl === 'function' ? window.getBaseUrl() : '').replace(/\/+$/, '');
     var configEndpoint = baseApi ? (baseApi + '/api/config') : '/api/config';
 
     fetch(configEndpoint)
         .then(function (res) {
-            if (!res.ok) return null;
-            return res.json();
+            return res.json()
+                .catch(function () { return null; })
+                .then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
         })
-        .then(function (data) {
-            if (data && isValidSupabaseHttpUrl(data.supabaseUrl) && isValidSupabaseKey(data.supabaseAnonKey)) {
-                var cleanUrl = data.supabaseUrl.trim();
-                var cleanKey = data.supabaseAnonKey.trim();
-                window.__TONU_CONFIG__ = Object.assign(window.__TONU_CONFIG__ || {}, data, {
-                    supabaseUrl: cleanUrl,
-                    supabaseAnonKey: cleanKey
-                });
-                if (cleanUrl !== SUPABASE_URL || cleanKey !== SUPABASE_ANON_KEY) {
-                    initializeSupabaseClient(cleanUrl, cleanKey);
+        .then(function (resp) {
+            if (!resp.ok) {
+                var errMsg = (resp.body && resp.body.error) || ('Servidor retornou HTTP ' + resp.status + ' para /api/config.');
+                var errCode = (resp.body && resp.body.code) || 'SERVER_CONFIG_INVALID';
+                if (resp.status >= 500 || (resp.body && (resp.body.error || resp.body.code))) {
+                    clearSupabaseClientState(errCode, errMsg);
                 }
+                return;
+            }
+
+            var data = resp.body;
+            if (!data || data.valid === false || data.error || data.configError) {
+                clearSupabaseClientState(
+                    (data && data.code) || 'SERVER_CONFIG_INVALID',
+                    (data && (data.error || data.configError)) || 'Configuração Supabase inválida retornada por /api/config.'
+                );
+                return;
+            }
+
+            var remotePair = validateSupabaseCredentialPair(data.supabaseUrl, data.supabaseAnonKey);
+            if (!remotePair.valid) {
+                clearSupabaseClientState(remotePair.code, remotePair.error);
+                return;
+            }
+
+            window.__TONU_CONFIG__ = Object.assign(window.__TONU_CONFIG__ || {}, data, {
+                valid: true,
+                supabaseUrl: remotePair.supabaseUrl,
+                supabaseAnonKey: remotePair.supabaseAnonKey
+            });
+            if (remotePair.supabaseUrl !== SUPABASE_URL || remotePair.supabaseAnonKey !== SUPABASE_ANON_KEY || !supabaseClient) {
+                initializeSupabaseClient(remotePair.supabaseUrl, remotePair.supabaseAnonKey);
             }
         })
         .catch(function () {
-            // Em hosts estáticos como GitHub Pages, /api/config não existe.
-            // As credenciais de produção já ativas garantem o funcionamento perfeito e transparente.
-            console.log('ℹ️ Supabase conectado via configuração estável de produção.');
+            if (supabaseClient && SUPABASE_URL && SUPABASE_ANON_KEY) {
+                console.log('ℹ️ Modo offline/estático: mantendo configuração Supabase já validada.');
+            }
         });
 }
 

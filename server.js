@@ -141,41 +141,353 @@ app.use((req, res, next) => {
 const DEFAULT_SUPABASE_URL = 'https://rbtxrbacdpenbslqcbbl.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJidHhyYmFjZHBlbmJzbHFjYmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0MDA5MjksImV4cCI6MjEwMTk3NjkyOX0.VDmJ-pty8oLzkgEad4WBpk7leR9ZR-b_bXXUE3HkPcM';
 
-function resolveValidSupabaseUrl(rawUrl) {
-    const candidate = String(rawUrl || '').trim();
-    if (!candidate || /^\/+$/.test(candidate)) return DEFAULT_SUPABASE_URL;
-    try {
-        const parsed = new URL(candidate);
-        if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.hostname && (parsed.hostname.includes('.') || parsed.hostname === 'localhost')) {
-            return parsed.origin;
-        }
-    } catch (_) {}
-    return DEFAULT_SUPABASE_URL;
+function isMaskedSlashValue(raw) {
+    if (typeof raw !== 'string') return false;
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+    return /^\/+$/.test(trimmed) || /^\/{2,}/.test(trimmed);
 }
 
-function resolveValidSupabaseAnonKey(rawKey) {
-    const candidate = String(rawKey || '').trim();
-    if (!candidate || /^\/+$/.test(candidate) || candidate.length < 20) return DEFAULT_SUPABASE_ANON_KEY;
-    return candidate;
+function decodeJwtJsonPart(segment) {
+    if (typeof segment !== 'string' || !/^[A-Za-z0-9_-]+$/.test(segment)) {
+        return null;
+    }
+    try {
+        const jsonText = Buffer.from(segment, 'base64url').toString('utf8');
+        const parsed = JSON.parse(jsonText);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return null;
+        }
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
+function parseValidSupabaseUrl(rawUrl) {
+    if (typeof rawUrl !== 'string') {
+        return { valid: false, code: 'SUPABASE_URL_MISSING', error: 'SUPABASE_URL ausente ou inválida.' };
+    }
+    const trimmed = rawUrl.trim();
+    if (!trimmed) {
+        return { valid: false, code: 'SUPABASE_URL_MISSING', error: 'SUPABASE_URL não configurada.' };
+    }
+    if (isMaskedSlashValue(trimmed)) {
+        return { valid: false, code: 'SUPABASE_MASKED_CONFIG', error: 'SUPABASE_URL mascarada com barras ("////").' };
+    }
+    if (/[\s\u0000-\u001F]/.test(trimmed)) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID', error: 'SUPABASE_URL contém caracteres ou espaços inválidos.' };
+    }
+
+    let parsed;
+    try {
+        parsed = new URL(trimmed);
+    } catch {
+        return { valid: false, code: 'SUPABASE_URL_INVALID', error: 'SUPABASE_URL malformada.' };
+    }
+
+    const hostname = (parsed.hostname || '').toLowerCase();
+    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+    const validProtocol = parsed.protocol === 'https:' || (parsed.protocol === 'http:' && isLocal);
+
+    if (!validProtocol) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID_PROTOCOL', error: 'SUPABASE_URL deve usar HTTPS (ou HTTP apenas em localhost/127.0.0.1).' };
+    }
+    if (parsed.username || parsed.password) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID', error: 'SUPABASE_URL não pode conter credenciais embutidas.' };
+    }
+    if (!hostname || (!isLocal && (!hostname.includes('.') || !/^[a-z0-9.-]+$/.test(hostname) || hostname.startsWith('.') || hostname.endsWith('.') || hostname.includes('..')))) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID_HOST', error: 'SUPABASE_URL possui hostname inválido.' };
+    }
+    if ((parsed.pathname && parsed.pathname !== '/') || parsed.search || parsed.hash) {
+        return { valid: false, code: 'SUPABASE_URL_INVALID', error: 'SUPABASE_URL deve informar apenas a origem do projeto (sem path, query ou hash).' };
+    }
+
+    const sbMatch = hostname.match(/^([a-z0-9-]+)\.supabase\.(co|in)$/);
+    const projectRef = sbMatch ? sbMatch[1] : null;
+
+    return {
+        valid: true,
+        url: parsed.origin,
+        hostname,
+        projectRef,
+        isLocal
+    };
+}
+
+/**
+ * Validação ESTRUTURAL do JWT do Supabase (formato, cabeçalho, claims e role).
+ * Não constitui verificação criptográfica de assinatura (feita pelo servidor Supabase).
+ */
+function parseValidSupabaseJwt(rawKey, expectedRole = 'anon') {
+    if (typeof rawKey !== 'string') {
+        return { valid: false, code: 'SUPABASE_KEY_MISSING', error: 'Chave Supabase ausente ou inválida.' };
+    }
+    const trimmed = rawKey.trim();
+    if (!trimmed) {
+        return { valid: false, code: 'SUPABASE_KEY_MISSING', error: 'Chave Supabase não configurada.' };
+    }
+    if (isMaskedSlashValue(trimmed)) {
+        return { valid: false, code: 'SUPABASE_MASKED_CONFIG', error: 'Chave Supabase mascarada com barras ("////").' };
+    }
+    if (/[\s\u0000-\u001F]/.test(trimmed)) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID', error: 'Chave Supabase contém espaços ou caracteres inválidos.' };
+    }
+
+    const parts = trimmed.split('.');
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_JWT', error: 'Chave Supabase não possui estrutura JWT válida (header.payload.signature).' };
+    }
+    if (!/^[A-Za-z0-9_-]+$/.test(parts[2]) || parts[2].length < 16) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_SIGNATURE', error: 'Assinatura da chave Supabase ausente ou estruturalmente inválida.' };
+    }
+
+    const header = decodeJwtJsonPart(parts[0]);
+    const payload = decodeJwtJsonPart(parts[1]);
+    if (!header || !payload) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_JSON', error: 'Chave Supabase possui header ou payload JSON inválido.' };
+    }
+
+    if (typeof header.alg !== 'string' || !header.alg.trim() || header.alg.trim().toLowerCase() === 'none') {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_ALG', error: 'Chave Supabase possui algoritmo JWT inválido ou inseguro ("none").' };
+    }
+    if (header.typ !== undefined && (typeof header.typ !== 'string' || header.typ.trim().toUpperCase() !== 'JWT')) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_TYP', error: 'Chave Supabase possui header typ inválido.' };
+    }
+
+    if (expectedRole === 'anon' && payload.role === 'service_role') {
+        return { valid: false, code: 'SUPABASE_FORBIDDEN_KEY_ROLE', error: 'SUPABASE_SERVICE_ROLE_KEY não pode ser usada como chave pública anon.' };
+    }
+    if (payload.role !== expectedRole) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_ROLE', error: `Chave Supabase não possui claim role="${expectedRole}".` };
+    }
+
+    if (typeof payload.iss !== 'string' || !payload.iss.trim()) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_ISSUER', error: 'Chave Supabase não possui claim iss válido.' };
+    }
+
+    let projectRef = null;
+    if (payload.ref !== undefined) {
+        if (typeof payload.ref !== 'string' || !/^[a-z0-9-]+$/i.test(payload.ref.trim())) {
+            return { valid: false, code: 'SUPABASE_KEY_INVALID_REF', error: 'Chave Supabase possui claim ref inválido.' };
+        }
+        projectRef = payload.ref.trim().toLowerCase();
+    } else if (payload.iss.trim().toLowerCase() === 'supabase') {
+        return { valid: false, code: 'SUPABASE_KEY_MISSING_REF', error: 'Chave Supabase com iss="supabase" exige claim ref.' };
+    }
+
+    if (payload.iat !== undefined && (typeof payload.iat !== 'number' || !Number.isFinite(payload.iat) || payload.iat <= 0)) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_CLAIMS', error: 'Claim iat da chave Supabase inválido.' };
+    }
+    if (payload.exp !== undefined && (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp))) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_CLAIMS', error: 'Claim exp da chave Supabase inválido.' };
+    }
+    if (typeof payload.iat === 'number' && typeof payload.exp === 'number' && payload.exp <= payload.iat) {
+        return { valid: false, code: 'SUPABASE_KEY_INVALID_CLAIMS', error: 'Claims iat/exp da chave Supabase inconsistentes.' };
+    }
+
+    return {
+        valid: true,
+        key: trimmed,
+        role: payload.role,
+        issuer: payload.iss.trim(),
+        projectRef
+    };
+}
+
+function parseValidSupabaseAnonKey(rawKey) {
+    return parseValidSupabaseJwt(rawKey, 'anon');
+}
+
+function validateSupabaseCredentialPair(rawUrl, rawKey) {
+    const urlStr = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+    const keyStr = typeof rawKey === 'string' ? rawKey.trim() : '';
+
+    if (isMaskedSlashValue(urlStr) || isMaskedSlashValue(keyStr)) {
+        return {
+            valid: false,
+            code: 'SUPABASE_MASKED_CONFIG',
+            error: 'Configuração do Supabase mascarada com barras ("////"); inicialização bloqueada sem fallback para produção.'
+        };
+    }
+
+    if ((urlStr && !keyStr) || (!urlStr && keyStr)) {
+        return {
+            valid: false,
+            code: 'SUPABASE_INCOMPLETE_CONFIG',
+            error: 'Configuração incompleta: SUPABASE_URL e SUPABASE_ANON_KEY devem ser informadas em conjunto.'
+        };
+    }
+
+    const urlRes = parseValidSupabaseUrl(urlStr);
+    if (!urlRes.valid) {
+        return { valid: false, code: urlRes.code, error: urlRes.error };
+    }
+
+    const keyRes = parseValidSupabaseAnonKey(keyStr);
+    if (!keyRes.valid) {
+        return { valid: false, code: keyRes.code, error: keyRes.error };
+    }
+
+    if (urlRes.projectRef) {
+        if (!keyRes.projectRef) {
+            return {
+                valid: false,
+                code: 'SUPABASE_KEY_MISSING_REF',
+                error: 'Anon key incompatível: ausência de claim "ref" para corresponder ao projeto da URL.'
+            };
+        }
+        if (urlRes.projectRef !== keyRes.projectRef) {
+            return {
+                valid: false,
+                code: 'SUPABASE_PROJECT_MISMATCH',
+                error: `Credenciais incompatíveis: URL aponta para o projeto "${urlRes.projectRef}", mas a anon key pertence ao projeto "${keyRes.projectRef}".`
+            };
+        }
+    }
+
+    return {
+        valid: true,
+        supabaseUrl: urlRes.url,
+        supabaseAnonKey: keyRes.key,
+        projectRef: urlRes.projectRef || keyRes.projectRef || null
+    };
+}
+
+function detectServerEnvironment(env = process.env, options = {}) {
+    const rawEnv = String(
+        (env && (env.TONU_ENV || env.APP_ENV || env.ENVIRONMENT || env.NODE_ENV)) || 'development'
+    ).trim().toLowerCase();
+
+    const hostname = String(options && options.hostname ? options.hostname : '').trim().toLowerCase();
+    const isHomologHost = /(^|\.)(homolog|homologacao|homologação|staging|stage|hml|qa|preview)\b/i.test(hostname);
+
+    if (['homolog', 'homologacao', 'homologação', 'staging', 'stage', 'qa', 'hml', 'preview'].includes(rawEnv)) {
+        return 'homolog';
+    }
+    if (isHomologHost && !['production', 'prod'].includes(rawEnv)) {
+        return 'homolog';
+    }
+    if (['production', 'prod'].includes(rawEnv)) {
+        return 'production';
+    }
+    if (rawEnv === 'test') {
+        return 'test';
+    }
+    return 'development';
+}
+
+function resolveServerSupabaseConfig(env = process.env, options = {}) {
+    const sourceEnv = env || {};
+    const environment = detectServerEnvironment(sourceEnv, options);
+
+    const hasUrlProp = Object.prototype.hasOwnProperty.call(sourceEnv, 'SUPABASE_URL') && sourceEnv.SUPABASE_URL !== undefined;
+    const hasKeyProp = Object.prototype.hasOwnProperty.call(sourceEnv, 'SUPABASE_ANON_KEY') && sourceEnv.SUPABASE_ANON_KEY !== undefined;
+
+    const rawUrl = hasUrlProp ? String(sourceEnv.SUPABASE_URL).trim() : '';
+    const rawKey = hasKeyProp ? String(sourceEnv.SUPABASE_ANON_KEY).trim() : '';
+
+    if (rawUrl.length > 0 || rawKey.length > 0) {
+        const pair = validateSupabaseCredentialPair(rawUrl, rawKey);
+        if (!pair.valid) {
+            return {
+                valid: false,
+                environment,
+                source: 'env_invalid',
+                supabaseUrl: null,
+                supabaseAnonKey: null,
+                projectRef: null,
+                code: pair.code,
+                error: pair.error
+            };
+        }
+        return {
+            valid: true,
+            environment,
+            source: 'env',
+            supabaseUrl: pair.supabaseUrl,
+            supabaseAnonKey: pair.supabaseAnonKey,
+            projectRef: pair.projectRef,
+            code: null,
+            error: null
+        };
+    }
+
+    if (environment === 'production') {
+        const prodPair = validateSupabaseCredentialPair(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
+        if (!prodPair.valid) {
+            return {
+                valid: false,
+                environment,
+                source: 'production_default_invalid',
+                supabaseUrl: null,
+                supabaseAnonKey: null,
+                projectRef: null,
+                code: prodPair.code,
+                error: prodPair.error
+            };
+        }
+        return {
+            valid: true,
+            environment,
+            source: 'production_default',
+            supabaseUrl: prodPair.supabaseUrl,
+            supabaseAnonKey: prodPair.supabaseAnonKey,
+            projectRef: prodPair.projectRef,
+            code: null,
+            error: null
+        };
+    }
+
+    const missingCode = environment === 'homolog'
+        ? 'SUPABASE_HOMOLOG_CONFIG_MISSING'
+        : 'SUPABASE_ENV_CONFIG_MISSING';
+
+    return {
+        valid: false,
+        environment,
+        source: `${environment}_missing`,
+        supabaseUrl: null,
+        supabaseAnonKey: null,
+        projectRef: null,
+        code: missingCode,
+        error: `Ambiente "${environment}" sem SUPABASE_URL e SUPABASE_ANON_KEY configuradas e válidas; fallback para produção bloqueado.`
+    };
 }
 
 function resolveValidPublicToken(rawToken) {
     const candidate = String(rawToken || '').trim();
-    if (!candidate || /^\/+$/.test(candidate)) return '';
+    if (!candidate || isMaskedSlashValue(candidate)) return '';
     return candidate;
 }
 
 // Configuração pública do cliente (Variáveis de ambiente controladas)
 app.get(['/api/config', '/tonucontrole/api/config'], (req, res) => {
-    const supabaseUrl = resolveValidSupabaseUrl(process.env.SUPABASE_URL);
-    const supabaseAnonKey = resolveValidSupabaseAnonKey(process.env.SUPABASE_ANON_KEY);
+    const resolved = resolveServerSupabaseConfig(process.env, { hostname: req.hostname });
     const brapiToken = resolveValidPublicToken(process.env.BRAPI_TOKEN);
+
+    if (!resolved.valid) {
+        if (process.env.NODE_ENV !== 'test') {
+            console.warn(`[config] Configuração Supabase inválida/ausente (${resolved.environment}/${resolved.code}): ${resolved.error}`);
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(500).json({
+            valid: false,
+            environment: resolved.environment,
+            code: resolved.code,
+            error: resolved.error,
+            supabaseUrl: null,
+            supabaseAnonKey: null,
+            brapiToken
+        });
+    }
 
     res.setHeader('Cache-Control', 'public, max-age=60');
     return res.json({
-        supabaseUrl,
-        supabaseAnonKey,
-        brapiToken
+        supabaseUrl: resolved.supabaseUrl,
+        supabaseAnonKey: resolved.supabaseAnonKey,
+        brapiToken,
+        environment: resolved.environment
     });
 });
 
@@ -563,9 +875,41 @@ function buildTopCategoriesSummary(catTotals, catItems, totalOutflows, totalInco
 }
 
 async function fetchUserFinancialSummary(userId, userJwt) {
-    const supabaseUrl = resolveValidSupabaseUrl(process.env.SUPABASE_URL).replace(/\/+$/, '');
-    const serviceRoleKey = resolveValidPublicToken(process.env.SUPABASE_SERVICE_ROLE_KEY);
-    const anonKey = resolveValidSupabaseAnonKey(process.env.SUPABASE_ANON_KEY);
+    const resolved = resolveServerSupabaseConfig(process.env);
+    if (!resolved.valid) {
+        const err = new Error(resolved.error || 'Configuração do Supabase inválida no servidor.');
+        err.code = resolved.code || 'SUPABASE_CONFIG_INVALID';
+        throw err;
+    }
+
+    const supabaseUrl = resolved.supabaseUrl.replace(/\/+$/, '');
+    const anonKey = resolved.supabaseAnonKey;
+    let serviceRoleKey = '';
+
+    const rawServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY !== undefined
+        ? String(process.env.SUPABASE_SERVICE_ROLE_KEY).trim()
+        : '';
+
+    if (rawServiceRole.length > 0) {
+        if (isMaskedSlashValue(rawServiceRole)) {
+            const err = new Error('SUPABASE_SERVICE_ROLE_KEY mascarada com barras ("////") no servidor.');
+            err.code = 'SUPABASE_SERVICE_ROLE_MASKED';
+            throw err;
+        }
+        const srParsed = parseValidSupabaseJwt(rawServiceRole, 'service_role');
+        if (!srParsed.valid) {
+            const err = new Error(srParsed.error || 'SUPABASE_SERVICE_ROLE_KEY estruturalmente inválida.');
+            err.code = srParsed.code || 'SUPABASE_SERVICE_ROLE_INVALID';
+            throw err;
+        }
+        if (resolved.projectRef && srParsed.projectRef && srParsed.projectRef !== resolved.projectRef) {
+            const err = new Error(`SUPABASE_SERVICE_ROLE_KEY incompatível: pertence ao projeto "${srParsed.projectRef}", esperado "${resolved.projectRef}".`);
+            err.code = 'SUPABASE_SERVICE_ROLE_MISMATCH';
+            throw err;
+        }
+        serviceRoleKey = srParsed.key;
+    }
+
     const apiKey = serviceRoleKey || anonKey;
     const authToken = serviceRoleKey || userJwt || anonKey;
 
@@ -1401,13 +1745,32 @@ app.get(['/sw.js', '/tonucontrole/sw.js'], (req, res) => {
 // 6. RENDERIZAÇÃO SEGURA DE PÁGINAS E INJEÇÃO DE CONFIGURAÇÃO COM NONCE
 // ============================================
 
-function getClientConfigScript(nonce) {
-    const config = {
-        supabaseUrl: resolveValidSupabaseUrl(process.env.SUPABASE_URL),
-        supabaseAnonKey: resolveValidSupabaseAnonKey(process.env.SUPABASE_ANON_KEY),
-        brapiToken: resolveValidPublicToken(process.env.BRAPI_TOKEN)
-    };
-    const sanitizedJson = JSON.stringify(config).replace(/</g, '\\u003c');
+function getClientConfigScript(nonce, req) {
+    const resolved = resolveServerSupabaseConfig(process.env, { hostname: req && req.hostname });
+    const brapiToken = resolveValidPublicToken(process.env.BRAPI_TOKEN);
+    const config = resolved.valid
+        ? {
+            valid: true,
+            environment: resolved.environment,
+            supabaseUrl: resolved.supabaseUrl,
+            supabaseAnonKey: resolved.supabaseAnonKey,
+            brapiToken
+        }
+        : {
+            valid: false,
+            environment: resolved.environment,
+            code: resolved.code,
+            error: resolved.error,
+            supabaseUrl: null,
+            supabaseAnonKey: null,
+            brapiToken
+        };
+    const sanitizedJson = JSON.stringify(config)
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
     const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
     return `<script${nonceAttr}>window.__TONU_CONFIG__ = ${sanitizedJson};</script>`;
 }
@@ -1418,7 +1781,7 @@ function sendHtmlWithConfig(req, res, filePath) {
         const nonce = res.locals?.cspNonce || '';
 
         // 1. Injeta a configuração global do cliente preservando o window.__TONU_CONFIG__
-        const scriptTag = getClientConfigScript(nonce);
+        const scriptTag = getClientConfigScript(nonce, req);
         if (html.includes('<head>')) {
             html = html.replace('<head>', `<head>\n    ${scriptTag}`);
         } else if (html.includes('</title>')) {
@@ -1517,29 +1880,48 @@ app.use((req, res) => {
 });
 
 // Inicia servidor principal na porta 3000 (obrigatória para o ambiente AI Studio)
-const server = app.listen(PRIMARY_PORT, '0.0.0.0', () => {
-    console.log(`🛡️ Servidor TonuControle Seguro rodando em http://0.0.0.0:${PRIMARY_PORT}`);
-});
+if (require.main === module) {
+    const server = app.listen(PRIMARY_PORT, '0.0.0.0', () => {
+        console.log(`🛡️ Servidor TonuControle Seguro rodando em http://0.0.0.0:${PRIMARY_PORT}`);
+    });
 
-server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') {
-        console.warn(`⚠️ Porta ${PRIMARY_PORT} já em uso. Servidor já está ativo.`);
-    } else {
-        console.error(`❌ Erro no servidor na porta ${PRIMARY_PORT}:`, err.message);
+    server.on('error', (err) => {
+        if (err.code === 'EADDRINUSE') {
+            console.warn(`⚠️ Porta ${PRIMARY_PORT} já em uso. Servidor já está ativo.`);
+        } else {
+            console.error(`❌ Erro no servidor na porta ${PRIMARY_PORT}:`, err.message);
+        }
+    });
+
+    // Se houver uma porta alternativa (ex: Cloud Run) diferente de 3000, escuta também de forma segura
+    if (ALT_PORT) {
+        try {
+            const altServer = app.listen(ALT_PORT, '0.0.0.0', () => {
+                console.log(`🛡️ Servidor TonuControle espelhado na porta ${ALT_PORT}`);
+            });
+            altServer.on('error', (err) => {
+                if (err.code !== 'EADDRINUSE') {
+                    console.warn(`⚠️ Erro na porta alternativa ${ALT_PORT}:`, err.message);
+                }
+            });
+        } catch (_) {}
     }
-});
-
-// Se houver uma porta alternativa (ex: Cloud Run) diferente de 3000, escuta também de forma segura
-if (ALT_PORT) {
-    try {
-        const altServer = app.listen(ALT_PORT, '0.0.0.0', () => {
-            console.log(`🛡️ Servidor TonuControle espelhado na porta ${ALT_PORT}`);
-        });
-        altServer.on('error', (err) => {
-            if (err.code !== 'EADDRINUSE') {
-                console.warn(`⚠️ Erro na porta alternativa ${ALT_PORT}:`, err.message);
-            }
-        });
-    } catch (_) {}
 }
+
+module.exports = {
+    app,
+    DEFAULT_SUPABASE_URL,
+    DEFAULT_SUPABASE_ANON_KEY,
+    isMaskedSlashValue,
+    parseValidSupabaseUrl,
+    parseValidSupabaseJwt,
+    parseValidSupabaseAnonKey,
+    validateSupabaseCredentialPair,
+    detectServerEnvironment,
+    resolveServerSupabaseConfig,
+    resolveValidPublicToken,
+    getClientConfigScript,
+    fetchUserFinancialSummary
+};
+
 
