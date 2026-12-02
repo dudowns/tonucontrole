@@ -1,10 +1,95 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
 import webpush from 'https://esm.sh/web-push@3.6.7';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return false;
+  try {
+    const customAllowed = (Deno.env.get('ALLOWED_ORIGINS') || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (customAllowed.includes(origin)) return true;
+
+    const u = new URL(origin);
+    const host = u.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === 'dudowns.github.io' ||
+      host.endsWith('.github.io') ||
+      host.endsWith('.run.app') ||
+      host.endsWith('.googleusercontent.com') ||
+      host.endsWith('.usercontent.goog') ||
+      host.endsWith('.vercel.app') ||
+      host.endsWith('.netlify.app') ||
+      host.endsWith('.onrender.com')
+    ) {
+      return u.protocol === 'https:' || u.protocol === 'http:';
+    }
+    return u.protocol === 'capacitor:' || u.protocol === 'ionic:';
+  } catch {
+    return false;
+  }
+}
+
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get('origin') || '';
+  const allowedOrigin = isAllowedOrigin(origin) ? origin : 'https://dudowns.github.io';
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  };
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function isAuthorizedCronOrService(req: Request, serviceKey: string): boolean {
+  const cronSecret = (Deno.env.get('CRON_SECRET') || '').trim();
+  const headerCron = (req.headers.get('x-cron-secret') || '').trim();
+  const authHeader = (req.headers.get('authorization') || '').trim();
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+
+  if (cronSecret && (constantTimeEqual(headerCron, cronSecret) || constantTimeEqual(bearerToken, cronSecret))) {
+    return true;
+  }
+  if (serviceKey && constantTimeEqual(bearerToken, serviceKey)) {
+    return true;
+  }
+  return false;
+}
+
+async function verifySupabaseUser(req: Request, supabaseUrl: string, anonKey: string): Promise<{ id: string } | null> {
+  const authHeader = (req.headers.get('authorization') || '').trim();
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+
+  try {
+    const res = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
+      method: 'GET',
+      headers: {
+        'apikey': anonKey || (req.headers.get('apikey') || ''),
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || !data.id) return null;
+    return { id: String(data.id) };
+  } catch {
+    return null;
+  }
+}
 
 interface PushPayload {
   title: string;
@@ -15,6 +100,7 @@ interface PushPayload {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -29,6 +115,7 @@ Deno.serve(async (req) => {
     }
 
     const supabaseUrl = Deno.env.get('TONU_SUPABASE_URL') || Deno.env.get('SUPABASE_URL')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || req.headers.get('apikey') || '';
     const supabaseServiceKey = Deno.env.get('TONU_SERVICE_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY')!;
     const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY')!;
@@ -36,6 +123,16 @@ Deno.serve(async (req) => {
 
     if (!supabaseUrl || !supabaseServiceKey || !vapidPublic || !vapidPrivate) {
       throw new Error('Configurações faltando: URL, SERVICE_KEY ou VAPID KEYS.');
+    }
+
+    const isCronOrService = isAuthorizedCronOrService(req, supabaseServiceKey);
+    const authUser = isCronOrService ? null : await verifySupabaseUser(req, supabaseUrl, supabaseAnonKey);
+
+    if (!isCronOrService && !authUser) {
+      return new Response(
+        JSON.stringify({ ok: false, error: 'Não autorizado: token de usuário ou segredo cron obrigatório.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+      );
     }
 
     webpush.setVapidDetails(vapidEmail, vapidPublic, vapidPrivate);
@@ -123,7 +220,21 @@ Deno.serve(async (req) => {
     // ========================================================
     // CASO 0: Atualização de Preferências de Push Granulares
     // ========================================================
-    if (body.mode === 'save-preferences' && body.user_id) {
+    if (body.mode === 'save-preferences') {
+      const targetUserId = isCronOrService ? body.user_id : authUser!.id;
+      if (!targetUserId) {
+        return new Response(
+          JSON.stringify({ ok: false, error: 'user_id ausente.' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+        );
+      }
+      if (!isCronOrService && body.user_id && body.user_id !== authUser!.id) {
+        return new Response(
+          JSON.stringify({ ok: false, error: 'Proibido alterar preferências de outro usuário.' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
+        );
+      }
+
       const nowIso = new Date().toISOString();
       const { data, error } = await supabase
         .from('push_subscriptions')
@@ -131,7 +242,7 @@ Deno.serve(async (req) => {
           preferences: body.preferences || {},
           updated_at: nowIso
         })
-        .eq('user_id', body.user_id)
+        .eq('user_id', targetUserId)
         .select();
 
       if (error) {
@@ -143,7 +254,7 @@ Deno.serve(async (req) => {
           ok: true, 
           mode: 'save-preferences', 
           updatedCount: data?.length || 0,
-          user_id: body.user_id,
+          user_id: targetUserId,
           preferences: body.preferences 
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
@@ -154,7 +265,13 @@ Deno.serve(async (req) => {
     // CASO 1: Envio Direto / Teste Personalizado
     // ========================================================
     if (body.title) {
-      const targetUserId = body.user_id;
+      if (!isCronOrService && body.user_id && body.user_id !== authUser!.id) {
+        return new Response(
+          JSON.stringify({ ok: false, error: 'Proibido enviar push para outro usuário.' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
+        );
+      }
+      const targetUserId = isCronOrService ? body.user_id : authUser!.id;
 
       let query = supabase.from('push_subscriptions').select('*');
       if (targetUserId) {
@@ -202,6 +319,12 @@ Deno.serve(async (req) => {
     // ========================================================
     // CASO 2: Varredura Automática Completa (Cron das 08h)
     // ========================================================
+    if (!isCronOrService) {
+      return new Response(
+        JSON.stringify({ ok: false, error: 'Varredura cron exige CRON_SECRET ou service_role.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
+      );
+    }
     const now = new Date();
     const today = now.toISOString().split('T')[0];
 

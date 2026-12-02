@@ -29,7 +29,16 @@ create policy "Usuários podem inserir seus próprios snapshots"
 drop policy if exists "Usuários podem atualizar seus próprios snapshots" on public.portfolio_snapshots;
 create policy "Usuários podem atualizar seus próprios snapshots"
     on public.portfolio_snapshots for update
+    using (auth.uid() = user_id)
+    with check (auth.uid() = user_id);
+
+drop policy if exists "Usuários podem excluir seus próprios snapshots" on public.portfolio_snapshots;
+create policy "Usuários podem excluir seus próprios snapshots"
+    on public.portfolio_snapshots for delete
     using (auth.uid() = user_id);
+
+revoke all on table public.portfolio_snapshots from anon;
+grant select, insert, update, delete on table public.portfolio_snapshots to authenticated;
 
 create index if not exists idx_portfolio_snapshots_user_date
     on public.portfolio_snapshots (user_id, date desc);

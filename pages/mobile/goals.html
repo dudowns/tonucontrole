@@ -2692,7 +2692,7 @@ function _renderProjectCard(g, idx) {
                         <i class="fas fa-check" style="font-size:12px;"></i>
                     </button>
                     <div>
-                        <h3 style="${isCompleted ? 'text-decoration: line-through; opacity:0.85;' : ''}">${g.title}</h3>
+                        <h3 style="${isCompleted ? 'text-decoration: line-through; opacity:0.85;' : ''}">${typeof sanitizeString === 'function' ? sanitizeString(g.title) : String(g.title || '').replace(/[<>"'&]/g, '')}</h3>
                         <small style="color:#38BDF8; font-weight:600;"><i class="fas fa-tasks"></i> Projeto / Checklist</small>
                     </div>
                 </div>
@@ -2756,7 +2756,7 @@ function _renderDividendsCard(g, idx) {
                         <i class="fas fa-hand-holding-usd"></i>
                     </div>
                     <div>
-                        <h3>${g.title}</h3>
+                        <h3>${typeof sanitizeString === 'function' ? sanitizeString(g.title) : String(g.title || '').replace(/[<>"'&]/g, '')}</h3>
                         <small style="color:#10B981; font-weight:600;">📈 Proventos da Carteira</small>
                     </div>
                 </div>
@@ -2835,7 +2835,7 @@ function _renderWealthCard(g, idx) {
                         <i class="fas fa-chart-pie"></i>
                     </div>
                     <div>
-                        <h3>${g.title}</h3>
+                        <h3>${typeof sanitizeString === 'function' ? sanitizeString(g.title) : String(g.title || '').replace(/[<>"'&]/g, '')}</h3>
                         <small style="color:#4338CA; font-weight:600;">🏦 Patrimônio Total</small>
                     </div>
                 </div>
@@ -2923,7 +2923,7 @@ function _renderFinancialCard(g, idx) {
                         <i class="fas ${catInfo.icon}"></i>
                     </div>
                     <div>
-                        <h3>${g.title}</h3>
+                        <h3>${typeof sanitizeString === 'function' ? sanitizeString(g.title) : String(g.title || '').replace(/[<>"'&]/g, '')}</h3>
                         <small>${catInfo.label}</small>
                     </div>
                 </div>
@@ -3881,7 +3881,9 @@ function showToast(msg, type = 'info') {
     }
     const t = document.getElementById("toast");
     if (!t) return;
-    t.innerHTML = `<div class="toast-body"><i class="fas ${type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle')} toast-icon"></i><span class="toast-text">${msg}</span></div>`;
+    t.innerHTML = `<div class="toast-body"><i class="fas ${type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle')} toast-icon"></i><span class="toast-text"></span></div>`;
+    const span = t.querySelector(".toast-text");
+    if (span) span.textContent = msg == null ? "" : String(msg);
     t.className = `toast show ${type} toast-${type}`;
     setTimeout(() => { t.className = "toast hidden"; }, 2500);
 }

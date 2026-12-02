@@ -846,13 +846,34 @@ async function loadMobileAvatar(user, name) {
         } catch (_) {}
     }
 
-    if (storedAvatar) {
+    const isSafeAvatarUrl = (url) => {
+        if (!url || typeof url !== "string") return false;
+        const trimmed = url.trim();
+        if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) return true;
+        if (/^https:\/\//i.test(trimmed)) return true;
+        if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(trimmed)) return true;
+        if (trimmed.startsWith("/") || trimmed.startsWith("./") || trimmed.startsWith("../")) return true;
+        return false;
+    };
+
+    const renderSafeAvatarImg = (el, url, className, inlineStyle) => {
+        if (!el) return;
+        el.textContent = "";
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = "Avatar";
+        if (className) img.className = className;
+        if (inlineStyle) img.setAttribute("style", inlineStyle);
+        el.appendChild(img);
+    };
+
+    if (storedAvatar && isSafeAvatarUrl(storedAvatar)) {
         if (avatarEl) {
-            avatarEl.innerHTML = `<img src="${storedAvatar}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:inherit;" />`;
+            renderSafeAvatarImg(avatarEl, storedAvatar, "", "width:100%; height:100%; object-fit:cover; border-radius:inherit;");
             avatarEl.style.background = "transparent";
         }
         if (topbarAvatarEl) {
-            topbarAvatarEl.innerHTML = `<img src="${storedAvatar}" alt="Avatar" class="avatar-img-element" />`;
+            renderSafeAvatarImg(topbarAvatarEl, storedAvatar, "avatar-img-element", "");
         }
     } else {
         if (avatarEl) avatarEl.textContent = (name || "U").charAt(0).toUpperCase();
@@ -889,12 +910,22 @@ async function handleMobileAvatarSelect(event) {
 
         const avatarEl = document.getElementById("userAvatar");
         if (avatarEl) {
-            avatarEl.innerHTML = `<img src="${compressedDataUrl}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:inherit;" />`;
+            avatarEl.textContent = "";
+            const img = document.createElement("img");
+            img.src = compressedDataUrl;
+            img.alt = "Avatar";
+            img.setAttribute("style", "width:100%; height:100%; object-fit:cover; border-radius:inherit;");
+            avatarEl.appendChild(img);
             avatarEl.style.background = "transparent";
         }
         const topbarAvatarEl = document.getElementById("topbarAvatar");
         if (topbarAvatarEl) {
-            topbarAvatarEl.innerHTML = `<img src="${compressedDataUrl}" alt="Avatar" class="avatar-img-element" />`;
+            topbarAvatarEl.textContent = "";
+            const imgTop = document.createElement("img");
+            imgTop.src = compressedDataUrl;
+            imgTop.alt = "Avatar";
+            imgTop.className = "avatar-img-element";
+            topbarAvatarEl.appendChild(imgTop);
         }
 
         if (currentUser && window.supabaseClient) {
@@ -1540,17 +1571,54 @@ async function exportDataJson() {
     showMobileToast("Gerando cópia de segurança...", "info");
     try {
         if (!currentUser) return;
-        const { data: txs } = await supabaseClient.from("transactions").select("*").eq("user_id", currentUser.id);
-        const { data: bills } = await supabaseClient.from("bills").select("*").eq("user_id", currentUser.id);
-        const { data: goals } = await supabaseClient.from("goals").select("*").eq("user_id", currentUser.id);
+        const safeSelect = async (table) => {
+            try {
+                const { data, error } = await supabaseClient.from(table).select("*").eq("user_id", currentUser.id);
+                return error ? [] : (data || []);
+            } catch (_) {
+                return [];
+            }
+        };
+
+        const [txRes, goalsRes, categories, investments, dividends, corporateEvents, monthlyBudgets] = await Promise.all([
+            supabaseClient.from("transactions").select("*").eq("user_id", currentUser.id),
+            supabaseClient.from("goals").select("*").eq("user_id", currentUser.id),
+            safeSelect("categories"),
+            safeSelect("investments"),
+            safeSelect("dividends"),
+            safeSelect("corporate_events"),
+            safeSelect("monthly_budgets")
+        ]);
+
+        if (txRes.error) throw txRes.error;
+        if (goalsRes.error) throw goalsRes.error;
+
+        const allTxs = txRes.data || [];
+        const regularTxs = allTxs.filter(t => !t || !t.is_bill);
+        const bills = allTxs.filter(t => t && t.is_bill === true);
+
+        let parsedBudgets = {};
+        try {
+            parsedBudgets = JSON.parse(localStorage.getItem("tonu_budget_limits_" + currentUser.id) || "{}");
+        } catch (_) {
+            parsedBudgets = {};
+        }
 
         const backup = {
+            version: "2.1.0",
             appName: 'TonuControle',
             exportDate: new Date().toISOString(),
+            exportedAt: new Date().toISOString(),
             user: currentUser.email,
-            transactions: txs || [],
-            bills: bills || [],
-            goals: goals || []
+            budgets: parsedBudgets,
+            categories: categories,
+            transactions: regularTxs,
+            bills: bills,
+            goals: goalsRes.data || [],
+            investments: investments,
+            dividends: dividends,
+            corporate_events: corporateEvents,
+            monthly_budgets: monthlyBudgets
         };
 
         const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
@@ -1584,7 +1652,7 @@ function triggerRestoreBackup() {
                 showMobileToast("Arquivo JSON inválido.", "error");
                 return;
             }
-            if (!data || (!data.transactions && !data.bills && !data.goals)) {
+            if (!data || (!data.transactions && !data.bills && !data.goals && !data.investments)) {
                 showMobileToast("Arquivo inválido para restauração.", "error");
                 return;
             }
@@ -1592,28 +1660,101 @@ function triggerRestoreBackup() {
             const countTx = (data.transactions || []).length;
             const countBills = (data.bills || []).length;
             const countGoals = (data.goals || []).length;
+            const countInv = (data.investments || []).length;
 
             const ok = await window.TonuConfirm({
                 title: "Restaurar backup",
-                message: `Deseja restaurar este backup?\n\n• ${countTx} Transações\n• ${countBills} Contas\n• ${countGoals} Metas`,
+                message: `Deseja restaurar este backup?\n\n• ${countTx} Transações\n• ${countBills} Contas\n• ${countGoals} Metas` + (countInv > 0 ? `\n• ${countInv} Investimentos` : ""),
                 confirmText: "Restaurar"
             });
             if (!ok) return;
 
             showMobileToast("Restaurando dados...", "info");
+            const restoreWarnings = [];
 
             if (supabaseClient && currentUser) {
-                if (data.transactions?.length) {
-                    const txToInsert = data.transactions.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
-                    await supabaseClient.from("transactions").insert(txToInsert);
+                if (Array.isArray(data.categories) && data.categories.length) {
+                    const cats = data.categories.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
+                    const { error } = await supabaseClient.from("categories").insert(cats);
+                    if (error) restoreWarnings.push("Categorias: " + error.message);
                 }
-                if (data.bills?.length) {
-                    const billsToInsert = data.bills.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
-                    await supabaseClient.from("bills").insert(billsToInsert);
+
+                const txBatch = [];
+                if (Array.isArray(data.transactions) && data.transactions.length) {
+                    data.transactions.forEach(({ id, ...rest }) => txBatch.push({ ...rest, user_id: currentUser.id }));
                 }
-                if (data.goals?.length) {
-                    const goalsToInsert = data.goals.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
-                    await supabaseClient.from("goals").insert(goalsToInsert);
+                if (Array.isArray(data.bills) && data.bills.length) {
+                    data.bills.forEach(({ id, ...rest }) => txBatch.push({ ...rest, user_id: currentUser.id, is_bill: true }));
+                }
+                if (txBatch.length) {
+                    const { error } = await supabaseClient.from("transactions").insert(txBatch);
+                    if (error) throw new Error("Falha ao restaurar transações/contas: " + error.message);
+                }
+
+                if (Array.isArray(data.investments) && data.investments.length) {
+                    const invToInsert = data.investments.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
+                    const { error } = await supabaseClient.from("investments").insert(invToInsert);
+                    if (error) restoreWarnings.push("Investimentos: " + error.message);
+                }
+                if (Array.isArray(data.dividends) && data.dividends.length) {
+                    const divToInsert = data.dividends.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
+                    const { error } = await supabaseClient.from("dividends").insert(divToInsert);
+                    if (error) restoreWarnings.push("Proventos: " + error.message);
+                }
+                if (Array.isArray(data.corporate_events) && data.corporate_events.length) {
+                    const evToInsert = data.corporate_events.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
+                    const { error } = await supabaseClient.from("corporate_events").insert(evToInsert);
+                    if (error) restoreWarnings.push("Eventos corporativos: " + error.message);
+                }
+                if (Array.isArray(data.monthly_budgets) && data.monthly_budgets.length) {
+                    const mbToInsert = data.monthly_budgets.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
+                    const { error } = await supabaseClient.from("monthly_budgets").insert(mbToInsert);
+                    if (error) restoreWarnings.push("Orçamentos mensais: " + error.message);
+                }
+
+                if (Array.isArray(data.goals) && data.goals.length) {
+                    for (const g of data.goals) {
+                        const { id, ...rest } = g;
+                        const goalType = rest.type || "financial";
+                        const initialAmt = Number(rest.current_amount || 0);
+                        if (goalType === "financial" && initialAmt > 0) {
+                            const payload = { ...rest, type: "financial", user_id: currentUser.id, current_amount: 0, completed: false };
+                            const { data: insertedGoal, error: insErr } = await supabaseClient
+                                .from("goals")
+                                .insert(payload)
+                                .select("id")
+                                .single();
+                            if (insErr) {
+                                restoreWarnings.push(`Meta "${rest.title || ""}": ${insErr.message}`);
+                                continue;
+                            }
+                            if (insertedGoal?.id) {
+                                const movementId = (typeof crypto !== "undefined" && crypto.randomUUID)
+                                    ? crypto.randomUUID()
+                                    : "restore-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+                                const { error: rpcErr } = await supabaseClient.rpc("register_goal_deposit", {
+                                    p_movement_id: movementId,
+                                    p_goal_id: insertedGoal.id,
+                                    p_amount: initialAmt,
+                                    p_deposit_date: new Date().toISOString().split("T")[0],
+                                    p_source: "manual",
+                                    p_note: "Restauração de backup"
+                                });
+                                if (rpcErr) {
+                                    const { error: updErr } = await supabaseClient
+                                        .from("goals")
+                                        .update({ current_amount: initialAmt, completed: !!rest.completed })
+                                        .eq("id", insertedGoal.id);
+                                    if (updErr) restoreWarnings.push(`Saldo da meta "${rest.title || ""}": ${updErr.message}`);
+                                }
+                            }
+                        } else {
+                            const { error: insErr } = await supabaseClient
+                                .from("goals")
+                                .insert({ ...rest, type: goalType, user_id: currentUser.id });
+                            if (insErr) restoreWarnings.push(`Meta "${rest.title || ""}": ${insErr.message}`);
+                        }
+                    }
                 }
             }
 
@@ -1621,7 +1762,12 @@ function triggerRestoreBackup() {
                 localStorage.setItem("tonu_budget_limits_" + currentUser.id, JSON.stringify(data.budgets));
             }
 
-            showMobileToast("Backup restaurado com sucesso!", "success");
+            if (restoreWarnings.length > 0) {
+                console.warn("Avisos na restauração:", restoreWarnings);
+                showMobileToast(`Backup restaurado com ${restoreWarnings.length} aviso(s).`, "warning");
+            } else {
+                showMobileToast("Backup restaurado com sucesso!", "success");
+            }
             setTimeout(() => window.location.reload(), 1200);
         } catch (err) {
             console.error("Erro ao restaurar backup:", err);

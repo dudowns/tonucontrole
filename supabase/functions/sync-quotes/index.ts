@@ -5,12 +5,98 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return false;
+  try {
+    const customAllowed = (Deno.env.get('ALLOWED_ORIGINS') || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (customAllowed.includes(origin)) return true;
+
+    const u = new URL(origin);
+    const host = u.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === 'dudowns.github.io' ||
+      host.endsWith('.github.io') ||
+      host.endsWith('.run.app') ||
+      host.endsWith('.googleusercontent.com') ||
+      host.endsWith('.usercontent.goog') ||
+      host.endsWith('.vercel.app') ||
+      host.endsWith('.netlify.app') ||
+      host.endsWith('.onrender.com')
+    ) {
+      return u.protocol === 'https:' || u.protocol === 'http:';
+    }
+    return u.protocol === 'capacitor:' || u.protocol === 'ionic:';
+  } catch {
+    return false;
+  }
+}
+
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get('origin') || '';
+  const allowedOrigin = isAllowedOrigin(origin) ? origin : 'https://dudowns.github.io';
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  };
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function isAuthorizedCronOrService(req: Request, serviceKey: string): boolean {
+  const cronSecret = (Deno.env.get('CRON_SECRET') || '').trim();
+  const headerCron = (req.headers.get('x-cron-secret') || '').trim();
+  const authHeader = (req.headers.get('authorization') || '').trim();
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+
+  if (cronSecret && (constantTimeEqual(headerCron, cronSecret) || constantTimeEqual(bearerToken, cronSecret))) {
+    return true;
+  }
+  if (serviceKey && constantTimeEqual(bearerToken, serviceKey)) {
+    return true;
+  }
+  return false;
+}
+
+async function verifySupabaseUser(req: Request, supabaseUrl: string, anonKey: string): Promise<{ id: string } | null> {
+  const authHeader = (req.headers.get('authorization') || '').trim();
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+
+  try {
+    const res = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
+      method: 'GET',
+      headers: {
+        'apikey': anonKey || (req.headers.get('apikey') || ''),
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || !data.id) return null;
+    return { id: String(data.id) };
+  } catch {
+    return null;
+  }
+}
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req);
   // Tratamento de preflight CORS (OPTIONS)
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -18,11 +104,21 @@ Deno.serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || req.headers.get('apikey') || '';
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const brapiToken = Deno.env.get('BRAPI_TOKEN');
 
     if (!supabaseUrl || !supabaseServiceKey) {
       throw new Error('SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY não configurados.');
+    }
+
+    const isAuthorizedCron = isAuthorizedCronOrService(req, supabaseServiceKey);
+    const authUser = isAuthorizedCron ? null : await verifySupabaseUser(req, supabaseUrl, supabaseAnonKey);
+    if (!isAuthorizedCron && !authUser) {
+      return new Response(
+        JSON.stringify({ ok: false, error: 'Não autorizado: token válido ou CRON_SECRET obrigatório.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+      );
     }
 
     if (!brapiToken) {

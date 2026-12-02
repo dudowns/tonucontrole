@@ -53,8 +53,9 @@ CREATE TRIGGER update_push_subs_updated_at
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Permissões de acesso aos papéis do Supabase
+REVOKE ALL ON TABLE public.push_subscriptions FROM anon;
 GRANT ALL ON TABLE public.push_subscriptions TO postgres, service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.push_subscriptions TO authenticated, anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.push_subscriptions TO authenticated;
 
 -- Preferências granulares de notificações push
 ALTER TABLE public.push_subscriptions 

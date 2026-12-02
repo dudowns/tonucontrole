@@ -99,10 +99,26 @@ async function main() {
     console.log('');
 
     // 6. Resolução e Validação de Credenciais Supabase
-    console.log('🔐 [6/6] Executando Testes de Credenciais Supabase...');
+    console.log('🔐 [6/7] Executando Testes de Credenciais Supabase...');
     const { runSupabaseConfigTests } = require('./supabase-config.test');
     const sbConfigResults = await runSupabaseConfigTests();
     sbConfigResults.forEach(r => {
+        totalTests++;
+        if (r.passed) {
+            passedTests++;
+            console.log(`   ✅ PASS: ${r.name}`);
+        } else {
+            failedTests++;
+            console.error(`   ❌ FAIL: ${r.name} - ${r.error}`);
+        }
+    });
+    console.log('');
+
+    // 7. Segurança Auth, Edge Functions e SQL RLS
+    console.log('🛡️ [7/7] Executando Testes de Segurança Auth, Edge Functions & SQL RLS...');
+    const { runAuthEdgeSecurityTests } = require('./auth-edge-security.test');
+    const authEdgeResults = await runAuthEdgeSecurityTests();
+    authEdgeResults.forEach(r => {
         totalTests++;
         if (r.passed) {
             passedTests++;

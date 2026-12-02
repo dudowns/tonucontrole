@@ -633,6 +633,10 @@ function extractBearerUser(authHeader) {
         if (!headerJson || typeof headerJson !== 'object' || !payloadJson || typeof payloadJson !== 'object') {
             return null;
         }
+        const alg = typeof headerJson.alg === 'string' ? headerJson.alg.trim() : '';
+        if (!alg || alg.toLowerCase() === 'none') {
+            return null;
+        }
         const userId = payloadJson.sub || payloadJson.user_id || payloadJson.id;
         if (!userId || typeof userId !== 'string' || !userId.trim()) {
             return null;
@@ -640,7 +644,61 @@ function extractBearerUser(authHeader) {
         if (typeof payloadJson.exp === 'number' && payloadJson.exp * 1000 <= Date.now()) {
             return null;
         }
-        return { userId: userId.trim(), token };
+        return { userId: userId.trim(), token, parts, header: headerJson, payload: payloadJson };
+    } catch {
+        return null;
+    }
+}
+
+async function verifyBearerUser(authHeader, options = {}) {
+    const parsed = extractBearerUser(authHeader);
+    if (!parsed) return null;
+
+    const jwtSecret = options.jwtSecret !== undefined
+        ? String(options.jwtSecret || '').trim()
+        : String(process.env.SUPABASE_JWT_SECRET || '').trim();
+
+    if (jwtSecret && parsed.header.alg === 'HS256') {
+        try {
+            const expectedSig = crypto
+                .createHmac('sha256', jwtSecret)
+                .update(`${parsed.parts[0]}.${parsed.parts[1]}`)
+                .digest();
+            const actualSig = Buffer.from(parsed.parts[2], 'base64url');
+            if (actualSig.length !== expectedSig.length || !crypto.timingSafeEqual(actualSig, expectedSig)) {
+                return null;
+            }
+            return { userId: parsed.userId, token: parsed.token };
+        } catch {
+            return null;
+        }
+    }
+
+    const fetchFn = typeof options.fetchFn === 'function' ? options.fetchFn : global.fetch;
+    if (typeof fetchFn !== 'function') return null;
+
+    const resolved = resolveServerSupabaseConfig(process.env);
+    if (!resolved.valid || !resolved.supabaseUrl || !resolved.supabaseAnonKey) {
+        return null;
+    }
+
+    try {
+        const authRes = await fetchFn(`${resolved.supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
+            method: 'GET',
+            headers: {
+                apikey: resolved.supabaseAnonKey,
+                Authorization: `Bearer ${parsed.token}`,
+                Accept: 'application/json'
+            },
+            signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined
+        });
+        if (!authRes || !authRes.ok) return null;
+        const userData = await authRes.json();
+        const verifiedId = userData && (userData.id || userData.sub);
+        if (!verifiedId || typeof verifiedId !== 'string' || !verifiedId.trim()) {
+            return null;
+        }
+        return { userId: verifiedId.trim(), token: parsed.token };
     } catch {
         return null;
     }
@@ -694,7 +752,7 @@ app.get(['/api/ai-health', '/tonucontrole/api/ai-health'], (req, res) => {
 
 app.post(['/api/classify', '/tonucontrole/api/classify'], async (req, res) => {
     const startMs = Date.now();
-    const authUser = extractBearerUser(req.headers.authorization);
+    const authUser = await verifyBearerUser(req.headers.authorization);
     if (!authUser) {
         return res.status(401).json({ error: 'Token de autenticação inválido ou ausente.', category: null });
     }
@@ -944,23 +1002,20 @@ async function fetchUserFinancialSummary(userId, userJwt) {
             err.code = 'SUPABASE_SERVICE_ROLE_MISMATCH';
             throw err;
         }
-        serviceRoleKey = srParsed.key;
     }
 
-    const apiKey = serviceRoleKey || anonKey;
-    const isOpaqueSecretKey = serviceRoleKey.startsWith('sb_secret_');
-    const isOpaquePublishableKey = !serviceRoleKey && anonKey.startsWith('sb_publishable_');
-    const authToken = isOpaqueSecretKey
-        ? (userJwt || '')
-        : (serviceRoleKey || userJwt || (isOpaquePublishableKey ? '' : anonKey));
+    const cleanUserJwt = typeof userJwt === 'string' ? userJwt.trim() : '';
+    if (!cleanUserJwt) {
+        const err = new Error('JWT do usuário ausente para consulta RLS em fetchUserFinancialSummary.');
+        err.code = 'SUPABASE_USER_JWT_MISSING';
+        throw err;
+    }
 
     const headers = {
-        apikey: apiKey,
+        apikey: anonKey,
+        Authorization: `Bearer ${cleanUserJwt}`,
         Accept: 'application/json'
     };
-    if (authToken) {
-        headers.Authorization = `Bearer ${authToken}`;
-    }
 
     const now = new Date();
     const todayStr = getBrazilDateKey(now);
@@ -1461,7 +1516,7 @@ function toProxySafeErrorHttpStatus(httpStatus) {
 
 app.post(['/api/insights', '/tonucontrole/api/insights'], async (req, res) => {
     const startMs = Date.now();
-    const authUser = extractBearerUser(req.headers.authorization);
+    const authUser = await verifyBearerUser(req.headers.authorization);
     if (!authUser) {
         return res.status(401).json({ error: 'Token de autenticação inválido ou ausente.', insights: [], reason: 'unauthorized' });
     }
@@ -1964,6 +2019,7 @@ module.exports = {
     resolveServerSupabaseConfig,
     resolveValidPublicToken,
     getClientConfigScript,
+    verifyBearerUser,
     fetchUserFinancialSummary
 };
 

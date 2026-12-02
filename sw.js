@@ -3,7 +3,7 @@
 // ============================================
 
 // NOTA: Sincronizar CACHE_NAME com a versão em package.json a cada release
-const CACHE_NAME = 'tonucontrole-v3.3.1';
+const CACHE_NAME = 'tonucontrole-v3.3.2';
 
 const RELATIVE_ASSETS = [
   './',
@@ -62,9 +62,11 @@ const RELATIVE_ASSETS = [
   './js/investments.js',
   './js/settings.js',
   './js/sw-register.js',
+  './js/pagination.js',
   './js/post-login-transition.js',
   './js/data/cnpj-base.js',
   './js/reports/ir-report.js',
+  './js/migrations/recompute-positions.js',
   './js/mobile/ui.js',
   './js/mobile/dashboard.js',
   './pages/dashboard.html',
@@ -73,6 +75,8 @@ const RELATIVE_ASSETS = [
   './pages/goals.html',
   './pages/investments.html',
   './pages/settings.html',
+  './pages/onboarding.html',
+  './pages/404.html',
   './pages/mobile/dashboard.html',
   './pages/mobile/transactions.html',
   './pages/mobile/bills.html',

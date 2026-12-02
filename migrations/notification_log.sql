@@ -28,6 +28,11 @@ CREATE POLICY "Users can update own notifications"
     USING (auth.uid() = user_id) 
     WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can delete own notifications" ON public.notification_log;
 CREATE POLICY "Users can delete own notifications" 
     ON public.notification_log FOR DELETE 
     USING (auth.uid() = user_id);
+
+REVOKE ALL ON TABLE public.notification_log FROM anon;
+GRANT SELECT, UPDATE, DELETE ON TABLE public.notification_log TO authenticated;
+GRANT ALL ON TABLE public.notification_log TO postgres, service_role;

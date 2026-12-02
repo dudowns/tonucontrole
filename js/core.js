@@ -198,21 +198,28 @@ function showToast(message, type, actionText, onAction) {
     toast.className = 'toast toast-' + type + (isMobile ? ' toast-dynamic-island show' : '');
 
     var iconClass = icons[type] || icons.info;
-    var actionHtml = '';
-    if (actionText && typeof onAction === 'function') {
-        actionHtml = '<button type="button" class="toast-action-btn" id="toastActionBtn">' + actionText + '</button>';
-    }
+    var hasAction = Boolean(actionText && typeof onAction === 'function');
+    var actionHtml = hasAction
+        ? '<button type="button" class="toast-action-btn" id="toastActionBtn"></button>'
+        : '';
 
-    toast.innerHTML = 
+    toast.innerHTML =
         '<div class="toast-body">' +
             '<i class="fas ' + iconClass + ' toast-icon" aria-hidden="true"></i>' +
-            '<span class="toast-text">' + message + '</span>' +
+            '<span class="toast-text"></span>' +
             actionHtml +
             '<button type="button" class="toast-close-btn" aria-label="Fechar notificação">&times;</button>' +
         '</div>' +
         '<div class="toast-progress-track">' +
             '<div class="toast-progress-bar" id="toastProgressBar"></div>' +
         '</div>';
+
+    var textSpan = toast.querySelector('.toast-text');
+    if (textSpan) textSpan.textContent = message == null ? '' : String(message);
+    if (hasAction) {
+        var actionLabelBtn = toast.querySelector('#toastActionBtn');
+        if (actionLabelBtn) actionLabelBtn.textContent = String(actionText);
+    }
 
     var closeBtn = toast.querySelector('.toast-close-btn');
     if (closeBtn) {
@@ -1485,10 +1492,26 @@ if (typeof window !== 'undefined') {
 // ============================================
 // 7. RENDER AVATAR
 // ============================================
+function isSafeAvatarImageUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    var trimmed = url.trim();
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) return true;
+    if (/^https:\/\//i.test(trimmed)) return true;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(trimmed)) return true;
+    if (trimmed.indexOf('/') === 0 || trimmed.indexOf('./') === 0 || trimmed.indexOf('../') === 0) return true;
+    return false;
+}
+
 function renderAvatarElement(element, photoUrl, initialText) {
     if (!element) return;
-    if (photoUrl) {
-        element.innerHTML = `<img src="${photoUrl}" alt="Avatar" class="avatar-img-element" loading="lazy" />`;
+    if (photoUrl && isSafeAvatarImageUrl(photoUrl)) {
+        element.textContent = '';
+        var img = document.createElement('img');
+        img.src = photoUrl.trim();
+        img.alt = 'Avatar';
+        img.className = 'avatar-img-element';
+        img.loading = 'lazy';
+        element.appendChild(img);
         element.style.background = 'transparent';
     } else {
         element.textContent = initialText || 'U';

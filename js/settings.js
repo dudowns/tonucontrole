@@ -707,12 +707,26 @@ async function loadProfile() {
         document.getElementById('profileName').textContent = fullName;
         document.getElementById('profileEmail').textContent = currentUser.email;
 
+        const isSafeImgUrl = (url) => {
+            if (!url || typeof url !== 'string') return false;
+            const trimmed = url.trim();
+            return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed) ||
+                /^https:\/\//i.test(trimmed) ||
+                /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(trimmed) ||
+                trimmed.startsWith('/') || trimmed.startsWith('./') || trimmed.startsWith('../');
+        };
+
         const avatarLarge = document.getElementById('avatarLarge');
         if (window.renderAvatarElement) {
             window.renderAvatarElement(avatarLarge, avatarUrl, initial);
         } else if (avatarLarge) {
-            if (avatarUrl) {
-                avatarLarge.innerHTML = `<img src="${avatarUrl}" alt="Avatar" class="avatar-img-element" />`;
+            if (avatarUrl && isSafeImgUrl(avatarUrl)) {
+                avatarLarge.textContent = '';
+                const img = document.createElement('img');
+                img.src = avatarUrl.trim();
+                img.alt = 'Avatar';
+                img.className = 'avatar-img-element';
+                avatarLarge.appendChild(img);
                 avatarLarge.style.background = 'transparent';
             } else {
                 avatarLarge.textContent = initial;

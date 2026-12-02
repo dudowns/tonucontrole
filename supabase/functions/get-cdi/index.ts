@@ -6,10 +6,47 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return false;
+  try {
+    const customAllowed = (Deno.env.get('ALLOWED_ORIGINS') || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (customAllowed.includes(origin)) return true;
+
+    const u = new URL(origin);
+    const host = u.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === 'dudowns.github.io' ||
+      host.endsWith('.github.io') ||
+      host.endsWith('.run.app') ||
+      host.endsWith('.googleusercontent.com') ||
+      host.endsWith('.usercontent.goog') ||
+      host.endsWith('.vercel.app') ||
+      host.endsWith('.netlify.app') ||
+      host.endsWith('.onrender.com')
+    ) {
+      return u.protocol === 'https:' || u.protocol === 'http:';
+    }
+    return u.protocol === 'capacitor:' || u.protocol === 'ionic:';
+  } catch {
+    return false;
+  }
+}
+
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get('origin') || '';
+  const allowedOrigin = isAllowedOrigin(origin) ? origin : 'https://dudowns.github.io';
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Vary': 'Origin',
+  };
+}
 
 // Tabela regressiva de IOF para aplicações de renda fixa (dias 1 a 29)
 const IOF_TABLE: { [day: number]: number } = {
@@ -35,6 +72,7 @@ function getIRRate(daysPassed: number): number {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }

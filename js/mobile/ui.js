@@ -784,7 +784,10 @@
 
         listEl.innerHTML = '';
         if (!commands.length) {
-            listEl.innerHTML = '<div class="mob-cmd-empty">Nenhum comando encontrado para "' + q.replace(/</g, '&lt;') + '"</div>';
+            var emptyDiv = document.createElement('div');
+            emptyDiv.className = 'mob-cmd-empty';
+            emptyDiv.textContent = 'Nenhum comando encontrado para "' + q + '"';
+            listEl.appendChild(emptyDiv);
             return;
         }
 

@@ -33,6 +33,12 @@ const jsFiles = [
     'js/core.js',
     'js/security.js',
     'js/auth.js',
+    'js/supabase.js',
+    'js/device-router.js',
+    'js/validators.js',
+    'js/pagination.js',
+    'js/sw-register.js',
+    'js/post-login-transition.js',
     'js/dashboard.js',
     'js/transactions.js',
     'js/bills.js',
@@ -42,7 +48,12 @@ const jsFiles = [
     'js/sync.js',
     'js/notifications.js',
     'js/financial-tools.js',
+    'js/reports/ir-report.js',
+    'js/data/cnpj-base.js',
+    'js/migrations/recompute-positions.js',
+    'js/mobile/ui.js',
     'js/mobile/dashboard.js',
+    'security-headers.js',
     'server.js',
     'sw.js'
 ];
@@ -79,18 +90,20 @@ try {
 // 4. Cópia e Otimização de Assets Públicos para dist/
 console.log('📦 [4/5] Otimizando e exportando assets de produção para dist/...');
 
-function copyDirRecursive(src, dest, transformFile = null) {
+function copyDirRecursive(src, dest, transformFile = null, shouldSkip = null) {
     if (!fs.existsSync(dest)) {
         fs.mkdirSync(dest, { recursive: true });
     }
     const entries = fs.readdirSync(src, { withFileTypes: true });
 
     for (const entry of entries) {
+        if (shouldSkip && shouldSkip(entry)) continue;
+
         const srcPath = path.join(src, entry.name);
         const destPath = path.join(dest, entry.name);
 
         if (entry.isDirectory()) {
-            copyDirRecursive(srcPath, destPath, transformFile);
+            copyDirRecursive(srcPath, destPath, transformFile, shouldSkip);
         } else if (entry.isFile()) {
             if (transformFile) {
                 const transformed = transformFile(srcPath, entry.name);
@@ -128,9 +141,14 @@ try {
     if (fs.existsSync(path.join(ROOT_DIR, 'icons'))) {
         copyDirRecursive(path.join(ROOT_DIR, 'icons'), path.join(DIST_DIR, 'icons'));
     }
-    // Copiar Pages
+    // Copiar Pages (excluindo arquivos SQL e previews internos)
     if (fs.existsSync(path.join(ROOT_DIR, 'pages'))) {
-        copyDirRecursive(path.join(ROOT_DIR, 'pages'), path.join(DIST_DIR, 'pages'));
+        copyDirRecursive(
+            path.join(ROOT_DIR, 'pages'),
+            path.join(DIST_DIR, 'pages'),
+            null,
+            (entry) => (entry.isDirectory() && entry.name === 'Tabelas sql') || (entry.isFile() && entry.name.startsWith('preview-'))
+        );
     }
     // Copiar arquivos raiz essenciais para produção
     const rootAssets = ['index.html', 'index-mobile.html', 'manifest.json', 'sw.js'];
@@ -149,9 +167,16 @@ try {
 
 // 5. Geração do Manifesto de Build com Metadata
 console.log('📊 [5/5] Gerando relatório de integridade do build...');
+const pkgVersion = (() => {
+    try {
+        return JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8')).version || '3.0.4';
+    } catch (_) {
+        return '3.0.4';
+    }
+})();
 const buildReport = {
     app: 'TonuControle',
-    version: '2.1.0',
+    version: pkgVersion,
     buildDate: new Date().toISOString(),
     nodeVersion: process.version,
     status: totalErrors === 0 ? 'success' : 'failed',
