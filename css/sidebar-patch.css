@@ -20,7 +20,9 @@
     display: flex !important;
     flex-direction: column !important;
     z-index: 1000 !important;
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.28s ease,
+                border-color 0.28s ease !important;
     transform: translateX(0) !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
@@ -31,59 +33,69 @@
 }
 
 /* ============================================
-   2. SIDEBAR BRAND - GRADIENTE COM CANTO CURVO
+   2. SIDEBAR BRAND - CARTÃO FLUTUANTE BLUE FINANCE PREMIUM
    ============================================ */
 .sidebar-brand {
     display: flex !important;
     align-items: center !important;
-    gap: 10px !important;
-    padding: 15px 18px !important;
-    margin: 0 !important;
-    background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%)) !important;
-    border-radius: 0 0 18px 0 !important;
-    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2) !important;
-    color: #ffffff !important;
+    gap: 11px !important;
+    padding: 11px 14px !important;
+    margin: 12px 12px 6px !important;
+    background: linear-gradient(135deg, #EEF4FF 0%, #E2ECFF 52%, #DBEAFE 100%) !important;
+    border: 1px solid rgba(37, 99, 235, 0.16) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    color: #1E3A8A !important;
     flex-shrink: 0 !important;
     text-decoration: none !important;
+    transition: background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease !important;
+}
+
+.sidebar-brand:hover {
+    border-color: rgba(37, 99, 235, 0.28) !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
 }
 
 .sidebar-brand .brand-icon {
     width: 34px !important;
     height: 34px !important;
+    padding: 2px !important;
     border-radius: 10px !important;
     overflow: hidden !important;
     flex-shrink: 0 !important;
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    background: rgba(255, 255, 255, 0.95) !important;
+    border: 1px solid rgba(37, 99, 235, 0.14) !important;
     display: grid !important;
     place-items: center !important;
     position: relative !important;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18) !important;
-    transition: transform 0.25s cubic-bezier(0.34, 1.45, 0.64, 1), box-shadow 0.25s ease !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12) !important;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease !important;
 }
 
 .sidebar-brand:hover .brand-icon {
-    transform: scale(1.05) !important;
+    transform: scale(1.04) !important;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.16) !important;
 }
 
 .sidebar-brand .brand-icon img {
     width: 100% !important;
     height: 100% !important;
-    object-fit: cover !important;
+    object-fit: contain !important;
     display: block !important;
 }
 
 .sidebar-brand h2 {
-    font-size: 17px !important;
+    font-size: 16.5px !important;
     font-weight: 800 !important;
-    letter-spacing: -0.02em !important;
+    letter-spacing: -0.025em !important;
+    line-height: 1.15 !important;
     margin: 0 !important;
-    color: #ffffff !important;
+    color: #172554 !important;
     white-space: nowrap !important;
 }
 
 /* ============================================
-   3. SIDEBAR NAV - LINKS COM PÍLULA ATIVA
+   3. SIDEBAR NAV - LINKS COM INDICADOR LATERAL E PÍLULA ATIVA
    ============================================ */
 .sidebar-nav {
     list-style: none !important;
@@ -91,7 +103,7 @@
     display: flex !important;
     flex-direction: column !important;
     gap: 4px !important;
-    padding: 14px 10px 8px !important;
+    padding: 10px 10px 8px !important;
     margin: 0 !important;
 }
 
@@ -104,13 +116,16 @@
     display: flex !important;
     align-items: center !important;
     gap: 11px !important;
-    padding: 10px 13px !important;
+    padding: 10px 14px 10px 16px !important;
     border-radius: 11px !important;
     color: var(--text-secondary, #475569) !important;
     font-weight: 600 !important;
     font-size: 14px !important;
     text-decoration: none !important;
-    transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease !important;
+    transition: background-color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -118,25 +133,54 @@
     white-space: nowrap !important;
 }
 
-.sidebar-nav a:active {
-    transform: scale(0.985) !important;
+.sidebar-nav a::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    width: 3px;
+    height: 18px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2563EB 0%, #1E40AF 100%);
+    opacity: 0;
+    transform: translateY(-50%) scaleY(0.45);
+    transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
 }
 
 .sidebar-nav a:hover {
-    background: var(--accent-soft, #EFF6FF) !important;
-    color: var(--accent-royal, #2563EB) !important;
+    background: rgba(37, 99, 235, 0.08) !important;
+    color: #1D4ED8 !important;
+    transform: translateX(3px) !important;
+}
+
+.sidebar-nav a:hover i {
+    transform: scale(1.06) !important;
+}
+
+.sidebar-nav a:active {
+    transform: translateX(1px) scale(0.985) !important;
+    transition-duration: 0.1s !important;
 }
 
 .sidebar-nav a.active {
-    background: var(--accent-light, #DBEAFE) !important;
-    color: var(--accent-indigo, #3730A3) !important;
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.90) 0%, rgba(219, 234, 254, 0.58) 100%) !important;
+    color: #1E3A8A !important;
     font-weight: 700 !important;
-    box-shadow: none !important;
+    box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.15), 0 2px 8px rgba(37, 99, 235, 0.07) !important;
+    transform: translateX(0) !important;
+}
+
+.sidebar-nav a.active::before {
+    opacity: 1;
+    transform: translateY(-50%) scaleY(1);
 }
 
 .sidebar-nav a.active:hover {
-    background: var(--accent-light, #DBEAFE) !important;
-    color: var(--accent-indigo, #3730A3) !important;
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.96) 0%, rgba(219, 234, 254, 0.72) 100%) !important;
+    color: #1E3A8A !important;
+    transform: translateX(0) !important;
 }
 
 .sidebar-nav a i {
@@ -145,29 +189,30 @@
     font-size: 15px !important;
     color: inherit !important;
     flex-shrink: 0 !important;
-    transition: transform 0.18s ease !important;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                color 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .sidebar-nav a.active i {
-    color: var(--accent-royal, #2563EB) !important;
+    color: #2563EB !important;
 }
 
 /* ============================================
    3B. SIDEBAR AMBIENT ORB
    ============================================ */
 .sidebar-ambient {
-    margin: 12px auto 10px !important;
-    width: 158px !important;
-    height: 132px !important;
+    margin: 8px auto 6px !important;
+    width: 136px !important;
+    height: 104px !important;
     border-radius: 50% !important;
-    background: radial-gradient(circle, rgba(37, 99, 235, 0.16) 0%, rgba(67, 56, 202, 0.06) 55%, transparent 72%) !important;
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, rgba(30, 64, 175, 0.05) 55%, transparent 72%) !important;
     display: grid !important;
     place-items: center !important;
     pointer-events: none !important;
     flex-shrink: 0 !important;
 }
 
-@media (max-height: 760px) {
+@media (max-height: 780px) {
     .sidebar-ambient {
         display: none !important;
     }
@@ -198,7 +243,9 @@
     text-decoration: none !important;
     color: inherit !important;
     cursor: pointer !important;
-    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease !important;
+    transition: border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
     width: 100% !important;
     box-sizing: border-box !important;
     position: relative !important;
@@ -213,7 +260,7 @@
 .sidebar-user-profile .avatar-circle {
     width: 34px !important;
     height: 34px !important;
-    background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%)) !important;
+    background: var(--gradient-primary, linear-gradient(135deg, #1E40AF 0%, #1D4ED8 52%, #2563EB 100%)) !important;
     color: #ffffff !important;
     border-radius: 50% !important;
     display: grid !important;
@@ -302,7 +349,7 @@
     background: var(--bg-surface, #FFFFFF) !important;
     color: var(--text-primary, #172554) !important;
     cursor: pointer !important;
-    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease !important;
+    transition: border-color 0.22s ease, background-color 0.22s ease, color 0.22s ease !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -326,7 +373,9 @@
     display: none !important;
     position: fixed !important;
     inset: 0 !important;
-    background: rgba(15, 23, 42, 0.42) !important;
+    background: rgba(15, 23, 42, 0.48) !important;
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     z-index: 900 !important;
 }
 
@@ -337,7 +386,9 @@
 .main-content {
     margin-left: 244px !important;
     min-height: 100vh !important;
-    transition: margin 0.22s cubic-bezier(0.16, 1, 0.3, 1), width 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: margin-left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.28s ease !important;
     width: calc(100% - 244px) !important;
     flex: 1 !important;
     background: var(--bg-app, #F4F7FC) !important;
@@ -349,23 +400,25 @@
 }
 
 /* ============================================
-   7. RESPONSIVO (MOBILE DRAWER)
+   7. RESPONSIVO (DRAWER ATÉ 1023px — ALINHADO AOS REDESIGNS >= 1024px)
    ============================================ */
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
     .sidebar {
         transform: translateX(-100%) !important;
-        width: 268px !important;
+        width: 264px !important;
         top: 0 !important;
         bottom: 0 !important;
         left: 0 !important;
         height: 100vh !important;
+        box-shadow: 0 20px 44px rgba(15, 23, 42, 0.24) !important;
     }
 
     .sidebar:not(.hidden) {
         transform: translateX(0) !important;
     }
 
-    .main-content {
+    .main-content,
+    .main-content.full {
         margin-left: 0 !important;
         width: 100% !important;
     }
@@ -395,19 +448,21 @@
 .investments-grid .sidebar-nav a.active,
 .content .sidebar-nav a.active,
 .card .sidebar-nav a.active {
-    background: var(--accent-light, #DBEAFE) !important;
-    color: var(--accent-indigo, #3730A3) !important;
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.90) 0%, rgba(219, 234, 254, 0.58) 100%) !important;
+    color: #1E3A8A !important;
     font-weight: 700 !important;
 }
 
 /* ============================================
-   9. MODO ESCURO (CONSISTENTE EM TODAS AS TELAS)
+   9. MODO ESCURO (CONSISTENTE EM TODAS AS 6 TELAS)
    ============================================ */
 html.dark .sidebar,
 html.dark-theme .sidebar,
 body.dark-theme .sidebar,
 [data-theme="dark"] .sidebar {
-    background: var(--bg-sidebar, #0F172A) !important;
+    background: rgba(15, 23, 42, 0.96) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
     border-right: 1px solid var(--border-hairline, #223254) !important;
 }
 
@@ -415,9 +470,34 @@ html.dark .sidebar-brand,
 html.dark-theme .sidebar-brand,
 body.dark-theme .sidebar-brand,
 [data-theme="dark"] .sidebar-brand {
-    background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%)) !important;
-    border: none !important;
-    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.28) !important;
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.44) 0%, rgba(37, 99, 235, 0.22) 56%, rgba(19, 28, 49, 0.94) 100%) !important;
+    border: 1px solid rgba(96, 165, 250, 0.22) !important;
+    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    color: #F1F5F9 !important;
+}
+
+html.dark .sidebar-brand:hover,
+html.dark-theme .sidebar-brand:hover,
+body.dark-theme .sidebar-brand:hover,
+[data-theme="dark"] .sidebar-brand:hover {
+    border-color: rgba(96, 165, 250, 0.38) !important;
+    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .sidebar-brand .brand-icon,
+html.dark-theme .sidebar-brand .brand-icon,
+body.dark-theme .sidebar-brand .brand-icon,
+[data-theme="dark"] .sidebar-brand .brand-icon {
+    background: rgba(255, 255, 255, 0.95) !important;
+    border: 1px solid rgba(147, 197, 253, 0.32) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+}
+
+html.dark .sidebar-brand h2,
+html.dark-theme .sidebar-brand h2,
+body.dark-theme .sidebar-brand h2,
+[data-theme="dark"] .sidebar-brand h2 {
+    color: #F8FAFC !important;
 }
 
 html.dark .sidebar-nav a,
@@ -431,7 +511,7 @@ html.dark .sidebar-nav a:hover,
 html.dark-theme .sidebar-nav a:hover,
 body.dark-theme .sidebar-nav a:hover,
 [data-theme="dark"] .sidebar-nav a:hover {
-    background: var(--accent-soft, rgba(37, 99, 235, 0.16)) !important;
+    background: rgba(59, 130, 246, 0.14) !important;
     color: #93C5FD !important;
 }
 
@@ -439,8 +519,24 @@ html.dark .sidebar-nav a.active,
 html.dark-theme .sidebar-nav a.active,
 body.dark-theme .sidebar-nav a.active,
 [data-theme="dark"] .sidebar-nav a.active {
-    background: var(--accent-soft, rgba(37, 99, 235, 0.22)) !important;
-    color: #DBEAFE !important;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.24) 0%, rgba(30, 64, 175, 0.18) 100%) !important;
+    color: #EFF6FF !important;
+    box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.22), 0 2px 10px rgba(2, 6, 23, 0.24) !important;
+}
+
+html.dark .sidebar-nav a.active::before,
+html.dark-theme .sidebar-nav a.active::before,
+body.dark-theme .sidebar-nav a.active::before,
+[data-theme="dark"] .sidebar-nav a.active::before {
+    background: linear-gradient(180deg, #60A5FA 0%, #3B82F6 100%);
+}
+
+html.dark .sidebar-nav a.active:hover,
+html.dark-theme .sidebar-nav a.active:hover,
+body.dark-theme .sidebar-nav a.active:hover,
+[data-theme="dark"] .sidebar-nav a.active:hover {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.28) 0%, rgba(30, 64, 175, 0.22) 100%) !important;
+    color: #FFFFFF !important;
 }
 
 html.dark .sidebar-nav a.active i,
@@ -454,7 +550,7 @@ html.dark .sidebar-ambient,
 html.dark-theme .sidebar-ambient,
 body.dark-theme .sidebar-ambient,
 [data-theme="dark"] .sidebar-ambient {
-    background: radial-gradient(circle, rgba(37, 99, 235, 0.22) 0%, rgba(67, 56, 202, 0.08) 55%, transparent 72%) !important;
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.22) 0%, rgba(30, 64, 175, 0.08) 55%, transparent 72%) !important;
 }
 
 html.dark .sidebar-footer,
@@ -517,6 +613,20 @@ body.dark-theme .sidebar-footer .btn-sair:hover,
     background: var(--red-soft, rgba(244, 63, 94, 0.16)) !important;
     color: var(--red-text, #FB7185) !important;
     border-color: rgba(251, 113, 133, 0.4) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar,
+    .sidebar-brand,
+    .sidebar-brand .brand-icon,
+    .sidebar-nav a,
+    .sidebar-nav a::before,
+    .sidebar-nav a i,
+    .sidebar-user-profile,
+    .sidebar-footer .btn-sair,
+    .main-content {
+        transition: none !important;
+    }
 }
 
 @media (min-width: 1024px) {

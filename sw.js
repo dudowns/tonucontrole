@@ -3,7 +3,7 @@
 // ============================================
 
 // NOTA: Sincronizar CACHE_NAME com a versão em package.json a cada release
-const CACHE_NAME = 'tonucontrole-v3.2.38';
+const CACHE_NAME = 'tonucontrole-v3.3.1';
 
 const RELATIVE_ASSETS = [
   './',
@@ -15,11 +15,16 @@ const RELATIVE_ASSETS = [
   './css/dark-theme.css',
   './css/sidebar-patch.css',
   './css/dashboard.css',
+  './css/desktop-redesign.css',
   './css/transactions.css',
+  './css/transactions-redesign.css',
   './css/goals.css',
+  './css/goals-redesign.css',
   './css/investments.css',
   './css/settings.css',
+  './css/settings-redesign.css',
   './css/bills.css',
+  './css/bills-redesign.css',
   './css/sync-status.css',
   './css/notifications.css',
   './css/sync.css',

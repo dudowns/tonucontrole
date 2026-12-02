@@ -847,42 +847,118 @@ if (typeof window !== 'undefined') {
 }
 
 // ============================================
-// 5. SIDEBAR
+// 5. SIDEBAR DESKTOP UNIFICADA (1023px + PERSISTÊNCIA)
 // ============================================
-function toggleSidebar() {
-    var sidebar = document.getElementById('sidebar');
-    var overlay = document.getElementById('sidebarOverlay');
-    var main = document.getElementById('mainContent');
+var TONU_SIDEBAR_BREAKPOINT = 1023;
+var TONU_SIDEBAR_STORAGE_KEY = 'tonu_sidebar_collapsed';
+var _desktopSidebarBound = false;
 
-    if (!sidebar) return;
+function _getSidebarElements() {
+    return {
+        sidebar: document.getElementById('sidebar'),
+        overlay: document.getElementById('sidebarOverlay'),
+        main: document.getElementById('mainContent'),
+        toggleBtns: document.querySelectorAll('#menuToggleBtn, .topbar .menu-toggle')
+    };
+}
 
-    if (sidebar.classList.contains('hidden')) {
-        sidebar.classList.remove('hidden');
-        if (window.innerWidth <= 768 && overlay) {
-            overlay.classList.add('show');
-        }
-        if (main && window.innerWidth > 768) {
-            main.classList.remove('full');
+function _syncSidebarAria(isOpen) {
+    var btns = document.querySelectorAll('#menuToggleBtn, .topbar .menu-toggle');
+    btns.forEach(function (btn) {
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+}
+
+function _applyDesktopSidebarState(isOpen) {
+    var els = _getSidebarElements();
+    if (!els.sidebar) return;
+
+    var isDrawerViewport = window.innerWidth <= TONU_SIDEBAR_BREAKPOINT;
+    if (isOpen) {
+        els.sidebar.classList.remove('hidden');
+        if (els.overlay) els.overlay.classList.toggle('show', isDrawerViewport);
+        if (els.main) {
+            if (isDrawerViewport) els.main.classList.add('full');
+            else els.main.classList.remove('full');
         }
     } else {
-        sidebar.classList.add('hidden');
-        if (overlay) overlay.classList.remove('show');
-        if (main && window.innerWidth > 768) {
-            main.classList.add('full');
-        }
+        els.sidebar.classList.add('hidden');
+        if (els.overlay) els.overlay.classList.remove('show');
+        if (els.main) els.main.classList.add('full');
     }
+    _syncSidebarAria(isOpen);
+}
+
+function initDesktopSidebar() {
+    var els = _getSidebarElements();
+    if (!els.sidebar || !els.main) return;
+
+    var isDrawerViewport = window.innerWidth <= TONU_SIDEBAR_BREAKPOINT;
+    var isCollapsedPref = false;
+    try {
+        isCollapsedPref = localStorage.getItem(TONU_SIDEBAR_STORAGE_KEY) === '1';
+    } catch (_) {}
+
+    _applyDesktopSidebarState(isDrawerViewport ? false : !isCollapsedPref);
+
+    if (_desktopSidebarBound) return;
+    _desktopSidebarBound = true;
+
+    window.addEventListener('resize', function () {
+        var drawerNow = window.innerWidth <= TONU_SIDEBAR_BREAKPOINT;
+        var collapsedPref = false;
+        try {
+            collapsedPref = localStorage.getItem(TONU_SIDEBAR_STORAGE_KEY) === '1';
+        } catch (_) {}
+        _applyDesktopSidebarState(drawerNow ? false : !collapsedPref);
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (window.innerWidth > TONU_SIDEBAR_BREAKPOINT) return;
+        var current = document.getElementById('sidebar');
+        if (current && !current.classList.contains('hidden')) {
+            closeSidebar();
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!target) return;
+        if (target.id === 'sidebarOverlay' || (target.classList && target.classList.contains('sidebar-overlay'))) {
+            closeSidebar();
+        }
+    });
+}
+
+function toggleSidebar() {
+    var els = _getSidebarElements();
+    if (!els.sidebar) return;
+
+    var willOpen = els.sidebar.classList.contains('hidden');
+    var isDrawerViewport = window.innerWidth <= TONU_SIDEBAR_BREAKPOINT;
+
+    if (!isDrawerViewport) {
+        try {
+            localStorage.setItem(TONU_SIDEBAR_STORAGE_KEY, willOpen ? '0' : '1');
+        } catch (_) {}
+    }
+
+    _applyDesktopSidebarState(willOpen);
 }
 
 function closeSidebar() {
-    var sidebar = document.getElementById('sidebar');
-    var overlay = document.getElementById('sidebarOverlay');
-    var main = document.getElementById('mainContent');
+    var els = _getSidebarElements();
+    if (!els.sidebar) return;
 
-    if (sidebar) sidebar.classList.add('hidden');
-    if (overlay) overlay.classList.remove('show');
-    if (main && window.innerWidth > 768) {
-        main.classList.add('full');
+    var isDrawerViewport = window.innerWidth <= TONU_SIDEBAR_BREAKPOINT;
+    if (!isDrawerViewport) {
+        try {
+            localStorage.setItem(TONU_SIDEBAR_STORAGE_KEY, '1');
+        } catch (_) {}
     }
+
+    _applyDesktopSidebarState(false);
 }
 
 // ============================================
@@ -1885,7 +1961,7 @@ function applyThemeChrome(theme) {
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
     var themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-        themeMeta.setAttribute('content', isDark ? '#0B1120' : '#4338CA');
+        themeMeta.setAttribute('content', isDark ? '#0B1120' : '#2563EB');
     }
 }
 
@@ -2497,6 +2573,7 @@ function applyStagger(selector, className = 'card-stagger', delayBase = 50) {
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('DOMContentLoaded', function () {
         initTheme();
+        initDesktopSidebar();
         initNetworkStatusWatcher();
 
         // 🔥 Carregar perfil com delay para evitar erro
@@ -3415,6 +3492,7 @@ window.updateMonthDisplay = updateMonthDisplay;
 window.getMonthName = getMonthName;
 window.getLastDayOfMonth = getLastDayOfMonth;
 window.formatDateKey = formatDateKey;
+window.initDesktopSidebar = initDesktopSidebar;
 window.toggleSidebar = toggleSidebar;
 window.closeSidebar = closeSidebar;
 window.logout = logout;

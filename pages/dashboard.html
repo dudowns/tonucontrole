@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#4338CA">
+    <meta name="theme-color" content="#2563EB">
     <title>Dashboard | TonuControle</title>
 
     <link rel="manifest" href="../manifest.json">
@@ -17,18 +17,18 @@
     <!-- Fontes e Ícones -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../css/theme.css?v=3.2.37">
-    <link rel="stylesheet" href="../css/sidebar-patch.css?v=3.2.37">
-    <link rel="stylesheet" href="../css/dashboard.css?v=3.2.37">
+    <link rel="stylesheet" href="../css/theme.css?v=3.3.1">
+    <link rel="stylesheet" href="../css/sidebar-patch.css?v=3.3.1">
+    <link rel="stylesheet" href="../css/dashboard.css?v=3.3.1">
     <link rel="stylesheet" href="../css/notifications.css?v=3.2.37">
     <link rel="stylesheet" href="../css/sync.css?v=3.2.12">
-    <link rel="stylesheet" href="../css/dark-theme.css?v=3.2.37">
+    <link rel="stylesheet" href="../css/dark-theme.css?v=3.3.1">
     <link rel="stylesheet" href="../css/post-login-transition.css?v=3.2.12">
-    <link rel="stylesheet" href="../css/desktop-redesign.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/desktop-redesign.css?v=3.3.1">
 
     <!-- Device Router & Anti-flicker Theme / Post-Login Gate -->
     <script src="../js/device-router.js?v=3.2.12"></script>
@@ -61,9 +61,10 @@
 
 <body class="dashboard-page">
     <script src="../js/post-login-transition.js?v=3.2.12"></script>
+    <a href="#mainContent" class="skip-link">Pular para o conteúdo principal</a>
 
     <div class="app-shell">
-        <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()" role="button" aria-label="Fechar menu"></div>
+        <div class="sidebar-overlay" id="sidebarOverlay" role="button" aria-label="Fechar menu"></div>
 
         <!-- SIDEBAR -->
         <aside class="sidebar hidden" id="sidebar" role="navigation" aria-label="Menu principal">
@@ -83,7 +84,7 @@
                 <svg width="46" height="46" viewBox="0 0 24 24" fill="none">
                     <rect x="4" y="13" width="3.5" height="7" rx="1.2" fill="#2563EB"/>
                     <rect x="10.2" y="9.5" width="3.5" height="10.5" rx="1.2" fill="#3B82F6"/>
-                    <rect x="16.4" y="6" width="3.5" height="14" rx="1.2" fill="#4338CA"/>
+                    <rect x="16.4" y="6" width="3.5" height="14" rx="1.2" fill="#1E40AF"/>
                     <path d="M4 9.5 11.5 5l5 2.5L20.5 3.5" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
@@ -101,7 +102,7 @@
                     </div>
                     <i class="fas fa-cog sidebar-user-icon" aria-hidden="true"></i>
                 </a>
-                <button class="btn-sair" onclick="logout()" aria-label="Sair da conta">
+                <button type="button" class="btn-sair" aria-label="Sair da conta">
                     <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Sair
                 </button>
             </div>
@@ -110,9 +111,9 @@
         <!-- MAIN CONTENT -->
         <main class="main-content full" id="mainContent">
             <!-- TOPBAR -->
-            <header class="topbar">
-                <button class="menu-toggle" aria-label="Alternar menu">
-                    <i class="fas fa-bars"></i>
+            <header class="topbar" role="banner">
+                <button type="button" class="menu-toggle" aria-label="Alternar menu" aria-expanded="false">
+                    <i class="fas fa-bars" aria-hidden="true"></i>
                 </button>
                 <div class="topbar-title">
                     <div class="sub">Visão geral</div>
@@ -122,38 +123,38 @@
                     </div>
                 </div>
                 <div class="topbar-actions">
-                    <button class="theme-toggle-btn" onclick="toggleTheme()" title="Alternar Modo Escuro / Claro">
-                        <i class="fas fa-moon"></i>
+                    <button type="button" class="theme-toggle-btn" title="Alternar Modo Escuro / Claro" aria-label="Alternar tema">
+                        <i class="fas fa-moon" aria-hidden="true"></i>
                     </button>
-                    <button class="balance-toggle-btn" id="toggleBalanceBtn" onclick="toggleBalanceVisibility()" title="Ocultar ou mostrar saldos" aria-label="Alternar visibilidade do saldo">
-                        <i class="fas fa-eye" id="toggleBalanceIcon"></i>
+                    <button type="button" class="balance-toggle-btn" id="toggleBalanceBtn" title="Ocultar ou mostrar saldos" aria-label="Alternar visibilidade do saldo">
+                        <i class="fas fa-eye" id="toggleBalanceIcon" aria-hidden="true"></i>
                     </button>
-                    <button id="notifBellBtn" class="notif-bell-btn" onclick="window.toggleNotificationDropdown(event)"
-                        title="Lembretes e Notificações">
-                        <i class="fas fa-bell"></i>
+                    <button type="button" id="notifBellBtn" class="notif-bell-btn"
+                        title="Lembretes e Notificações" aria-label="Notificações">
+                        <i class="fas fa-bell" aria-hidden="true"></i>
                         <span class="notif-badge hidden" id="notifBadgeCount">0</span>
                     </button>
 
                     <!-- MENU DROPDOWN DE FERRAMENTAS & RELATÓRIOS -->
                     <div class="tools-menu-wrapper">
-                        <button class="btn btn-outline" id="toolsDropdownBtn" onclick="toggleToolsMenu(event)" title="Relatórios e Ferramentas">
-                            <i class="fas fa-sliders-h"></i> <span class="hide-mobile">Ferramentas</span> <i class="fas fa-chevron-down" style="font-size: 10px; margin-left: 4px;"></i>
+                        <button type="button" class="btn btn-outline" id="toolsDropdownBtn" aria-expanded="false" aria-haspopup="true" title="Relatórios e Ferramentas">
+                            <i class="fas fa-sliders-h" aria-hidden="true"></i> <span class="hide-mobile">Ferramentas</span> <i class="fas fa-chevron-down tools-dropdown-caret" aria-hidden="true"></i>
                         </button>
                         <div class="tools-menu-dropdown" id="toolsMenuDropdown">
-                            <button type="button" class="tools-menu-item" onclick="openCashFlowModal(); closeToolsMenu();">
-                                <i class="fas fa-chart-line" style="color: #4338CA;"></i> Projeção de Caixa
+                            <button type="button" class="tools-menu-item" data-tools-action="cashflow">
+                                <i class="fas fa-chart-line tools-icon-cashflow" aria-hidden="true"></i> Projeção de Caixa
                             </button>
-                            <button type="button" class="tools-menu-item" onclick="TonuWeeklyReport.showWeeklySummaryModal(); closeToolsMenu();">
-                                <i class="fas fa-envelope-open-text" style="color: #10B981;"></i> Resumo Semanal
+                            <button type="button" class="tools-menu-item" data-tools-action="weekly">
+                                <i class="fas fa-envelope-open-text tools-icon-weekly" aria-hidden="true"></i> Resumo Semanal
                             </button>
-                            <button type="button" class="tools-menu-item" onclick="exportarPDF(); closeToolsMenu();">
-                                <i class="fas fa-file-pdf" style="color: #F43F5E;"></i> Exportar Relatório PDF
+                            <button type="button" class="tools-menu-item" data-tools-action="pdf">
+                                <i class="fas fa-file-pdf tools-icon-pdf" aria-hidden="true"></i> Exportar Relatório PDF
                             </button>
                         </div>
                     </div>
 
-                    <button class="btn btn-primary" onclick="window.location.href='transactions.html'">
-                        <i class="fas fa-plus"></i> Nova
+                    <button type="button" class="btn btn-primary" data-nav-href="transactions.html">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Nova
                     </button>
                 </div>
             </header>
@@ -201,26 +202,25 @@
                         </div>
                     </div>
                     <div class="due-banner-actions">
-                        <button class="btn btn-danger btn-sm" onclick="window.location.href='bills.html'">
+                        <button type="button" class="btn btn-danger btn-sm" data-nav-href="bills.html">
                             <i class="fas fa-file-invoice-dollar"></i> Ver Contas
                         </button>
-                        <button class="btn btn-ghost btn-sm"
-                            onclick="document.getElementById('dueBillsWarningBanner').style.display='none'">
+                        <button type="button" class="btn btn-ghost btn-sm" id="dismissDueBannerBtn" aria-label="Dispensar aviso">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- 1. CARD DE SALDO (HERO AZUL-ÍNDIGO CENTRALIZADO) -->
+                <!-- 1. CARD DE SALDO (HERO AZUL ROYAL CENTRALIZADO) -->
                 <section class="hero-balance-section" aria-label="Saldo operacional">
-                    <div class="hero-balance-card card-stat-balance" id="cardStatBalance" onclick="window.location.href='transactions.html'" role="button" tabindex="0" title="Saldo das receitas recebidas menos despesas pagas no mês">
+                    <div class="hero-balance-card card-stat-balance" id="cardStatBalance" data-nav-href="transactions.html" role="button" tabindex="0" title="Saldo das receitas recebidas menos despesas pagas no mês">
                         <div class="hero-balance-top">
                             <div class="hero-balance-title-group">
                                 <span class="hero-balance-icon"><i class="fas fa-wallet" aria-hidden="true"></i></span>
                                 <span class="hero-balance-label">Saldo Operacional</span>
                             </div>
                             <div class="hero-balance-controls">
-                                <button type="button" class="eye-toggle-btn hero-eye-btn" onclick="event.stopPropagation(); toggleBalanceVisibility();" title="Ocultar ou mostrar saldos" aria-label="Alternar visibilidade do saldo">
+                                <button type="button" class="eye-toggle-btn hero-eye-btn" title="Ocultar ou mostrar saldos" aria-label="Alternar visibilidade do saldo">
                                     <i class="fas fa-eye" id="cardBalanceIcon"></i>
                                 </button>
                                 <span class="hero-balance-link">Extrato <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
@@ -244,7 +244,7 @@
                 <!-- 2. CARDS DE RESUMO -->
                 <section class="dashboard-grid dashboard-summary-cards" id="summaryGrid" aria-label="Resumo financeiro do mês">
                     <!-- Total de Receitas -->
-                    <div class="card-stat success" id="cardStatIncome" onclick="window.location.href='transactions.html?type=income'" title="Clique para ver receitas">
+                    <div class="card-stat success" id="cardStatIncome" data-nav-href="transactions.html?type=income" title="Clique para ver receitas">
                         <div class="stat-icon success"><i class="fas fa-arrow-up" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Total de Receitas</div>
@@ -254,7 +254,7 @@
                     </div>
 
                     <!-- Total de Despesas -->
-                    <div class="card-stat danger" id="cardStatExpense" onclick="window.location.href='transactions.html?type=expense'" title="Clique para ver despesas">
+                    <div class="card-stat danger" id="cardStatExpense" data-nav-href="transactions.html?type=expense" title="Clique para ver despesas">
                         <div class="stat-icon danger"><i class="fas fa-arrow-down" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Total de Despesas</div>
@@ -267,7 +267,7 @@
                     </div>
 
                     <!-- Contas a Pagar -->
-                    <div class="card-stat warning" id="cardStatBills" onclick="window.location.href='bills.html'" title="Ver Contas a Pagar">
+                    <div class="card-stat warning" id="cardStatBills" data-nav-href="bills.html" title="Ver Contas a Pagar">
                         <div class="stat-icon warning"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Contas a Pagar</div>
@@ -277,7 +277,7 @@
                     </div>
 
                     <!-- Patrimônio Investido -->
-                    <div class="card-stat primary" id="cardStatInvested" onclick="window.location.href='investments.html'" title="Ver Investimentos">
+                    <div class="card-stat primary" id="cardStatInvested" data-nav-href="investments.html" title="Ver Investimentos">
                         <div class="stat-icon primary"><i class="fas fa-chart-line" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Investido</div>
@@ -486,18 +486,15 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="../js/supabase.js?v=3.2.12"></script>
-    <script src="../js/core.js?v=3.2.23"></script>
+    <script src="../js/core.js?v=3.3.1"></script>
     <script src="../js/security.js?v=3.2.12"></script>
     <script src="../js/financial-tools.js?v=3.2.12"></script>
     <script src="../js/sync.js?v=3.2.12"></script>
     <script src="../js/notifications.js?v=3.2.12"></script>
-    <script src="../js/dashboard.js?v=3.2.37"></script>
+    <script src="../js/dashboard.js?v=3.3.1"></script>
     <script src="../js/sw-register.js?v=3.2.12"></script>
 
     <script>
-        // ==========================================
-        // DOM READY - INICIALIZAR TEMA
-        // ==========================================
         document.addEventListener('DOMContentLoaded', function () {
             const savedTheme = localStorage.getItem('tonu_theme') || 'light';
             if (savedTheme === 'dark') {
@@ -505,76 +502,7 @@
                 document.documentElement.setAttribute('data-theme', 'dark');
                 document.querySelector('.theme-toggle-btn i')?.classList.replace('fa-moon', 'fa-sun');
             }
-
-            // Fechar sidebar com ESC
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') closeSidebar();
-            });
-
             console.log('✅ Dashboard.html carregado!');
-        });
-
-        // ==========================================
-        // RESPONSIVO - SIDEBAR
-        // ==========================================
-        document.addEventListener('DOMContentLoaded', function () {
-            const main = document.getElementById('mainContent');
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-
-            if (window.innerWidth <= 768) {
-                if (main) main.classList.add('full');
-                if (sidebar) sidebar.classList.add('hidden');
-                if (overlay) overlay.classList.remove('show');
-            } else {
-                if (main) main.classList.remove('full');
-                if (sidebar) sidebar.classList.remove('hidden');
-            }
-        });
-
-        window.addEventListener('resize', function () {
-            const main = document.getElementById('mainContent');
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-
-            if (window.innerWidth <= 768) {
-                if (main) main.classList.add('full');
-                if (sidebar) sidebar.classList.add('hidden');
-                if (overlay) overlay.classList.remove('show');
-            } else {
-                if (main) main.classList.remove('full');
-                if (sidebar) sidebar.classList.remove('hidden');
-            }
-        });
-
-        // ==========================================
-        // MENU DE FERRAMENTAS TOPBAR
-        // ==========================================
-        function toggleToolsMenu(e) {
-            if (e) e.stopPropagation();
-            const menu = document.getElementById('toolsMenuDropdown');
-            if (menu) {
-                menu.classList.toggle('show');
-            }
-        }
-
-        function closeToolsMenu() {
-            const menu = document.getElementById('toolsMenuDropdown');
-            if (menu) {
-                menu.classList.remove('show');
-            }
-        }
-
-        // ==========================================
-        // FECHAR SIDEBAR E MENUS AO CLICAR FORA
-        // ==========================================
-        document.addEventListener('click', function (e) {
-            if (e.target.classList.contains('sidebar-overlay')) {
-                closeSidebar();
-            }
-            if (!e.target.closest('.tools-menu-wrapper')) {
-                closeToolsMenu();
-            }
         });
     </script>
 </body>

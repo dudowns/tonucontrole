@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-    <meta name="theme-color" content="#4338CA">
+    <meta name="theme-color" content="#2563EB">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,15 +23,15 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../css/theme.css?v=3.2.37">
-    <link rel="stylesheet" href="../css/sidebar-patch.css?v=3.2.37">
-    <link rel="stylesheet" href="../css/investments.css?v=3.3.0">
+    <link rel="stylesheet" href="../css/theme.css?v=3.3.1">
+    <link rel="stylesheet" href="../css/sidebar-patch.css?v=3.3.1">
+    <link rel="stylesheet" href="../css/investments.css?v=3.3.1">
     <link rel="stylesheet" href="../css/notifications.css?v=3.2.37">
     <link rel="stylesheet" href="../css/sync.css?v=3.2.5">
     <link rel="stylesheet" href="../css/sync-status.css?v=3.2.5">
-    <link rel="stylesheet" href="../css/dark-theme.css?v=3.2.37">
+    <link rel="stylesheet" href="../css/dark-theme.css?v=3.3.1">
     <link rel="stylesheet" href="../css/post-login-transition.css?v=3.2.9">
 
     <!-- Device Router & Anti-flicker Theme Init -->
@@ -78,13 +78,13 @@
             left: 50%;
             transform: translateX(-50%);
             padding: 12px 24px;
-            background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%);
+            background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 52%, #2563EB 100%);
             color: #fff;
             border-radius: 8px;
             z-index: 999999;
             font-weight: 600;
             text-decoration: none;
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
         }
 
         .skip-link:focus {
@@ -98,7 +98,7 @@
     <!-- ==========================================
     SKIP LINK - ACESSIBILIDADE
     ========================================== -->
-    <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
+    <a href="#mainContent" class="skip-link">Pular para o conteúdo principal</a>
 
     <!-- ==========================================
     APP SHELL
@@ -131,7 +131,7 @@
                 <svg width="46" height="46" viewBox="0 0 24 24" fill="none">
                     <rect x="4" y="13" width="3.5" height="7" rx="1.2" fill="#2563EB"/>
                     <rect x="10.2" y="9.5" width="3.5" height="10.5" rx="1.2" fill="#3B82F6"/>
-                    <rect x="16.4" y="6" width="3.5" height="14" rx="1.2" fill="#4338CA"/>
+                    <rect x="16.4" y="6" width="3.5" height="14" rx="1.2" fill="#1E40AF"/>
                     <path d="M4 9.5 11.5 5l5 2.5L20.5 3.5" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
@@ -1140,7 +1140,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
     <script src="../js/supabase.js?v=3.2.5"></script>
-    <script src="../js/core.js?v=3.2.9"></script>
+    <script src="../js/core.js?v=3.3.1"></script>
     <script src="../js/security.js?v=3.2.5"></script>
     <script src="../js/financial-tools.js?v=3.2.5"></script>
     <script src="../js/sync.js?v=3.2.5"></script>
@@ -1152,40 +1152,7 @@
 
     <script>
         // ==========================================
-        // SIDEBAR
-        // ==========================================
-        window.toggleSidebar = function () {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            const main = document.getElementById('mainContent');
-            const toggleBtn = document.getElementById('menuToggleBtn');
-            if (!sidebar) return;
-            if (sidebar.classList.contains('hidden')) {
-                sidebar.classList.remove('hidden');
-                if (window.innerWidth <= 768 && overlay) overlay.classList.add('show');
-                if (main && window.innerWidth > 768) main.classList.remove('full');
-                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
-            } else {
-                sidebar.classList.add('hidden');
-                if (overlay) overlay.classList.remove('show');
-                if (main && window.innerWidth > 768) main.classList.add('full');
-                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
-            }
-        };
-
-        window.closeSidebar = function () {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            const main = document.getElementById('mainContent');
-            const toggleBtn = document.getElementById('menuToggleBtn');
-            if (sidebar) sidebar.classList.add('hidden');
-            if (overlay) overlay.classList.remove('show');
-            if (main && window.innerWidth > 768) main.classList.add('full');
-            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
-        };
-
-        // ==========================================
-        // DOM READY
+        // DOM READY — THEME ICON SYNC (sidebar gerenciada por js/core.js)
         // ==========================================
         document.addEventListener('DOMContentLoaded', function () {
             const savedTheme = localStorage.getItem('tonu_theme') || 'light';
@@ -1193,54 +1160,6 @@
                 document.body.classList.add('dark-theme');
                 document.documentElement.setAttribute('data-theme', 'dark');
                 document.querySelector('.theme-toggle-btn i')?.classList.replace('fa-moon', 'fa-sun');
-            }
-
-            const main = document.getElementById('mainContent');
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            const toggleBtn = document.getElementById('menuToggleBtn');
-            if (window.innerWidth <= 768) {
-                if (main) main.classList.add('full');
-                if (sidebar) sidebar.classList.add('hidden');
-                if (overlay) overlay.classList.remove('show');
-                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
-            } else {
-                if (main) main.classList.remove('full');
-                if (sidebar) sidebar.classList.remove('hidden');
-                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
-            }
-        });
-
-        // ==========================================
-        // RESPONSIVO
-        // ==========================================
-        window.addEventListener('resize', function () {
-            const main = document.getElementById('mainContent');
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            if (window.innerWidth <= 768) {
-                if (main) main.classList.add('full');
-                if (sidebar) sidebar.classList.add('hidden');
-                if (overlay) overlay.classList.remove('show');
-            } else {
-                if (main) main.classList.remove('full');
-                if (sidebar) sidebar.classList.remove('hidden');
-            }
-        });
-
-        // ==========================================
-        // FECHAR SIDEBAR
-        // ==========================================
-        document.addEventListener('click', function (e) {
-            if (e.target.classList.contains('sidebar-overlay')) closeSidebar();
-        });
-
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') {
-                const sidebar = document.getElementById('sidebar');
-                if (window.innerWidth <= 768 && sidebar && !sidebar.classList.contains('hidden')) {
-                    closeSidebar();
-                }
             }
         });
     </script>

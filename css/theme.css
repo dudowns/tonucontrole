@@ -3,7 +3,7 @@
    Versão: 4.0.0 - Integrado com design-system.css
    ============================================ */
 
-@import url('./design-system.css?v=3.2.37');
+@import url('./design-system.css?v=3.3.1');
 
 /* ============================================
    2. RESET & BASE
@@ -27,6 +27,26 @@ body {
     -moz-osx-font-smoothing: grayscale;
     line-height: 1.48;
     min-height: 100vh;
+}
+
+.skip-link {
+    position: absolute;
+    top: -100%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 52%, #2563EB 100%);
+    color: #FFFFFF;
+    border-radius: 10px;
+    z-index: 999999;
+    font-weight: 700;
+    text-decoration: none;
+    font-family: var(--font-sans);
+    box-shadow: 0 8px 20px rgba(30, 64, 175, 0.28);
+}
+
+.skip-link:focus {
+    top: 16px;
 }
 
 /* ============================================
@@ -130,13 +150,13 @@ body {
 }
 
 .btn-primary {
-    background: var(--gradient-primary, linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%));
+    background: var(--gradient-primary, linear-gradient(135deg, #1E40AF 0%, #1D4ED8 52%, #2563EB 100%));
     color: #FFFFFF;
     box-shadow: 0 6px 14px rgba(37, 99, 235, 0.26);
 }
 
 .btn-primary:hover:not(:disabled) {
-    background: var(--gradient-primary-hover, linear-gradient(135deg, #312E81 0%, #3730A3 52%, #1D4ED8 100%));
+    background: var(--gradient-primary-hover, linear-gradient(135deg, #1E3A8A 0%, #1E40AF 52%, #1D4ED8 100%));
     transform: translateY(-1px);
     box-shadow: 0 8px 18px rgba(37, 99, 235, 0.34);
 }

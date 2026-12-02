@@ -1464,9 +1464,26 @@ body.dark-theme .insight-quick-nav a:hover {
     text-align: center;
 }
 
+.tools-dropdown-caret {
+    font-size: 10px;
+    margin-left: 4px;
+}
+
+.tools-icon-cashflow {
+    color: #2563EB;
+}
+
+.tools-icon-weekly {
+    color: #10B981;
+}
+
+.tools-icon-pdf {
+    color: #F43F5E;
+}
+
 .tools-menu-item:hover {
     background: var(--accent-soft, #EFF6FF);
-    color: var(--accent-primary, #4338CA);
+    color: var(--accent-primary, #2563EB);
 }
 
 .btn-ghost-sm {
@@ -3126,7 +3143,7 @@ body.dashboard-page .dashboard-grid .card-stat .stat-icon.warning {
 
 body.dashboard-page .dashboard-grid .card-stat .stat-icon.primary {
     border-radius: 10px !important;
-    background: linear-gradient(135deg, #3730A3, #2563EB) !important;
+    background: linear-gradient(135deg, #1E40AF, #2563EB) !important;
 }
 
 body.dashboard-page .dashboard-grid .card-stat .stat-label {
@@ -3566,7 +3583,7 @@ body.dashboard-page #dashboardInsightsCard .score-text-inner .score-total {
 .goal-preview-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #2563EB, #4338CA);
+    background: linear-gradient(90deg, #1E40AF, #2563EB);
     transition: width 0.4s ease;
 }
 

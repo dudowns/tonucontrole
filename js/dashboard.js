@@ -886,6 +886,114 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         }
 
+        const logoutBtn = document.querySelector('.sidebar-footer .btn-sair');
+        if (logoutBtn && !logoutBtn.dataset.cspBound) {
+            logoutBtn.dataset.cspBound = 'true';
+            logoutBtn.addEventListener('click', () => {
+                if (typeof window.logout === 'function') window.logout();
+            });
+        }
+
+        const themeToggleBtn = document.querySelector('.topbar .theme-toggle-btn');
+        if (themeToggleBtn && !themeToggleBtn.dataset.cspBound) {
+            themeToggleBtn.dataset.cspBound = 'true';
+            themeToggleBtn.addEventListener('click', () => {
+                if (typeof window.toggleTheme === 'function') window.toggleTheme();
+            });
+        }
+
+        const balanceToggleBtn = document.getElementById('toggleBalanceBtn');
+        if (balanceToggleBtn && !balanceToggleBtn.dataset.cspBound) {
+            balanceToggleBtn.dataset.cspBound = 'true';
+            balanceToggleBtn.addEventListener('click', () => {
+                if (typeof window.toggleBalanceVisibility === 'function') window.toggleBalanceVisibility();
+            });
+        }
+
+        const heroEyeBtn = document.querySelector('.hero-eye-btn');
+        if (heroEyeBtn && !heroEyeBtn.dataset.cspBound) {
+            heroEyeBtn.dataset.cspBound = 'true';
+            heroEyeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (typeof window.toggleBalanceVisibility === 'function') window.toggleBalanceVisibility();
+            });
+        }
+
+        const notifBellBtn = document.getElementById('notifBellBtn');
+        if (notifBellBtn && !notifBellBtn.dataset.cspBound) {
+            notifBellBtn.dataset.cspBound = 'true';
+            notifBellBtn.addEventListener('click', (e) => {
+                if (typeof window.toggleNotificationDropdown === 'function') {
+                    window.toggleNotificationDropdown(e);
+                }
+            });
+        }
+
+        const toolsDropdownBtn = document.getElementById('toolsDropdownBtn');
+        const toolsMenuDropdown = document.getElementById('toolsMenuDropdown');
+        if (toolsDropdownBtn && !toolsDropdownBtn.dataset.cspBound) {
+            toolsDropdownBtn.dataset.cspBound = 'true';
+            toolsDropdownBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (toolsMenuDropdown) {
+                    const isOpen = toolsMenuDropdown.classList.toggle('show');
+                    toolsDropdownBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                }
+            });
+        }
+
+        if (toolsMenuDropdown && !toolsMenuDropdown.dataset.cspBound) {
+            toolsMenuDropdown.dataset.cspBound = 'true';
+            toolsMenuDropdown.addEventListener('click', (e) => {
+                const item = e.target.closest('[data-tools-action]');
+                if (!item) return;
+                const action = item.getAttribute('data-tools-action');
+                if (action === 'cashflow' && typeof window.openCashFlowModal === 'function') {
+                    window.openCashFlowModal();
+                } else if (action === 'weekly' && window.TonuWeeklyReport && typeof window.TonuWeeklyReport.showWeeklySummaryModal === 'function') {
+                    window.TonuWeeklyReport.showWeeklySummaryModal();
+                } else if (action === 'pdf' && typeof window.exportarPDF === 'function') {
+                    window.exportarPDF();
+                }
+                toolsMenuDropdown.classList.remove('show');
+                if (toolsDropdownBtn) toolsDropdownBtn.setAttribute('aria-expanded', 'false');
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (toolsMenuDropdown && !e.target.closest('.tools-menu-wrapper')) {
+                toolsMenuDropdown.classList.remove('show');
+                if (toolsDropdownBtn) toolsDropdownBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.querySelectorAll('[data-nav-href]').forEach((el) => {
+            if (el.dataset.cspBound) return;
+            el.dataset.cspBound = 'true';
+            el.addEventListener('click', () => {
+                const href = el.getAttribute('data-nav-href');
+                if (href) window.location.href = href;
+            });
+            if (el.getAttribute('role') === 'button') {
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        const href = el.getAttribute('data-nav-href');
+                        if (href) window.location.href = href;
+                    }
+                });
+            }
+        });
+
+        const dismissDueBannerBtn = document.getElementById('dismissDueBannerBtn');
+        if (dismissDueBannerBtn && !dismissDueBannerBtn.dataset.cspBound) {
+            dismissDueBannerBtn.dataset.cspBound = 'true';
+            dismissDueBannerBtn.addEventListener('click', () => {
+                const b = document.getElementById('dueBillsWarningBanner');
+                if (b) b.style.display = 'none';
+            });
+        }
+
         const btnPeriod6 = document.getElementById('btnPeriod6');
         if (btnPeriod6 && !btnPeriod6.dataset.cspBound) {
             btnPeriod6.dataset.cspBound = 'true';
@@ -3662,86 +3770,7 @@ async function loadInsights() {
     }
 }
 
-// ============================================
-// SIDEBAR
-// ============================================
-window.toggleSidebar = function () {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    const main = document.getElementById('mainContent');
-
-    if (!sidebar) return;
-
-    if (sidebar.classList.contains('hidden')) {
-        sidebar.classList.remove('hidden');
-        if (window.innerWidth <= 768 && overlay) {
-            overlay.classList.add('show');
-        }
-        if (main && window.innerWidth > 768) {
-            main.classList.remove('full');
-        }
-    } else {
-        sidebar.classList.add('hidden');
-        if (overlay) overlay.classList.remove('show');
-        if (main && window.innerWidth > 768) {
-            main.classList.add('full');
-        }
-    }
-};
-
-window.closeSidebar = function () {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    const main = document.getElementById('mainContent');
-
-    if (sidebar) sidebar.classList.add('hidden');
-    if (overlay) overlay.classList.remove('show');
-    if (main && window.innerWidth > 768) {
-        main.classList.add('full');
-    }
-};
-
-document.addEventListener('click', function (e) {
-    if (e.target.classList.contains('sidebar-overlay')) {
-        closeSidebar();
-    }
-});
-
-document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-        closeSidebar();
-    }
-});
-
-document.addEventListener('DOMContentLoaded', function () {
-    const main = document.getElementById('mainContent');
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-
-    if (window.innerWidth <= 768) {
-        if (main) main.classList.add('full');
-        if (sidebar) sidebar.classList.add('hidden');
-        if (overlay) overlay.classList.remove('show');
-    } else {
-        if (main) main.classList.remove('full');
-        if (sidebar) sidebar.classList.remove('hidden');
-    }
-});
-
-window.addEventListener('resize', function () {
-    const main = document.getElementById('mainContent');
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-
-    if (window.innerWidth <= 768) {
-        if (main) main.classList.add('full');
-        if (sidebar) sidebar.classList.add('hidden');
-        if (overlay) overlay.classList.remove('show');
-    } else {
-        if (main) main.classList.remove('full');
-        if (sidebar) sidebar.classList.remove('hidden');
-    }
-});
+// Sidebar desktop unificada é gerenciada por js/core.js (initDesktopSidebar/toggleSidebar/closeSidebar)
 
 // ============================================
 // 📄 EXPORTAR RELATÓRIO PDF - VERSÃO PREMIUM

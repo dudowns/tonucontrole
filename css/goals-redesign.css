@@ -2390,7 +2390,7 @@ body.goals-page .cdi-sim-disclaimer {
     left: 50%;
     transform: translateX(-50%);
     padding: 12px 24px;
-    background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%);
+    background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 52%, #2563EB 100%);
     color: #fff;
     border-radius: 8px;
     z-index: 999999;
@@ -2577,7 +2577,7 @@ body.goals-page .goal-modal-balance-current {
 }
 
 body.goals-page .goal-modal-balance-target {
-    color: var(--color-primary, #4338CA);
+    color: var(--accent-primary, #2563EB);
 }
 
 body.goals-page .btn-withdraw-confirm {
@@ -2847,7 +2847,7 @@ body.goals-page .yield-td-tax {
 }
 
 body.goals-page .yield-td-net {
-    color: #4338CA;
+    color: var(--accent-primary, #2563EB);
     font-weight: 700;
 }
 
@@ -2979,7 +2979,7 @@ body.dark-theme.goals-page .main-content,
 html.dark-theme body.goals-page header.topbar,
 body.dark-theme.goals-page header.topbar,
 [data-theme="dark"] body.goals-page header.topbar {
-    background: rgba(19, 28, 49, 0.88) !important;
+    background: rgba(15, 23, 42, 0.90) !important;
     border-bottom-color: #223254 !important;
 }
 

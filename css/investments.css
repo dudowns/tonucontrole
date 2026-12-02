@@ -3482,7 +3482,7 @@ body.dark-theme .btn-outline-demo:hover {
     }
 
     body.investments-page header.topbar .topbar-actions .btn-primary {
-        background: linear-gradient(135deg, #2563EB 0%, #4338CA 100%);
+        background: linear-gradient(135deg, #1E40AF 0%, #2563EB 100%);
         border: none;
         color: #FFFFFF;
         box-shadow: 0 4px 12px rgba(37, 99, 235, 0.26);
@@ -4049,7 +4049,7 @@ body.dark-theme .btn-outline-demo:hover {
     html.dark-theme body.investments-page header.topbar,
     body.dark-theme.investments-page header.topbar,
     [data-theme="dark"] body.investments-page header.topbar {
-        background: rgba(19, 28, 49, 0.90) !important;
+        background: rgba(15, 23, 42, 0.90) !important;
         border-bottom-color: #223254 !important;
     }
 
@@ -4655,7 +4655,7 @@ html.dark-theme .custom-chart-tooltip .tooltip-row-total,
 
 .corp-events-empty-icon {
     font-size: 28px;
-    color: var(--color-primary, #4338CA);
+    color: var(--accent-primary, #2563EB);
     margin-bottom: 8px;
     display: block;
     opacity: 0.6;
@@ -4666,12 +4666,12 @@ html.dark-theme .custom-chart-tooltip .tooltip-row-total,
 }
 
 .corp-ev-ticker {
-    color: var(--color-primary, #4338CA);
+    color: var(--accent-primary, #2563EB);
 }
 
 .corp-ev-badge {
-    background: rgba(67, 56, 202, 0.12);
-    color: #4338CA;
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563EB;
     padding: 4px 8px;
     border-radius: 6px;
     font-weight: 600;
@@ -4699,5 +4699,20 @@ html.dark-theme .custom-chart-tooltip .tooltip-row-total,
 .corp-ev-actions-wrap {
     display: inline-flex;
     gap: 6px;
+}
+
+@media (max-width: 1023px) {
+    body.investments-page .main-content > .content {
+        padding: 14px 16px 28px;
+    }
+
+    body.investments-page .investments-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    body.investments-page .allocation-container {
+        grid-template-columns: 1fr;
+    }
 }
 

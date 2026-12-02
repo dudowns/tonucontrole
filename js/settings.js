@@ -1183,33 +1183,6 @@ async function clearAllData() {
 // ============================================
 // EXPORTA FUNÇÕES GLOBAIS
 // ============================================
-window.toggleSidebar = function () {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    const main = document.getElementById('mainContent');
-
-    if (!sidebar) return;
-
-    if (sidebar.classList.contains('hidden')) {
-        sidebar.classList.remove('hidden');
-        if (window.innerWidth <= 768 && overlay) overlay.classList.add('show');
-        else if (main) main.classList.remove('full');
-    } else {
-        sidebar.classList.add('hidden');
-        if (overlay) overlay.classList.remove('show');
-        if (main && window.innerWidth > 768) main.classList.add('full');
-    }
-};
-
-window.closeSidebar = function () {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    const main = document.getElementById('mainContent');
-
-    if (sidebar) sidebar.classList.add('hidden');
-    if (overlay) overlay.classList.remove('show');
-    if (main && window.innerWidth > 768) main.classList.add('full');
-};
 
 window.editProfile = editProfile;
 window.triggerAvatarUpload = triggerAvatarUpload;
