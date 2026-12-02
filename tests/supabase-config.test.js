@@ -717,6 +717,42 @@ async function runSupabaseConfigTests() {
         assert.strictEqual(validPushCalls[0].init.headers.Authorization, `Bearer ${PROJ_A_KEY}`);
     });
 
+    // 14. Suporte a chaves modernas sb_publishable_ e bloqueio de sb_secret_ no cliente
+    await test('14. Chaves sb_publishable_ são aceitas e sb_secret_ é bloqueada como chave pública', async () => {
+        const pubKey = 'sb_publishable_AbCdEfGhIjKlMnOpQrStUvWxYz123456';
+        const secKey = 'sb_secret_XyZaBcDeFgHiJkLmNoPqRsTuVw123456';
+
+        const srvPub = SERVER_MODULE.resolveServerSupabaseConfig({
+            NODE_ENV: 'development',
+            SUPABASE_URL: PROJ_A_URL,
+            SUPABASE_ANON_KEY: pubKey
+        });
+        assert.strictEqual(srvPub.valid, true);
+        assert.strictEqual(srvPub.supabaseUrl, PROJ_A_URL);
+        assert.strictEqual(srvPub.supabaseAnonKey, pubKey);
+
+        const domPub = createDomHarness({
+            injectedConfig: { valid: true, supabaseUrl: PROJ_A_URL, supabaseAnonKey: pubKey }
+        });
+        assert.ok(domPub.window.supabaseClient);
+        assert.strictEqual(domPub.sdkCalls.length, 1);
+        assert.strictEqual(domPub.sdkCalls[0].key, pubKey);
+
+        const badPub = SERVER_MODULE.validateSupabaseCredentialPair(PROJ_A_URL, 'sb_publishable_short');
+        assert.strictEqual(badPub.valid, false);
+        assert.strictEqual(badPub.code, 'SUPABASE_KEY_INVALID_FORMAT');
+
+        const secAsAnonSrv = SERVER_MODULE.validateSupabaseCredentialPair(PROJ_A_URL, secKey);
+        assert.strictEqual(secAsAnonSrv.valid, false);
+        assert.strictEqual(secAsAnonSrv.code, 'SUPABASE_FORBIDDEN_KEY_ROLE');
+
+        const domSecAsAnon = createDomHarness({
+            injectedConfig: { supabaseUrl: PROJ_A_URL, supabaseAnonKey: secKey }
+        });
+        assert.strictEqual(domSecAsAnon.window.supabaseClient, null);
+        assert.strictEqual(domSecAsAnon.window.__TONU_SUPABASE_ERROR__.code, 'SUPABASE_FORBIDDEN_KEY_ROLE');
+    });
+
     return results;
 }
 

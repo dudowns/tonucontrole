@@ -234,6 +234,43 @@ function parseValidSupabaseJwt(rawKey, expectedRole = 'anon') {
         return { valid: false, code: 'SUPABASE_KEY_INVALID', error: 'Chave Supabase contém espaços ou caracteres inválidos.' };
     }
 
+    if (trimmed.startsWith('sb_secret_')) {
+        if (expectedRole === 'anon') {
+            return { valid: false, code: 'SUPABASE_FORBIDDEN_KEY_ROLE', error: 'Chave sb_secret_ não pode ser usada como chave pública anon.' };
+        }
+        if (expectedRole !== 'service_role') {
+            return { valid: false, code: 'SUPABASE_KEY_INVALID_ROLE', error: `Chave sb_secret_ incompatível com role="${expectedRole}".` };
+        }
+        if (!/^sb_secret_[A-Za-z0-9_-]{16,}$/.test(trimmed)) {
+            return { valid: false, code: 'SUPABASE_KEY_INVALID_FORMAT', error: 'Chave sb_secret_ malformada ou muito curta.' };
+        }
+        return {
+            valid: true,
+            key: trimmed,
+            role: 'service_role',
+            issuer: 'supabase',
+            projectRef: null,
+            keyType: 'secret'
+        };
+    }
+
+    if (trimmed.startsWith('sb_publishable_')) {
+        if (expectedRole !== 'anon') {
+            return { valid: false, code: 'SUPABASE_KEY_INVALID_ROLE', error: `Chave sb_publishable_ não pode ser usada como "${expectedRole}".` };
+        }
+        if (!/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(trimmed)) {
+            return { valid: false, code: 'SUPABASE_KEY_INVALID_FORMAT', error: 'Chave sb_publishable_ malformada ou muito curta.' };
+        }
+        return {
+            valid: true,
+            key: trimmed,
+            role: 'anon',
+            issuer: 'supabase',
+            projectRef: null,
+            keyType: 'publishable'
+        };
+    }
+
     const parts = trimmed.split('.');
     if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
         return { valid: false, code: 'SUPABASE_KEY_INVALID_JWT', error: 'Chave Supabase não possui estrutura JWT válida (header.payload.signature).' };
@@ -329,7 +366,7 @@ function validateSupabaseCredentialPair(rawUrl, rawKey) {
         return { valid: false, code: keyRes.code, error: keyRes.error };
     }
 
-    if (urlRes.projectRef) {
+    if (urlRes.projectRef && keyRes.keyType !== 'publishable') {
         if (!keyRes.projectRef) {
             return {
                 valid: false,
@@ -911,13 +948,19 @@ async function fetchUserFinancialSummary(userId, userJwt) {
     }
 
     const apiKey = serviceRoleKey || anonKey;
-    const authToken = serviceRoleKey || userJwt || anonKey;
+    const isOpaqueSecretKey = serviceRoleKey.startsWith('sb_secret_');
+    const isOpaquePublishableKey = !serviceRoleKey && anonKey.startsWith('sb_publishable_');
+    const authToken = isOpaqueSecretKey
+        ? (userJwt || '')
+        : (serviceRoleKey || userJwt || (isOpaquePublishableKey ? '' : anonKey));
 
     const headers = {
         apikey: apiKey,
-        Authorization: `Bearer ${authToken}`,
         Accept: 'application/json'
     };
+    if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
+    }
 
     const now = new Date();
     const todayStr = getBrazilDateKey(now);

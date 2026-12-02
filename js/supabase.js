@@ -150,6 +150,24 @@ function parseValidSupabaseAnonKey(rawKey) {
         return { valid: false, code: 'SUPABASE_KEY_INVALID', error: 'SUPABASE_ANON_KEY contém espaços ou caracteres inválidos.' };
     }
 
+    if (trimmed.indexOf('sb_secret_') === 0) {
+        return { valid: false, code: 'SUPABASE_FORBIDDEN_KEY_ROLE', error: 'SUPABASE_SERVICE_ROLE_KEY (sb_secret_) não pode ser usada no navegador.' };
+    }
+
+    if (trimmed.indexOf('sb_publishable_') === 0) {
+        if (!/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(trimmed)) {
+            return { valid: false, code: 'SUPABASE_KEY_INVALID_FORMAT', error: 'Chave sb_publishable_ malformada ou muito curta.' };
+        }
+        return {
+            valid: true,
+            key: trimmed,
+            role: 'anon',
+            issuer: 'supabase',
+            projectRef: null,
+            keyType: 'publishable'
+        };
+    }
+
     var parts = trimmed.split('.');
     if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
         return { valid: false, code: 'SUPABASE_KEY_INVALID_JWT', error: 'SUPABASE_ANON_KEY não possui estrutura JWT válida (header.payload.signature).' };
@@ -240,7 +258,7 @@ function validateSupabaseCredentialPair(rawUrl, rawKey) {
         return { valid: false, code: keyRes.code, error: keyRes.error };
     }
 
-    if (urlRes.projectRef) {
+    if (urlRes.projectRef && keyRes.keyType !== 'publishable') {
         if (!keyRes.projectRef) {
             return {
                 valid: false,
