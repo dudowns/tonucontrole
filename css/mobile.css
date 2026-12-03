@@ -2729,11 +2729,15 @@ body.dark-theme .bottom-nav::after {
     flex: 1.55 1 auto;
 }
 
-.bottom-nav > a i {
+.bottom-nav > a i,
+.bottom-nav > a svg {
     font-size: 16px;
+    width: 17.5px;
+    height: 17.5px;
+    flex-shrink: 0;
     position: relative;
     z-index: 2;
-    opacity: 0.82;
+    opacity: 0.80;
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, filter 0.22s ease;
 }
 
@@ -2759,7 +2763,8 @@ body.dark-theme .bottom-nav > a.active {
     background: radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.18) 0%, rgba(56, 189, 248, 0.07) 52%, transparent 74%);
 }
 
-.bottom-nav > a.active i {
+.bottom-nav > a.active i,
+.bottom-nav > a.active svg {
     opacity: 1;
     color: #2563EB;
     transform: translateY(-2px) scale(1.07);
@@ -2767,7 +2772,9 @@ body.dark-theme .bottom-nav > a.active {
 }
 
 html[data-theme="dark"] .bottom-nav > a.active i,
-body.dark-theme .bottom-nav > a.active i {
+body.dark-theme .bottom-nav > a.active i,
+html[data-theme="dark"] .bottom-nav > a.active svg,
+body.dark-theme .bottom-nav > a.active svg {
     color: #60A5FA;
     filter: drop-shadow(0 2px 6px rgba(59, 130, 246, 0.36));
 }
@@ -2926,8 +2933,10 @@ body.dark-theme .nav-add-btn {
 
 .bottom-nav .nav-add-btn,
 .bottom-nav .nav-add-btn i,
+.bottom-nav .nav-add-btn svg,
 .nav-add-btn,
-.nav-add-btn i {
+.nav-add-btn i,
+.nav-add-btn svg {
     color: #FFFFFF !important;
 }
 
@@ -2939,8 +2948,11 @@ body.dark-theme .nav-add-btn {
     border-radius: 50% !important;
 }
 
-.bottom-nav .nav-add-btn i {
+.bottom-nav .nav-add-btn i,
+.bottom-nav .nav-add-btn svg {
     font-size: 20px !important;
+    width: 21px;
+    height: 21px;
     position: relative;
     z-index: 1;
     filter: drop-shadow(0 1px 3px rgba(15, 23, 42, 0.28));
@@ -2951,7 +2963,8 @@ body.dark-theme .nav-add-btn {
     transform: translateY(-13px) scale(0.92);
 }
 
-.nav-add-btn:active i {
+.nav-add-btn:active i,
+.nav-add-btn:active svg {
     transform: rotate(90deg);
 }
 
@@ -2967,11 +2980,15 @@ body.dark-theme .nav-add-btn {
     display: none;
 }
 
-.nav-icons-only .bottom-nav > a i {
+.nav-icons-only .bottom-nav > a i,
+.nav-icons-only .bottom-nav > a svg {
     font-size: 18.5px;
+    width: 20px;
+    height: 20px;
 }
 
-.nav-icons-only .bottom-nav > a.active i {
+.nav-icons-only .bottom-nav > a.active i,
+.nav-icons-only .bottom-nav > a.active svg {
     transform: translateY(-3px) scale(1.10);
 }
 
@@ -4895,7 +4912,7 @@ body.dark-theme .ios-segment-button.active::after {
    MOBILE DASHBOARD REFINEMENTS (SCOPED TO .mobile-dashboard-page)
    ========================================================================== */
 .mobile-dashboard-page .mobile-topbar {
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
 }
 
 .mobile-dashboard-page .greeting {
@@ -4904,17 +4921,67 @@ body.dark-theme .ios-segment-button.active::after {
 }
 
 .mobile-dashboard-page .mobile-content {
-    padding: 10px 14px 24px;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px 28px;
 }
 
+/* Zero-JS Visual Hierarchy Ordering */
 .mobile-dashboard-page .month-bar {
-    margin-bottom: 10px;
+    order: 1;
+    margin-bottom: 12px;
+}
+
+.mobile-dashboard-page #mobileCacheSyncBanner {
+    order: 2;
+}
+
+.mobile-dashboard-page #summaryContainer {
+    order: 3;
+}
+
+.mobile-dashboard-page .mobile-quick-actions {
+    order: 4;
+}
+
+.mobile-dashboard-page #mobileInsightsContainer {
+    display: contents;
+}
+
+.mobile-dashboard-page #mobileInsightsContainer .mob-quick-actions-card {
+    order: 5;
+}
+
+.mobile-dashboard-page #mobileChartContainer {
+    order: 6;
+}
+
+.mobile-dashboard-page #mobileInsightsContainer .mob-health-score-card {
+    order: 7;
+}
+
+.mobile-dashboard-page #mobileAIInsightsCard {
+    order: 8;
+}
+
+.mobile-dashboard-page #mobileGoalsContainer {
+    order: 9;
+    margin: 0 0 14px;
+}
+
+.mobile-dashboard-page .mobile-section-title {
+    order: 10;
+    margin: 4px 0 10px;
+}
+
+.mobile-dashboard-page #mobileTransactions {
+    order: 11;
 }
 
 .mobile-dashboard-page .mobile-hero-balance {
-    padding: 15px 16px 13px;
-    margin-bottom: 10px;
-    border-radius: 20px;
+    padding: 16px 17px 14px;
+    margin-bottom: 12px;
+    border-radius: 22px;
 }
 
 .mobile-dashboard-page .mobile-hero-value {
@@ -4923,7 +4990,7 @@ body.dark-theme .ios-segment-button.active::after {
 }
 
 .mobile-dashboard-page .mobile-hero-footer {
-    padding-top: 9px;
+    padding-top: 10px;
     gap: 8px;
 }
 
@@ -4941,14 +5008,14 @@ body.dark-theme .ios-segment-button.active::after {
 
 /* Compact Side-by-Side KPI Cards (Contas Pendentes & Proventos Mes) */
 .mobile-dashboard-page .mobile-grid--compact {
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: 10px;
+    margin-bottom: 12px;
 }
 
 .mobile-dashboard-page .mobile-card--compact {
-    padding: 8px 10px;
-    gap: 8px;
-    border-radius: 13px;
+    padding: 9px 11px;
+    gap: 9px;
+    border-radius: 14px;
     align-items: center;
     text-decoration: none;
     transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease;
@@ -4959,10 +5026,10 @@ body.dark-theme .ios-segment-button.active::after {
 }
 
 .mobile-dashboard-page .mobile-card--compact .card-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    font-size: 12px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 12.5px;
 }
 
 .mobile-dashboard-page .mobile-card--compact .card-icon.bills.has-pending {
@@ -5018,34 +5085,34 @@ body.dark-theme .ios-segment-button.active::after {
 .mobile-dashboard-page .mobile-quick-actions {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    gap: 7px;
     overflow-x: visible;
     padding: 0;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
 .mobile-dashboard-page .quick-action-btn {
     min-width: 0;
     width: 100%;
-    min-height: 52px;
-    padding: 6px 2px;
-    border-radius: 12px;
+    min-height: 54px;
+    padding: 7px 2px;
+    border-radius: 13px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 5px;
     box-shadow: var(--mob-shadow-sm);
     transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .mobile-dashboard-page .quick-action-btn .qa-icon {
-    width: 24px;
-    height: 24px;
-    border-radius: 7px;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 11.5px;
     flex-shrink: 0;
 }
 
@@ -5084,10 +5151,108 @@ body.dark-theme .ios-segment-button.active::after {
     max-width: 100%;
 }
 
-/* Chart Card & Segmented Control */
+/* Visão de Gastos — Compact Donut Left + 1-Column Categories Right */
 .mobile-dashboard-page .mobile-chart-card {
-    padding: 13px 14px;
-    margin-bottom: 12px;
+    padding: 14px 15px;
+    margin-bottom: 14px;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    column-gap: 11px;
+    row-gap: 11px;
+    align-items: center;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .mobile-chart-header {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .mobile-chart-container {
+    width: 112px !important;
+    height: 112px !important;
+    margin: 0 !important;
+    justify-self: center;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .chart-center-total {
+    padding: 14px;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .chart-center-total .center-label {
+    font-size: 8px;
+    letter-spacing: 0.03em;
+    line-height: 1.15;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .chart-center-total .center-value {
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .mobile-chart-categories {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+    gap: 8px;
+    min-width: 0;
+    max-height: 170px;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .mobile-chart-categories::-webkit-scrollbar {
+    display: none;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .mobile-cat-row {
+    gap: 4px;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .cat-row-top {
+    font-size: 11px;
+    gap: 4px;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .cat-dot {
+    width: 6.5px;
+    height: 6.5px;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .cat-row-amount {
+    letter-spacing: -0.02em;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .cat-row-amount strong {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .cat-row-amount small {
+    font-size: 9.5px;
+}
+
+.mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .cat-progress-track {
+    height: 4.5px;
+}
+
+@media (max-width: 360px) {
+    .mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) {
+        grid-template-columns: 100px minmax(0, 1fr);
+        column-gap: 9px;
+    }
+
+    .mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .mobile-chart-container {
+        width: 100px !important;
+        height: 100px !important;
+    }
+
+    .mobile-dashboard-page .mobile-chart-card:has(.mobile-chart-categories) .chart-center-total .center-value {
+        font-size: 10.5px;
+    }
 }
 
 .mobile-dashboard-page .mobile-chart-title {
@@ -5116,18 +5281,41 @@ body.dark-theme .ios-segment-button.active::after {
     height: 5px;
 }
 
-/* Diagnostics, Action Checklist & AI Insights Cards */
+/* Diagnostics, Priority Action Card & AI Insights Cards */
 .mobile-dashboard-page .mobile-insights-card {
-    padding: 13px 14px;
-    margin-bottom: 12px;
+    padding: 14px 15px;
+    margin-bottom: 14px;
 }
 
 .mobile-dashboard-page .mobile-insights-header {
     margin-bottom: 10px;
 }
 
+/* O QUE FAZER HOJE? — Highlighted Priority Card */
+.mobile-dashboard-page .mob-quick-actions-card {
+    background: linear-gradient(180deg, rgba(255, 251, 235, 0.88) 0%, #FFFFFF 48%) !important;
+    border-color: rgba(245, 158, 11, 0.34) !important;
+    box-shadow: 0 6px 18px -8px rgba(245, 158, 11, 0.20), var(--mob-shadow-sm);
+}
+
+html[data-theme="dark"] .mobile-dashboard-page .mob-quick-actions-card,
+body.dark-theme .mobile-dashboard-page .mob-quick-actions-card {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.09) 0%, #131C31 54%) !important;
+    border-color: rgba(251, 191, 36, 0.32) !important;
+    box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.45), var(--mob-shadow-sm);
+}
+
 .mobile-dashboard-page .mob-quick-actions-card.is-all-clear {
-    padding: 11px 14px;
+    padding: 12px 15px;
+    background: linear-gradient(180deg, rgba(236, 253, 245, 0.72) 0%, #FFFFFF 54%) !important;
+    border-color: rgba(16, 185, 129, 0.28) !important;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+html[data-theme="dark"] .mobile-dashboard-page .mob-quick-actions-card.is-all-clear,
+body.dark-theme .mobile-dashboard-page .mob-quick-actions-card.is-all-clear {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.10) 0%, #131C31 56%) !important;
+    border-color: rgba(52, 211, 153, 0.28) !important;
 }
 
 .mobile-dashboard-page .mob-quick-actions-card.is-all-clear .mobile-insights-header {
@@ -5158,10 +5346,24 @@ body.dark-theme .ios-segment-button.active::after {
     gap: 7px;
 }
 
-.mobile-dashboard-page .mob-action-card {
+.mobile-dashboard-page .mob-quick-actions-card .mob-action-card {
     padding: 9px 11px;
+    background: var(--mob-surface);
     border: 1px solid var(--mob-border);
     border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(23, 37, 84, 0.04);
+}
+
+html[data-theme="dark"] .mobile-dashboard-page .mob-quick-actions-card .mob-action-card,
+body.dark-theme .mobile-dashboard-page .mob-quick-actions-card .mob-action-card {
+    background: rgba(26, 39, 68, 0.72);
+}
+
+.mobile-dashboard-page .mob-quick-actions-card .mob-action-tag {
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
 }
 
 .mobile-dashboard-page .mob-action-icon {
@@ -5180,9 +5382,10 @@ body.dark-theme .ios-segment-button.active::after {
 .mobile-dashboard-page .mob-action-tag {
     display: inline-flex;
     align-items: center;
+    gap: 3.5px;
     padding: 3px 8px;
     border-radius: 8px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     white-space: nowrap;
 }
@@ -5227,41 +5430,133 @@ body.dark-theme .mobile-dashboard-page .tone-orange {
     color: var(--mob-text-muted);
 }
 
+/* SAÚDE FINANCEIRA (DIAGNÓSTICO 360º) — Compact Refined Hierarchy */
 .mobile-dashboard-page .mob-score-container {
-    padding: 11px 12px;
-    margin-bottom: 10px;
+    gap: 11px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-radius: 13px;
+    border: 1px solid var(--mob-border);
+}
+
+.mobile-dashboard-page .mob-score-ring-wrap,
+.mobile-dashboard-page .mob-score-svg {
+    width: 56px;
+    height: 56px;
+}
+
+.mobile-dashboard-page .mob-score-val {
+    font-size: 15.5px;
+    font-weight: 800;
+}
+
+.mobile-dashboard-page .mob-score-sub {
+    font-size: 9px;
+}
+
+.mobile-dashboard-page .mob-score-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 7px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mobile-dashboard-page .mob-score-meta .mob-status-badge {
+    order: 2;
 }
 
 .mobile-dashboard-page .mob-score-meta h4 {
-    margin: 4px 0 2px;
-    font-size: 14px;
+    order: 1;
+    margin: 0;
+    font-size: 13px;
     font-weight: 700;
     color: var(--mob-text);
 }
 
 .mobile-dashboard-page .mob-score-meta p {
+    order: 3;
+    flex-basis: 100%;
     margin: 0;
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--mob-text-muted);
 }
 
 .mobile-dashboard-page .mobile-insight-row {
-    padding: 8.5px 0;
+    padding: 6.5px 0;
+    gap: 8px;
+}
+
+.mobile-dashboard-page .mobile-insight-left {
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+}
+
+.mobile-dashboard-page .mobile-insight-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 11.5px;
+}
+
+.mobile-dashboard-page .mobile-insight-text .title {
+    font-size: 12px;
+    line-height: 1.25;
+}
+
+.mobile-dashboard-page .mobile-insight-text .detail {
+    font-size: 10.5px;
+    line-height: 1.3;
 }
 
 .mobile-dashboard-page .mobile-insight-tip {
     display: flex;
     align-items: flex-start;
-    gap: 9px;
-    padding: 10px 12px;
+    gap: 8px;
+    padding: 9px 11px;
     margin-top: 8px;
-    line-height: 1.48;
+    font-size: 11.5px;
+    line-height: 1.42;
+    border-radius: 11px;
+    border: 1px solid rgba(37, 99, 235, 0.14);
 }
 
 .mobile-dashboard-page .mobile-insight-tip i {
     color: var(--mob-primary);
     margin-top: 2px;
     flex-shrink: 0;
+}
+
+/* INSIGHTS IA — Visual Elevation & Royal-Blue Polish */
+.mobile-dashboard-page #mobileAIInsightsCard:not(.is-unavailable) {
+    background: linear-gradient(180deg, rgba(239, 246, 255, 0.72) 0%, #FFFFFF 36%) !important;
+    border-color: rgba(37, 99, 235, 0.24) !important;
+    box-shadow: 0 6px 20px -8px rgba(37, 99, 235, 0.16), var(--mob-shadow-sm);
+}
+
+html[data-theme="dark"] .mobile-dashboard-page #mobileAIInsightsCard:not(.is-unavailable),
+body.dark-theme .mobile-dashboard-page #mobileAIInsightsCard:not(.is-unavailable) {
+    background: linear-gradient(180deg, rgba(37, 99, 235, 0.14) 0%, #131C31 38%) !important;
+    border-color: rgba(96, 165, 250, 0.30) !important;
+    box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.48), var(--mob-shadow-sm);
+}
+
+.mobile-dashboard-page #mobileAIInsightsCard:not(.is-unavailable) .mobile-insights-pill {
+    background: var(--mob-gradient);
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 3px 9px;
+    font-size: 10.5px;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+}
+
+.mobile-dashboard-page #mobileAIInsightsCard .mobile-ai-refresh-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 12px;
 }
 
 .mobile-ai-insights-list {
@@ -5514,12 +5809,19 @@ body.dark-theme .mob-sync-status-pill {
     gap: 5px;
 }
 
-/* Chart Card Skeleton */
+/* Chart Card Skeleton (Side-by-Side Donut + Categories) */
 .mob-sk-chart-body {
     display: flex;
     flex-direction: column;
     align-items: center;
     padding: 8px 0 4px;
+    gap: 14px;
+}
+.mobile-dashboard-page .mob-sk-chart-body {
+    display: grid;
+    grid-template-columns: 122px minmax(0, 1fr);
+    align-items: center;
+    padding: 2px 0;
     gap: 14px;
 }
 .mob-skeleton-donut-wrap {
@@ -5530,11 +5832,19 @@ body.dark-theme .mob-sync-status-pill {
     align-items: center;
     justify-content: center;
 }
+.mobile-dashboard-page .mob-skeleton-donut-wrap {
+    width: 122px;
+    height: 122px;
+}
 .mob-skeleton-donut-ring {
     width: 142px;
     height: 142px;
     border-radius: 50%;
     position: relative;
+}
+.mobile-dashboard-page .mob-skeleton-donut-ring {
+    width: 122px;
+    height: 122px;
 }
 .mob-skeleton-donut-ring::before {
     content: "";
@@ -5543,6 +5853,9 @@ body.dark-theme .mob-sync-status-pill {
     border-radius: 50%;
     background: var(--mob-surface);
     z-index: 2;
+}
+.mobile-dashboard-page .mob-skeleton-donut-ring::before {
+    inset: 18px;
 }
 .mob-skeleton-donut-center {
     position: absolute;

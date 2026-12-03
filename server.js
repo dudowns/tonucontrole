@@ -1849,6 +1849,16 @@ app.get('/__mobile-grid.png', (req, res) => {
     return res.sendFile(gridPath);
 });
 
+// Preview temporário do mockup do novo Dashboard Mobile
+app.get('/__mobile-dashboard-mockup.jpg', (req, res) => {
+    const mockupPath = path.join(ROOT_DIR, 'src', 'assets', 'images', 'mobile_dashboard_side_by_side_v2.jpg');
+    if (!fs.existsSync(mockupPath)) {
+        return res.status(404).send('Mockup não encontrado');
+    }
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.sendFile(mockupPath);
+});
+
 // ============================================
 // 6. RENDERIZAÇÃO SEGURA DE PÁGINAS E INJEÇÃO DE CONFIGURAÇÃO COM NONCE
 // ============================================
