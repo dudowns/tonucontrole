@@ -1839,6 +1839,16 @@ app.get(['/sw.js', '/tonucontrole/sw.js'], (req, res) => {
     res.sendFile(path.join(ROOT_DIR, 'sw.js'));
 });
 
+// Preview temporário do print com todas as telas mobile juntas
+app.get('/__mobile-grid.png', (req, res) => {
+    const gridPath = path.join(ROOT_DIR, '.aistudio', 'artifacts', 'brain', '442a59cf-d949-4d36-ae05-20856c21ac66', 'mobile_all_grid.png');
+    if (!fs.existsSync(gridPath)) {
+        return res.status(404).send('Preview não encontrado');
+    }
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.sendFile(gridPath);
+});
+
 // ============================================
 // 6. RENDERIZAÇÃO SEGURA DE PÁGINAS E INJEÇÃO DE CONFIGURAÇÃO COM NONCE
 // ============================================
