@@ -2,8 +2,8 @@
 // TONUCONTROLE SERVICE WORKER
 // ============================================
 
-// NOTA: Sincronizar CACHE_NAME com a versão em package.json a cada release
-const CACHE_NAME = 'tonucontrole-v3.3.2';
+// NOTA: Sincronizar CACHE_NAME com a versão a cada release
+const CACHE_NAME = 'tonucontrole-v3.3.3';
 
 const RELATIVE_ASSETS = [
   './',
@@ -32,6 +32,8 @@ const RELATIVE_ASSETS = [
   './css/post-login-transition.css',
   './icons/favicon.svg',
   './icons/logo.png',
+  './icons/logo-natal.png',
+  './icons/icon-natal-192x192.png',
   './icons/icon-72x72.png',
   './icons/icon-96x96.png',
   './icons/icon-128x128.png',
@@ -92,7 +94,7 @@ self.addEventListener('install', (event) => {
       return cache.addAll(urlsToCache).catch((err) => {
         console.warn('SW pre-cache warning:', err);
       });
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
@@ -142,12 +144,18 @@ async function clearSWAppBadge() {
 }
 
 self.addEventListener('message', (event) => {
-  if (event.data === 'skipWaiting') {
+  if (
+    event.data === 'SKIP_WAITING' ||
+    event.data === 'skipWaiting' ||
+    (event.data && event.data.type === 'SKIP_WAITING')
+  ) {
     self.skipWaiting();
   } else if (event.data === 'CLEAR_APP_BADGE' || (event.data && event.data.type === 'CLEAR_APP_BADGE')) {
     clearSWAppBadge();
   } else if (event.data && event.data.type === 'SET_APP_BADGE') {
     setSWAppBadge(event.data.count);
+  } else if (event.data && event.data.type === 'GET_SW_VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: CACHE_NAME });
   }
 });
 
@@ -173,7 +181,9 @@ self.addEventListener('sync', (event) => {
 // PUSH & NOTIFICATION CLICK LISTENERS
 // ============================================
 self.addEventListener('push', (event) => {
-  const defaultIcon = new URL('./icons/icon-192x192.png?v=3.2.2', self.registration.scope).href;
+  const isDecember = new Date().getMonth() === 11;
+  const defaultIconPath = isDecember ? './icons/icon-natal-192x192.png?v=3.3.3' : './icons/icon-192x192.png?v=3.2.2';
+  const defaultIcon = new URL(defaultIconPath, self.registration.scope).href;
   const defaultBadge = new URL('./icons/icon-96x96.png?v=3.2.2', self.registration.scope).href;
   let data = { title: 'TonuControle', body: 'Você tem uma notificação', icon: defaultIcon };
   if (event.data) {
@@ -185,6 +195,7 @@ self.addEventListener('push', (event) => {
     : defaultIcon;
   const badgeCount = Number(data.badgeCount || data.badge_count || 1);
   const tagValue = data.tag || ('tonu-notification-' + Date.now());
+  const isUpdateAnnouncement = data.type === 'app_update' || data.type === 'app-update' || data.checkUpdate === true || String(tagValue).includes('app-update');
 
   // Exibição imediata dentro de event.waitUntil para garantir ciclo de vida no iOS WebKit / Android
   const notificationPromise = self.registration.showNotification(data.title || 'TonuControle', {
@@ -193,32 +204,56 @@ self.addEventListener('push', (event) => {
     badge: defaultBadge,
     tag: tagValue,
     renotify: true,
-    data: { url: data.url || './', badgeCount: badgeCount }
+    requireInteraction: isUpdateAnnouncement,
+    data: {
+      url: data.url || './',
+      badgeCount: badgeCount,
+      type: data.type || (isUpdateAnnouncement ? 'app_update' : 'general'),
+      checkUpdate: isUpdateAnnouncement
+    }
   });
 
   const badgePromise = setSWAppBadge(badgeCount).catch(() => {});
 
-  event.waitUntil(Promise.all([notificationPromise, badgePromise]));
+  const clientNotifyPromise = isUpdateAnnouncement
+    ? self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({ type: 'PWA_PUSH_UPDATE_ANNOUNCEMENT', payload: data });
+        });
+      }).catch(() => {})
+    : Promise.resolve();
+
+  event.waitUntil(Promise.all([notificationPromise, badgePromise, clientNotifyPromise]));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
   const rawUrl = event.notification.data?.url || './';
+  const shouldCheckUpdate = !!event.notification.data?.checkUpdate;
   // Garante que URLs relativas resolvam contra o escopo do PWA (ex: /tonucontrole/)
-  const sanitizedUrl = (typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//'))
+  let sanitizedUrl = (typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//'))
     ? rawUrl.replace(/^\/+/, '')
     : rawUrl;
+  if (shouldCheckUpdate && typeof sanitizedUrl === 'string' && !sanitizedUrl.includes('pwa_update=')) {
+    sanitizedUrl += (sanitizedUrl.includes('?') ? '&' : '?') + 'pwa_update=1';
+  }
   const targetUrl = new URL(sanitizedUrl || './', self.registration.scope).href;
 
   event.waitUntil(
     (async () => {
       // Limpar App Badge nativo com garantia de conclusão antes de fechar o handler
       await clearSWAppBadge();
+      if (shouldCheckUpdate && self.registration && typeof self.registration.update === 'function') {
+        try { await self.registration.update(); } catch (_) {}
+      }
 
       const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       for (const client of clientList) {
         if (client.url.includes(self.registration.scope) && 'focus' in client) {
+          if (shouldCheckUpdate) {
+            client.postMessage({ type: 'PWA_PUSH_UPDATE_ANNOUNCEMENT', payload: event.notification.data });
+          }
           client.navigate(targetUrl);
           return client.focus();
         }

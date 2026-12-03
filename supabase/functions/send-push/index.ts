@@ -262,6 +262,80 @@ Deno.serve(async (req) => {
     }
 
     // ========================================================
+    // CASO 0B: Broadcast de Atualização do App (Admin / Cron)
+    // ========================================================
+    if (body.mode === 'broadcast-update') {
+      if (!isCronOrService) {
+        return new Response(
+          JSON.stringify({ ok: false, error: 'Broadcast de atualização exige CRON_SECRET ou service_role.' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
+        );
+      }
+
+      const updateTitle = body.title || '🎄 Atualização de Natal disponível no TonuControle!';
+      const updateBody = body.body || 'Novo visual natalino com touca de Noel e melhorias prontas. Abra o app e toque em Atualizar agora!';
+      const updateUrl = body.url || 'pages/dashboard.html?pwa_update=1';
+      const updateIcon = body.icon || '/icons/icon-natal-192x192.png';
+      const updateTag = body.tag || 'tonu-app-update';
+
+      const { data: allSubs, error: subsErr } = await supabase
+        .from('push_subscriptions')
+        .select('*');
+      if (subsErr) throw subsErr;
+
+      results.subsFound = allSubs?.length || 0;
+      const loggedUsers = new Set<string>();
+
+      const payloadStr = JSON.stringify({
+        title: updateTitle,
+        body: updateBody,
+        url: updateUrl,
+        icon: updateIcon,
+        tag: updateTag,
+        type: 'app_update',
+        checkUpdate: true
+      });
+
+      for (const sub of allSubs || []) {
+        if (sub.user_id && !loggedUsers.has(sub.user_id)) {
+          loggedUsers.add(sub.user_id);
+          try {
+            await supabase.from('notification_log').insert({
+              user_id: sub.user_id,
+              title: updateTitle,
+              body: updateBody,
+              type: 'app_update',
+              url: updateUrl,
+              icon: updateIcon
+            });
+          } catch (logErr) {
+            console.warn('[send-push] Falha ao gravar notification_log (broadcast-update):', logErr);
+          }
+        }
+
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: sub.keys },
+            payloadStr,
+            pushOptions
+          );
+          results.sent++;
+        } catch (pushErr: any) {
+          results.failed++;
+          if (pushErr.statusCode === 410 || pushErr.statusCode === 404) {
+            await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+            results.removed++;
+          }
+        }
+      }
+
+      return new Response(
+        JSON.stringify({ ok: true, mode: 'broadcast-update', usersLogged: loggedUsers.size, ...results }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      );
+    }
+
+    // ========================================================
     // CASO 1: Envio Direto / Teste Personalizado
     // ========================================================
     if (body.title) {

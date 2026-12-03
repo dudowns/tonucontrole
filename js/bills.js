@@ -148,6 +148,13 @@
             if (typeof window !== 'undefined') window.currentUser = user;
             console.log('✅ Contas: Usuário autenticado:', currentUser.email);
 
+            const savedTheme = localStorage.getItem('tonu_theme') || 'light';
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.querySelector('.theme-toggle-btn i')?.classList.replace('fa-moon', 'fa-sun');
+            }
+
             setupStaticUIListeners();
             setupFilters();
 
@@ -260,9 +267,9 @@
         const container = document.getElementById('billsContainer');
         if (container) {
             container.innerHTML = `
-                <div style="text-align:center;padding:40px;">
+                <div class="bills-empty-spinner-card">
                     <span class="spinner"></span>
-                    <p style="color:var(--color-text-muted,#94a3b8);margin-top:10px;font-size:13px;">Carregando contas de ${MONTH_NAMES[currentMonth]}...</p>
+                    <p class="bills-loading-msg">Carregando contas de ${MONTH_NAMES[currentMonth]}...</p>
                 </div>
             `;
         }
@@ -330,10 +337,10 @@
             console.error('❌ Erro ao carregar contas:', err);
             if (container) {
                 container.innerHTML = `
-                    <div style="text-align:center;padding:30px;color:var(--color-danger,#ff7675);">
-                        <i class="fas fa-exclamation-triangle" style="font-size:28px;margin-bottom:8px;"></i>
+                    <div class="bills-error-card">
+                        <i class="fas fa-exclamation-triangle bills-error-icon"></i>
                         <p>Erro ao conectar com o banco de dados de contas.</p>
-                        <button type="button" class="btn btn-outline btn-sm" data-bill-action="retry" style="margin-top:8px;">Tentar Novamente</button>
+                        <button type="button" class="btn btn-outline btn-sm bills-error-retry" data-bill-action="retry">Tentar Novamente</button>
                     </div>
                 `;
                 bindBillsContainerDelegation(container);
@@ -448,6 +455,7 @@
         });
 
         if (activeCount > 0) {
+            banner.classList.remove('hidden');
             banner.style.display = 'flex';
             const countEl = document.getElementById('bannerInstallmentActiveCount');
             const detailsEl = document.getElementById('bannerInstallmentDetails');
@@ -459,6 +467,7 @@
                 detailsEl.textContent = `Total de parcelas restantes a vencer: ${totalRemainingInstallments} • Saldo restante a quitar: ${formatCurrency(totalRemainingDebt)}`;
             }
         } else {
+            banner.classList.add('hidden');
             banner.style.display = 'none';
         }
     }
@@ -788,10 +797,10 @@
 
         if (bills.length === 0) {
             container.innerHTML = `
-                <div class="card" style="text-align:center;padding:48px 20px;background:var(--color-surface,#fff);border-radius:16px;border:1px solid var(--color-border,#e2e8f0);">
-                    <div style="font-size:42px;margin-bottom:12px;opacity:0.8;">📋</div>
-                    <h4 style="font-size:16px;font-weight:700;margin:0 0 6px 0;color:var(--color-text,#2d3436);">Nenhuma conta encontrada</h4>
-                    <p style="color:var(--color-text-muted,#94a3b8);font-size:13px;margin:0 auto 16px auto;max-width:360px;">
+                <div class="card bills-empty-card">
+                    <div class="bills-empty-emoji">📋</div>
+                    <h4 class="bills-empty-title">Nenhuma conta encontrada</h4>
+                    <p class="bills-empty-desc">
                         Não há contas cadastradas para este filtro no mês de ${MONTH_NAMES[currentMonth]}.
                     </p>
                     <button type="button" class="btn btn-primary btn-sm" data-bill-action="new">
@@ -873,7 +882,7 @@
                 // Cálculo de urgência / dias restantes
                 let daysBadge = '';
                 if (isPaid) {
-                    daysBadge = `<span class="days-left" style="color:#00B894;"><i class="fas fa-check"></i> Pago</span>`;
+                    daysBadge = `<span class="days-left paid"><i class="fas fa-check"></i> Pago</span>`;
                 } else if (dueDateVal) {
                     const dueDate = safeParseLocalDate(dueDateVal);
                     const diffDays = Math.round((dueDate - todayDate) / 86400000);
@@ -885,9 +894,9 @@
                     } else if (diffDays === 1) {
                         daysBadge = `<span class="days-left urgent"><i class="fas fa-clock"></i> Vence amanhã</span>`;
                     } else if (diffDays <= 3) {
-                        daysBadge = `<span class="days-left" style="color:#d97706;"><i class="fas fa-clock"></i> Vence em ${diffDays} dias</span>`;
+                        daysBadge = `<span class="days-left soon"><i class="fas fa-clock"></i> Vence em ${diffDays} dias</span>`;
                     } else {
-                        daysBadge = `<span class="days-left" style="color:var(--color-text-muted,#94a3b8);">Vence em ${diffDays} dias</span>`;
+                        daysBadge = `<span class="days-left future">Vence em ${diffDays} dias</span>`;
                     }
                 }
 
@@ -912,11 +921,11 @@
                         </button>
                         <div class="bill-card clean-list-card ${isOverdue ? 'overdue' : ''} ${isSelected ? 'selected' : ''}" id="bill_item_${safeBillId}" data-swipe-content>
                             ${isSelectionMode ? `
-                                <div class="bill-select-box" style="margin-top:6px; display:flex; align-items:center;">
-                                    <input type="checkbox" class="bill-checkbox" data-id="${safeBillId}" ${isSelected ? 'checked' : ''} style="width:20px; height:20px; cursor:pointer; accent-color:var(--color-primary,#4338CA);">
+                                <div class="bill-select-box">
+                                    <input type="checkbox" class="bill-checkbox" data-id="${safeBillId}" ${isSelected ? 'checked' : ''}>
                                 </div>
                             ` : ''}
-                            <div class="mobile-icon-squircle" style="background:${squircleBg}; color:${catColor};" title="${sanitize(cleanCatName)}">
+                            <div class="mobile-icon-squircle" data-squircle-bg="${sanitize(squircleBg)}" data-squircle-color="${sanitize(catColor)}" title="${sanitize(cleanCatName)}">
                                 <i class="fas ${catIcon}" aria-hidden="true"></i>
                             </div>
                             <div class="clean-card-body">
@@ -942,11 +951,11 @@
                                         <div class="bill-actions">
                                             ${(parseInt(b.installments, 10) > 1 || (b.description && /\(\d+\/\d+\)/.test(b.description))) ? `
                                                 <button type="button" class="btn-icon-sm" data-bill-action="anticipate" data-bill-id="${safeBillId}" title="Antecipar / Quitar Parcelas Futuras">
-                                                    <i class="fas fa-forward-step" style="color:#0284c7;"></i>
+                                                    <i class="fas fa-forward-step bill-action-icon--anticipate"></i>
                                                 </button>
                                             ` : ''}
                                             <button type="button" class="btn-icon-sm" data-bill-action="edit" data-bill-id="${safeBillId}" title="Editar conta">
-                                                <i class="fas fa-pencil-alt" style="color:var(--color-primary,#4338CA);"></i>
+                                                <i class="fas fa-pencil-alt bill-action-icon--edit"></i>
                                             </button>
                                             <button type="button" class="btn-icon-sm text-danger" data-bill-action="delete" data-bill-id="${safeBillId}" title="Excluir conta">
                                                 <i class="fas fa-trash"></i>
@@ -961,8 +970,8 @@
                                 </div>
                                 <div class="clean-card-bottom">
                                     <span>
-                                        <i class="far fa-calendar-alt" style="margin-right:4px;" aria-hidden="true"></i>Venc: ${formatDate(dueDateVal)}
-                                        ${b.notes ? ` • <span style="font-style:italic;" title="${sanitize(b.notes)}"><i class="fas fa-info-circle" style="margin-right:3px;"></i>${sanitize(b.notes)}</span>` : ''}
+                                        <i class="far fa-calendar-alt bills-card-cal-icon" aria-hidden="true"></i>Venc: ${formatDate(dueDateVal)}
+                                        ${b.notes ? ` • <span class="bills-card-notes" title="${sanitize(b.notes)}"><i class="fas fa-info-circle bills-card-notes-icon"></i>${sanitize(b.notes)}</span>` : ''}
                                     </span>
                                     ${daysBadge}
                                 </div>
@@ -980,6 +989,10 @@
 
         html += '</div>';
         container.innerHTML = html;
+        container.querySelectorAll('.mobile-icon-squircle[data-squircle-bg]').forEach((el) => {
+            if (el.dataset.squircleBg) el.style.background = el.dataset.squircleBg;
+            if (el.dataset.squircleColor) el.style.color = el.dataset.squircleColor;
+        });
         bindBillsContainerDelegation(container);
         if (typeof window.TonuSetupSwipe === 'function') {
             window.TonuSetupSwipe();
@@ -1544,10 +1557,12 @@
         if (!footer) return;
 
         if (!isSelectionMode) {
+            footer.classList.add('hidden');
             footer.style.display = 'none';
             return;
         }
 
+        footer.classList.remove('hidden');
         footer.style.display = 'flex';
         const count = selectedBillIds.size;
         let sum = 0;
@@ -1586,7 +1601,10 @@
         if (label) label.textContent = 'Selecionar';
 
         const footer = document.getElementById('billsSelectionFooter');
-        if (footer) footer.style.display = 'none';
+        if (footer) {
+            footer.classList.add('hidden');
+            footer.style.display = 'none';
+        }
 
         applyFiltersAndRender();
     }

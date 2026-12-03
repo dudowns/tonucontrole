@@ -1628,9 +1628,17 @@
     window.loadTransactions = loadTransactions;
     window.TonuAutoClassify = TonuAutoClassify;
 
-    // Atalhos Rápidos (App Shortcuts PWA)
+    // Atalhos Rápidos (App Shortcuts PWA) & Inicialização de Tema
     if (typeof window !== 'undefined') {
         window.addEventListener('DOMContentLoaded', () => {
+            try {
+                const savedTheme = localStorage.getItem('tonu_theme') || 'light';
+                if (savedTheme === 'dark') {
+                    document.body.classList.add('dark-theme');
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    document.querySelector('.theme-toggle-btn i')?.classList.replace('fa-moon', 'fa-sun');
+                }
+            } catch (_) {}
             try {
                 const params = new URLSearchParams(window.location.search);
                 const action = params.get('action');

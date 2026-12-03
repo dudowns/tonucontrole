@@ -351,93 +351,91 @@
             const warningCount = progressList.filter(p => p.isWarning).length;
 
             const modalHtml = `
-            <div id="tonuBudgetModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.82); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(6px); font-family:'Inter',sans-serif;">
-                <div style="background:#ffffff; border-radius:20px; max-width:680px; width:100%; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.35); border:1px solid #e2e8f0; overflow:hidden;">
+            <div id="tonuBudgetModal" class="tonu-ui-overlay">
+                <div class="tonu-ui-modal tonu-ui-modal--lg" role="dialog" aria-modal="true" aria-labelledby="tonuBudgetModalTitle">
                     
                     <!-- HEADER -->
-                    <div style="padding:18px 24px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:flex-start; background:#ffffff;">
-                        <div>
-                            <div style="display:flex; align-items:center; gap:8px;">
-                                <div style="width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg, #3730A3, #4F46E5); color:#ffffff; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 4px 10px rgba(67,56,202,0.25);">
-                                    <i class="fas fa-bullseye"></i>
-                                </div>
-                                <div>
-                                    <h3 style="font-size:18px; font-weight:800; color:#0f172a; margin:0;">
-                                        Limites & Tetos por Categoria
-                                    </h3>
-                                    <p style="font-size:12px; color:#64748b; margin:2px 0 0 0;">
-                                        Estipule limites mensais e receba notificações automáticas se chegar perto ou ultrapassar.
-                                    </p>
-                                </div>
+                    <div class="tonu-ui-modal-header">
+                        <div class="tonu-ui-modal-title-wrap">
+                            <div class="tonu-ui-modal-badge-icon">
+                                <i class="fas fa-bullseye"></i>
+                            </div>
+                            <div>
+                                <h3 id="tonuBudgetModalTitle" class="tonu-ui-modal-title">
+                                    Limites & Tetos por Categoria
+                                </h3>
+                                <p class="tonu-ui-modal-sub">
+                                    Estipule limites mensais e receba notificações automáticas se chegar perto ou ultrapassar.
+                                </p>
                             </div>
                         </div>
-                        <button onclick="document.getElementById('tonuBudgetModal').remove()" style="background:none; border:none; font-size:24px; cursor:pointer; color:#94a3b8; line-height:1; padding:4px;" title="Fechar">&times;</button>
+                        <button type="button" class="tonu-ui-modal-close" data-budget-action="close" title="Fechar" aria-label="Fechar">&times;</button>
                     </div>
 
                     <!-- STATS BAR -->
-                    <div style="padding:12px 24px; background:#f8fafc; border-bottom:1px solid #e2e8f0; display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; font-size:12px;">
-                        <div style="background:#ffffff; padding:10px 14px; border-radius:10px; border:1px solid #e2e8f0;">
-                            <span style="color:#64748b; display:block; font-size:11px;">Teto Total Definido</span>
-                            <strong style="color:#0f172a; font-size:15px; font-weight:700;">${formatMoney(totalBudget)}</strong>
+                    <div class="tonu-ft-stats-bar">
+                        <div class="tonu-ui-stat-card">
+                            <span class="tonu-ui-stat-label">Teto Total Definido</span>
+                            <strong class="tonu-ui-stat-value">${formatMoney(totalBudget)}</strong>
                         </div>
-                        <div style="background:#ffffff; padding:10px 14px; border-radius:10px; border:1px solid #e2e8f0;">
-                            <span style="color:#64748b; display:block; font-size:11px;">Gasto Total no Mês</span>
-                            <strong style="color:${totalSpentInBudgeted > totalBudget && totalBudget > 0 ? '#ff7675' : '#00b894'}; font-size:15px; font-weight:700;">
+                        <div class="tonu-ui-stat-card">
+                            <span class="tonu-ui-stat-label">Gasto Total no Mês</span>
+                            <strong class="tonu-ui-stat-value ${totalSpentInBudgeted > totalBudget && totalBudget > 0 ? 'tonu-text-danger' : 'tonu-text-success'}">
                                 ${formatMoney(totalSpent)}
                             </strong>
                         </div>
-                        <div style="background:#ffffff; padding:10px 14px; border-radius:10px; border:1px solid #e2e8f0;">
-                            <span style="color:#64748b; display:block; font-size:11px;">Status de Alertas</span>
-                            <div style="display:flex; gap:6px; align-items:center; margin-top:2px;">
-                                ${exceededCount > 0 ? `<span style="background:#fee2e2; color:#dc2626; padding:2px 6px; border-radius:6px; font-size:11px; font-weight:700;">🚨 ${exceededCount} estourado(s)</span>` : ''}
-                                ${warningCount > 0 ? `<span style="background:#fef3c7; color:#d97706; padding:2px 6px; border-radius:6px; font-size:11px; font-weight:700;">⚠️ ${warningCount} perto</span>` : ''}
-                                ${exceededCount === 0 && warningCount === 0 ? `<span style="background:#dcfce7; color:#16a34a; padding:2px 6px; border-radius:6px; font-size:11px; font-weight:700;">✅ Tudo no limite</span>` : ''}
+                        <div class="tonu-ui-stat-card">
+                            <span class="tonu-ui-stat-label">Status de Alertas</span>
+                            <div class="tonu-ft-status-row">
+                                ${exceededCount > 0 ? `<span class="tonu-pill-status tonu-pill-status--danger">🚨 ${exceededCount} estourado(s)</span>` : ''}
+                                ${warningCount > 0 ? `<span class="tonu-pill-status tonu-pill-status--warning">⚠️ ${warningCount} perto</span>` : ''}
+                                ${exceededCount === 0 && warningCount === 0 ? `<span class="tonu-pill-status tonu-pill-status--success">✅ Tudo no limite</span>` : ''}
                             </div>
                         </div>
                     </div>
 
                     <!-- CONTROLS & FILTER BAR -->
-                    <div style="padding:12px 24px; background:#ffffff; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-                        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:200px;">
-                            <div style="position:relative; width:100%; max-width:240px;">
-                                <i class="fas fa-search" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#94a3b8; font-size:12px;"></i>
-                                <input type="text" id="budgetSearchInput" placeholder="Buscar categoria..." oninput="TonuBudget.filterList()" style="width:100%; padding:6px 10px 6px 30px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px;">
+                    <div class="tonu-ft-toolbar">
+                        <div class="tonu-ft-toolbar-left">
+                            <div class="tonu-ft-search-wrap">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="budgetSearchInput" class="tonu-ft-search-input" placeholder="Buscar categoria...">
                             </div>
-                            <div style="display:flex; gap:4px;">
-                                <button type="button" class="btn-budget-filter active" id="btnFilterAll" onclick="TonuBudget.setFilter('all')" style="padding:5px 9px; border-radius:6px; font-size:11px; font-weight:600; cursor:pointer; background:#4338CA; color:#fff; border:none;">Todas (${progressList.length})</button>
-                                <button type="button" class="btn-budget-filter" id="btnFilterActive" onclick="TonuBudget.setFilter('active')" style="padding:5px 9px; border-radius:6px; font-size:11px; font-weight:600; cursor:pointer; background:#f1f5f9; color:#475569; border:1px solid #e2e8f0;">Com Limite (${activeBudgets.length})</button>
-                                <button type="button" class="btn-budget-filter" id="btnFilterAlerts" onclick="TonuBudget.setFilter('alerts')" style="padding:5px 9px; border-radius:6px; font-size:11px; font-weight:600; cursor:pointer; background:#f1f5f9; color:#475569; border:1px solid #e2e8f0;">Alertas (${exceededCount + warningCount})</button>
+                            <div class="tonu-ft-filter-group">
+                                <button type="button" class="btn-budget-filter active" id="btnFilterAll" data-budget-filter="all">Todas (${progressList.length})</button>
+                                <button type="button" class="btn-budget-filter" id="btnFilterActive" data-budget-filter="active">Com Limite (${activeBudgets.length})</button>
+                                <button type="button" class="btn-budget-filter" id="btnFilterAlerts" data-budget-filter="alerts">Alertas (${exceededCount + warningCount})</button>
                             </div>
                         </div>
 
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <label style="font-size:11px; color:#64748b; font-weight:600;">Alertar a:</label>
-                            <select id="budgetThresholdSelect" onchange="TonuBudget.updateThreshold('${userId}', this.value)" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:11px; font-weight:600;">
+                        <div class="tonu-ft-toolbar-right">
+                            <label for="budgetThresholdSelect" class="tonu-ft-threshold-label">Alertar a:</label>
+                            <select id="budgetThresholdSelect" class="tonu-ft-threshold-select">
                                 <option value="70" ${currentThreshold === 70 ? 'selected' : ''}>70% do teto</option>
                                 <option value="80" ${currentThreshold === 80 ? 'selected' : ''}>80% do teto (Padrão)</option>
                                 <option value="85" ${currentThreshold === 85 ? 'selected' : ''}>85% do teto</option>
                                 <option value="90" ${currentThreshold === 90 ? 'selected' : ''}>90% do teto</option>
                             </select>
 
-                            <button type="button" onclick="TonuBudget.openNewCategoryModal('${userId}')" style="background:#EEF2FF; color:#4338CA; border:1px solid #C7D2FE; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                            <button type="button" class="tonu-ft-new-cat-btn" data-budget-action="new-category">
                                 <i class="fas fa-plus"></i> Nova Categoria
                             </button>
                         </div>
                     </div>
 
                     <!-- CATEGORIES LIST -->
-                    <div id="budgetCategoryListContainer" style="flex:1; overflow-y:auto; padding:16px 24px; max-height:440px; display:flex; flex-direction:column; gap:12px;">
+                    <div id="budgetCategoryListContainer" class="tonu-ft-list-scroll">
                         ${this.renderCategoryRows(userId, progressList)}
                     </div>
 
                     <!-- FOOTER -->
-                    <div style="padding:14px 24px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
-                        <span style="font-size:12px; color:#64748b;">
-                            <i class="fas fa-info-circle" style="color:#4338CA;"></i> Deixe em branco ou 0 para desativar o limite.
+                    <div class="tonu-ui-modal-footer">
+                        <span class="tonu-ft-footer-hint">
+                            <i class="fas fa-info-circle"></i> Deixe em branco ou 0 para desativar o limite.
                         </span>
-                        <div style="display:flex; gap:10px;">
-                            <button class="btn btn-outline btn-sm" onclick="document.getElementById('tonuBudgetModal').remove()">Fechar</button>
-                            <button class="btn btn-primary btn-sm" onclick="TonuBudget.saveBudgetsFromModal('${userId}', ${JSON.stringify(progressList.map(p => ({ id: p.categoryId, name: p.name }))).replace(/"/g, '&quot;')})">
+                        <div class="tonu-ui-modal-footer-actions">
+                            <button type="button" class="btn btn-outline btn-sm" data-budget-action="close">Fechar</button>
+                            <button type="button" class="btn btn-primary btn-sm" data-budget-action="save">
                                 <i class="fas fa-save"></i> Salvar Limites
                             </button>
                         </div>
@@ -450,73 +448,128 @@
             this.currentSaveCallback = onSaveCallback;
             this.currentProgressList = progressList;
             this.currentFilter = 'all';
+
+            const modalEl = document.getElementById('tonuBudgetModal');
+            if (modalEl) {
+                modalEl.querySelectorAll('.tonu-budget-cat-icon[data-cat-color]').forEach(el => {
+                    el.style.backgroundColor = el.getAttribute('data-cat-color') || '#4338CA';
+                });
+                modalEl.querySelectorAll('.tonu-budget-progress-fill[data-pct]').forEach(el => {
+                    const pct = parseFloat(el.getAttribute('data-pct')) || 0;
+                    el.style.width = `${pct}%`;
+                });
+
+                const searchInput = modalEl.querySelector('#budgetSearchInput');
+                if (searchInput) {
+                    searchInput.addEventListener('input', () => this.filterList());
+                }
+
+                const thresholdSelect = modalEl.querySelector('#budgetThresholdSelect');
+                if (thresholdSelect) {
+                    thresholdSelect.addEventListener('change', (e) => {
+                        this.updateThreshold(userId, e.target.value);
+                    });
+                }
+
+                modalEl.addEventListener('click', (e) => {
+                    if (e.target === modalEl) {
+                        modalEl.remove();
+                        return;
+                    }
+                    const filterBtn = e.target.closest('[data-budget-filter]');
+                    if (filterBtn) {
+                        this.setFilter(filterBtn.getAttribute('data-budget-filter'));
+                        return;
+                    }
+                    const presetBtn = e.target.closest('[data-preset-target]');
+                    if (presetBtn) {
+                        const targetId = presetBtn.getAttribute('data-preset-target');
+                        const val = presetBtn.getAttribute('data-preset-val');
+                        const targetInput = document.getElementById(targetId);
+                        if (targetInput && val !== null) targetInput.value = val;
+                        return;
+                    }
+                    const actionBtn = e.target.closest('[data-budget-action]');
+                    if (!actionBtn) return;
+                    const action = actionBtn.getAttribute('data-budget-action');
+                    if (action === 'close') {
+                        modalEl.remove();
+                    } else if (action === 'new-category') {
+                        this.openNewCategoryModal(userId);
+                    } else if (action === 'save') {
+                        const cats = (this.currentProgressList || []).map(p => ({ id: p.categoryId, name: p.name }));
+                        this.saveBudgetsFromModal(userId, cats);
+                    }
+                });
+            }
         }
 
         renderCategoryRows(userId, progressList) {
             if (!progressList || progressList.length === 0) {
-                return '<div style="padding:32px; text-align:center; color:#94a3b8; font-size:13px;">Nenhuma categoria encontrada. Clique em "+ Nova Categoria" acima para criar uma!</div>';
+                return '<div class="tonu-ft-empty-state">Nenhuma categoria encontrada. Clique em "+ Nova Categoria" acima para criar uma!</div>';
             }
 
             return progressList.map(prog => {
-                const barColor = prog.isExceeded ? '#ff7675' : (prog.isWarning ? '#fdcb6e' : '#00b894');
+                const stateClass = prog.isExceeded ? 'is-exceeded' : (prog.isWarning ? 'is-warning' : '');
+                const fillStateClass = prog.isExceeded ? 'exceeded' : (prog.isWarning ? 'warning' : 'normal');
                 const badgeHtml = prog.isExceeded
-                    ? `<span style="background:#fee2e2; color:#dc2626; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:800;">🚨 LIMITE ESTOURADO (+${formatMoney(prog.exceededBy)})</span>`
+                    ? `<span class="tonu-pill-status tonu-pill-status--danger">🚨 LIMITE ESTOURADO (+${formatMoney(prog.exceededBy)})</span>`
                     : (prog.isWarning
-                        ? `<span style="background:#fef3c7; color:#d97706; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:800;">⚠️ ${prog.percentage.toFixed(0)}% CONSUMIDO (Perto)</span>`
-                        : (prog.limit > 0 ? `<span style="background:#dcfce7; color:#16a34a; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:700;">✅ Dentro do Limite</span>` : ''));
+                        ? `<span class="tonu-pill-status tonu-pill-status--warning">⚠️ ${prog.percentage.toFixed(0)}% CONSUMIDO (Perto)</span>`
+                        : (prog.limit > 0 ? `<span class="tonu-pill-status tonu-pill-status--success">✅ Dentro do Limite</span>` : ''));
 
                 const pctWidth = Math.min(Math.max(prog.percentage, 0), 100);
 
                 return `
-                <div class="budget-cat-row" data-cat-id="${prog.categoryId}" data-cat-name="${prog.name.toLowerCase()}" data-has-limit="${prog.limit > 0}" data-is-alert="${prog.isExceeded || prog.isWarning}" style="padding:14px 16px; background:#ffffff; border:1px solid ${prog.isExceeded ? '#fca5a5' : (prog.isWarning ? '#fde68a' : '#e2e8f0')}; border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,0.02); transition:all 0.2s ease;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+                <div class="budget-cat-row ${stateClass}" data-cat-id="${prog.categoryId}" data-cat-name="${prog.name.toLowerCase()}" data-has-limit="${prog.limit > 0}" data-is-alert="${prog.isExceeded || prog.isWarning}">
+                    <div class="tonu-budget-row-top">
                         
                         <!-- LEFT INFO -->
-                        <div style="display:flex; align-items:center; gap:12px; min-width:200px;">
-                            <div style="width:38px; height:38px; border-radius:10px; background:${prog.color || '#4338CA'}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;">
+                        <div class="tonu-budget-cat-info">
+                            <div class="tonu-budget-cat-icon" data-cat-color="${prog.color || '#4338CA'}">
                                 <i class="fas ${prog.icon || 'fa-tag'}"></i>
                             </div>
                             <div>
-                                <div style="display:flex; align-items:center; gap:8px;">
-                                    <strong style="font-size:14px; color:#0f172a;">${prog.name}</strong>
+                                <div class="tonu-budget-cat-head">
+                                    <strong class="tonu-budget-cat-name">${prog.name}</strong>
                                     ${badgeHtml}
                                 </div>
-                                <div style="font-size:12px; color:#64748b; margin-top:2px;">
-                                    Gasto no mês: <strong style="color:#0f172a;">${formatMoney(prog.spent)}</strong>
-                                    ${prog.limit > 0 ? ` • Restante: <span style="color:${prog.isExceeded ? '#dc2626' : '#16a34a'}; font-weight:600;">${prog.isExceeded ? 'R$ 0,00' : formatMoney(prog.remaining)}</span>` : ''}
+                                <div class="tonu-budget-cat-meta">
+                                    Gasto no mês: <strong>${formatMoney(prog.spent)}</strong>
+                                    ${prog.limit > 0 ? ` • Restante: <span class="${prog.isExceeded ? 'tonu-text-danger' : 'tonu-text-success'} tonu-font-semibold">${prog.isExceeded ? 'R$ 0,00' : formatMoney(prog.remaining)}</span>` : ''}
                                 </div>
                             </div>
                         </div>
 
                         <!-- RIGHT INPUT -->
-                        <div style="display:flex; align-items:center; gap:6px;">
-                            <span style="font-size:12px; color:#64748b; font-weight:600;">Limite Mensal:</span>
-                            <div style="position:relative; width:130px;">
-                                <span style="position:absolute; left:8px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:#64748b;">R$</span>
-                                <input type="number" step="10" min="0" id="budget_input_${prog.categoryId}" value="${prog.limit || ''}" placeholder="Sem limite" style="width:100%; padding:7px 8px 7px 28px; border-radius:8px; border:1px solid #cbd5e1; font-size:13px; font-weight:700; color:#0f172a; text-align:right;">
+                        <div class="tonu-budget-controls">
+                            <span class="tonu-budget-limit-label">Limite Mensal:</span>
+                            <div class="tonu-budget-input-wrap">
+                                <span class="tonu-budget-input-prefix">R$</span>
+                                <input type="number" step="10" min="0" id="budget_input_${prog.categoryId}" class="tonu-budget-input" value="${prog.limit || ''}" placeholder="Sem limite">
                             </div>
                             <!-- PRESETS -->
-                            <div style="display:flex; gap:2px;">
-                                <button type="button" title="Definir R$ 100" onclick="document.getElementById('budget_input_${prog.categoryId}').value='100'" style="padding:4px 6px; font-size:10px; font-weight:600; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:4px; cursor:pointer; color:#475569;">100</button>
-                                <button type="button" title="Definir R$ 250" onclick="document.getElementById('budget_input_${prog.categoryId}').value='250'" style="padding:4px 6px; font-size:10px; font-weight:600; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:4px; cursor:pointer; color:#475569;">250</button>
-                                <button type="button" title="Definir R$ 500" onclick="document.getElementById('budget_input_${prog.categoryId}').value='500'" style="padding:4px 6px; font-size:10px; font-weight:600; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:4px; cursor:pointer; color:#475569;">500</button>
+                            <div class="tonu-budget-presets">
+                                <button type="button" class="tonu-budget-preset-btn" title="Definir R$ 100" data-preset-target="budget_input_${prog.categoryId}" data-preset-val="100">100</button>
+                                <button type="button" class="tonu-budget-preset-btn" title="Definir R$ 250" data-preset-target="budget_input_${prog.categoryId}" data-preset-val="250">250</button>
+                                <button type="button" class="tonu-budget-preset-btn" title="Definir R$ 500" data-preset-target="budget_input_${prog.categoryId}" data-preset-val="500">500</button>
                             </div>
                         </div>
                     </div>
 
                     <!-- PROGRESS BAR -->
                     ${prog.limit > 0 ? `
-                    <div style="margin-top:6px;">
-                        <div style="width:100%; height:7px; background:#e2e8f0; border-radius:99px; overflow:hidden;">
-                            <div style="width:${pctWidth}%; height:100%; background:${barColor}; border-radius:99px; transition:width 0.3s ease;"></div>
+                    <div class="tonu-budget-progress-wrap">
+                        <div class="tonu-budget-progress-track">
+                            <div class="tonu-budget-progress-fill ${fillStateClass}" data-pct="${pctWidth}"></div>
                         </div>
-                        <div style="display:flex; justify-content:space-between; font-size:11px; color:#64748b; margin-top:4px;">
+                        <div class="tonu-budget-progress-meta">
                             <span>${prog.percentage.toFixed(0)}% do limite consumido</span>
-                            <span>${prog.isExceeded ? `<strong style="color:#dc2626;">Estourou o teto em ${formatMoney(prog.exceededBy)}</strong>` : `Teto: ${formatMoney(prog.limit)}`}</span>
+                            <span>${prog.isExceeded ? `<strong class="tonu-text-danger">Estourou o teto em ${formatMoney(prog.exceededBy)}</strong>` : `Teto: ${formatMoney(prog.limit)}`}</span>
                         </div>
                     </div>
                     ` : `
-                    <div style="font-size:11px; color:#94a3b8; font-style:italic; margin-top:4px;">
+                    <div class="tonu-budget-unconfigured">
                         Nenhum teto configurado para esta categoria. Defina um valor ao lado para receber alertas.
                     </div>
                     `}
@@ -535,34 +588,21 @@
                 const hasLimit = row.getAttribute('data-has-limit') === 'true';
                 const isAlert = row.getAttribute('data-is-alert') === 'true';
 
-                let matchesSearch = !query || name.includes(query);
+                const matchesSearch = !query || name.includes(query);
                 let matchesFilter = true;
 
                 if (filter === 'active') matchesFilter = hasLimit;
                 else if (filter === 'alerts') matchesFilter = isAlert;
 
-                if (matchesSearch && matchesFilter) {
-                    row.style.display = 'block';
-                } else {
-                    row.style.display = 'none';
-                }
+                row.classList.toggle('hidden', !(matchesSearch && matchesFilter));
             });
         }
 
         setFilter(filterType) {
             this.currentFilter = filterType;
             document.querySelectorAll('.btn-budget-filter').forEach(b => {
-                b.style.background = '#f1f5f9';
-                b.style.color = '#475569';
-                b.style.border = '1px solid #e2e8f0';
+                b.classList.toggle('active', b.getAttribute('data-budget-filter') === filterType);
             });
-
-            const activeBtn = document.getElementById(filterType === 'all' ? 'btnFilterAll' : (filterType === 'active' ? 'btnFilterActive' : 'btnFilterAlerts'));
-            if (activeBtn) {
-                activeBtn.style.background = '#4338CA';
-                activeBtn.style.color = '#ffffff';
-                activeBtn.style.border = 'none';
-            }
 
             this.filterList();
         }
@@ -675,55 +715,60 @@
             const projection = this.calculateProjection(currentBalance, transactions, bills, 30);
 
             const modalHtml = `
-            <div id="tonuCashFlowModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.8); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(6px); font-family:'Inter',sans-serif;">
-                <div style="background:#ffffff; border-radius:20px; max-width:700px; width:100%; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.3); border:1px solid #e2e8f0; overflow:hidden;">
+            <div id="tonuCashFlowModal" class="tonu-ui-overlay">
+                <div class="tonu-ui-modal tonu-ui-modal--lg" role="dialog" aria-modal="true" aria-labelledby="tonuCashFlowTitle">
                     
-                    <div style="padding:20px 24px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <h3 style="font-size:18px; font-weight:800; color:#0f172a; margin:0 0 4px 0;">
-                                <i class="fas fa-chart-line" style="color:#0984e3; margin-right:8px;"></i> Projeção de Fluxo de Caixa (30 Dias)
-                            </h3>
-                            <p style="font-size:12px; color:#64748b; margin:0;">Simulação de saldo futuro considerando contas a vencer e receitas previstas.</p>
+                    <div class="tonu-ui-modal-header">
+                        <div class="tonu-ui-modal-title-wrap">
+                            <div class="tonu-ui-modal-badge-icon tonu-ui-modal-badge-icon--info">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div>
+                                <h3 id="tonuCashFlowTitle" class="tonu-ui-modal-title">
+                                    Projeção de Fluxo de Caixa (30 Dias)
+                                </h3>
+                                <p class="tonu-ui-modal-sub">Simulação de saldo futuro considerando contas a vencer e receitas previstas.</p>
+                            </div>
                         </div>
-                        <button onclick="document.getElementById('tonuCashFlowModal').remove()" style="background:none; border:none; font-size:22px; cursor:pointer; color:#94a3b8;">&times;</button>
+                        <button type="button" class="tonu-ui-modal-close" data-cf-close aria-label="Fechar">&times;</button>
                     </div>
 
-                    <div style="padding:16px 24px; background:#f8fafc; border-bottom:1px solid #e2e8f0; display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
-                        <div style="background:#ffffff; padding:12px 14px; border-radius:12px; border:1px solid #e2e8f0;">
-                            <div style="font-size:11px; color:#64748b; margin-bottom:2px;">Saldo Atual</div>
-                            <div style="font-size:16px; font-weight:700; color:#0f172a;">${formatMoney(projection.currentBalance)}</div>
+                    <div class="tonu-ft-stats-bar tonu-ui-grid-3">
+                        <div class="tonu-ui-stat-card">
+                            <span class="tonu-ui-stat-label">Saldo Atual</span>
+                            <div class="tonu-ui-stat-value">${formatMoney(projection.currentBalance)}</div>
                         </div>
-                        <div style="background:#ffffff; padding:12px 14px; border-radius:12px; border:1px solid #e2e8f0;">
-                            <div style="font-size:11px; color:#64748b; margin-bottom:2px;">Saldo em 30 Dias</div>
-                            <div style="font-size:16px; font-weight:700; color:${projection.finalBalance >= 0 ? '#00b894' : '#ff7675'};">
+                        <div class="tonu-ui-stat-card">
+                            <span class="tonu-ui-stat-label">Saldo em 30 Dias</span>
+                            <div class="tonu-ui-stat-value ${projection.finalBalance >= 0 ? 'tonu-text-success' : 'tonu-text-danger'}">
                                 ${formatMoney(projection.finalBalance)}
                             </div>
                         </div>
-                        <div style="background:#ffffff; padding:12px 14px; border-radius:12px; border:1px solid #e2e8f0;">
-                            <div style="font-size:11px; color:#64748b; margin-bottom:2px;">Menor Saldo Previsto</div>
-                            <div style="font-size:16px; font-weight:700; color:${projection.minBalance >= 0 ? '#0984e3' : '#e17055'};">
+                        <div class="tonu-ui-stat-card">
+                            <span class="tonu-ui-stat-label">Menor Saldo Previsto</span>
+                            <div class="tonu-ui-stat-value ${projection.minBalance >= 0 ? 'tonu-text-primary' : 'tonu-text-warning'}">
                                 ${formatMoney(projection.minBalance)}
                             </div>
                         </div>
                     </div>
 
                     ${projection.hasNegativeRisk ? `
-                    <div style="margin:12px 24px 0 24px; padding:10px 14px; background:#fdeaea; border-left:4px solid #ff7675; border-radius:8px; font-size:12px; color:#c0392b;">
+                    <div class="tonu-cf-alert-box">
                         <strong>⚠️ Alerta de Saldo Negativo:</strong> Suas contas programadas ultrapassam o saldo em alguns dias. Considere antecipar receitas ou renegociar vencimentos.
                     </div>
                     ` : ''}
 
-                    <div style="flex:1; overflow-y:auto; padding:16px 24px; max-height:360px;">
-                        <h4 style="font-size:13px; font-weight:700; color:#0f172a; margin-bottom:10px;">Evolução Prevista Dia a Dia</h4>
-                        <div style="display:flex; flex-direction:column; gap:6px;">
+                    <div class="tonu-ft-list-scroll">
+                        <h4 class="tonu-cf-section-title">Evolução Prevista Dia a Dia</h4>
+                        <div class="tonu-ui-stack tonu-ui-stack--sm">
                             ${projection.dailyPoints.filter((p, i) => i === 0 || p.dayIncome > 0 || p.dayExpense > 0 || i === projection.dailyPoints.length - 1).map(p => `
-                                <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; font-size:12px;">
-                                    <span style="font-weight:600; color:#0f172a; width:80px;">${p.dayLabel}</span>
-                                    <div style="flex:1; display:flex; gap:12px; font-size:11px;">
-                                        ${p.dayIncome > 0 ? `<span style="color:#00b894;">+ ${formatMoney(p.dayIncome)}</span>` : ''}
-                                        ${p.dayExpense > 0 ? `<span style="color:#ff7675;">- ${formatMoney(p.dayExpense)}</span>` : ''}
+                                <div class="tonu-cf-day-row">
+                                    <span class="tonu-cf-day-date">${p.dayLabel}</span>
+                                    <div class="tonu-cf-day-deltas">
+                                        ${p.dayIncome > 0 ? `<span class="tonu-text-success">+ ${formatMoney(p.dayIncome)}</span>` : ''}
+                                        ${p.dayExpense > 0 ? `<span class="tonu-text-danger">- ${formatMoney(p.dayExpense)}</span>` : ''}
                                     </div>
-                                    <span style="font-weight:700; color:${p.balance >= 0 ? '#0f172a' : '#ff7675'};">
+                                    <span class="tonu-cf-day-bal ${p.balance >= 0 ? '' : 'tonu-text-danger'}">
                                         Saldo: ${formatMoney(p.balance)}
                                     </span>
                                 </div>
@@ -731,14 +776,22 @@
                         </div>
                     </div>
 
-                    <div style="padding:14px 24px; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; background:#f8fafc;">
-                        <button class="btn btn-outline btn-sm" onclick="document.getElementById('tonuCashFlowModal').remove()">Fechar</button>
+                    <div class="tonu-ui-modal-footer tonu-ui-modal-footer--end">
+                        <button type="button" class="btn btn-outline btn-sm" data-cf-close>Fechar</button>
                     </div>
                 </div>
             </div>
             `;
 
             document.body.insertAdjacentHTML('beforeend', modalHtml);
+            const modalEl = document.getElementById('tonuCashFlowModal');
+            if (modalEl) {
+                modalEl.addEventListener('click', (e) => {
+                    if (e.target === modalEl || e.target.closest('[data-cf-close]')) {
+                        modalEl.remove();
+                    }
+                });
+            }
         }
     }
 
@@ -887,20 +940,20 @@
             let topCatsHtml = '';
             data.topCategories.forEach(cat => {
                 topCatsHtml += `
-                    <div style="margin-bottom: 8px;">
-                        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:3px;">
+                    <div class="tonu-weekly-cat-row">
+                        <div class="tonu-weekly-cat-head">
                             <span>${cat.name}</span>
                             <span>${fmt(cat.total)} (${cat.percent.toFixed(0)}%)</span>
                         </div>
-                        <div style="height:6px; background:#f1f5f9; border-radius:4px; overflow:hidden;">
-                            <div style="height:100%; width:${cat.percent}%; background:#4338CA; border-radius:4px;"></div>
+                        <div class="tonu-weekly-bar-track">
+                            <div class="tonu-weekly-bar-fill" data-pct="${Math.min(Math.max(cat.percent, 0), 100)}"></div>
                         </div>
                     </div>
                 `;
             });
 
             if (!topCatsHtml) {
-                topCatsHtml = '<p style="font-size:13px; color:#94a3b8;">Nenhum gasto registrado nesta semana.</p>';
+                topCatsHtml = '<p class="tonu-weekly-empty-text tonu-text-muted">Nenhum gasto registrado nesta semana.</p>';
             }
 
             let billsHtml = '';
@@ -908,69 +961,69 @@
                 data.upcomingBills.forEach(b => {
                     const dateFormatted = b.due_date ? b.due_date.split('-').reverse().join('/') : '';
                     billsHtml += `
-                        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#fff8e6; border:1px solid #ffeaa7; border-radius:8px; margin-bottom:6px; font-size:13px;">
+                        <div class="tonu-weekly-bill-item">
                             <div>
                                 <strong>${b.description || b.name}</strong>
-                                <span style="font-size:11px; color:#d63031; display:block;">Vence em ${dateFormatted}</span>
+                                <span class="tonu-weekly-bill-due">Vence em ${dateFormatted}</span>
                             </div>
-                            <span style="font-weight:700; color:#d63031;">${fmt(b.amount)}</span>
+                            <span class="tonu-weekly-bill-amount">${fmt(b.amount)}</span>
                         </div>
                     `;
                 });
             } else {
-                billsHtml = '<p style="font-size:13px; color:#00b894; margin:0;"><i class="fas fa-check-circle"></i> Nenhuma conta pendente para os próximos 7 dias!</p>';
+                billsHtml = '<p class="tonu-weekly-empty-text tonu-text-success"><i class="fas fa-check-circle"></i> Nenhuma conta pendente para os próximos 7 dias!</p>';
             }
 
             const modalHtml = `
-            <div id="weeklySummaryModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px);">
-                <div style="background:#ffffff; border-radius:18px; max-width:540px; width:100%; max-height:90vh; overflow-y:auto; box-shadow:0 20px 40px rgba(0,0,0,0.25); border:1px solid #e2e8f0; animation:slideUp 0.3s ease;">
-                    <div style="padding:20px; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius:18px 18px 0 0;">
-                        <div style="display:flex; align-items:center; gap:10px;">
-                            <div style="width:40px; height:40px; border-radius:10px; background:#4338CA; color:white; display:flex; align-items:center; justify-content:center; font-size:18px;">
+            <div id="weeklySummaryModal" class="tonu-ui-overlay">
+                <div class="tonu-ui-modal" role="dialog" aria-modal="true" aria-labelledby="weeklySummaryTitle">
+                    <div class="tonu-ui-modal-header tonu-ui-modal-header--accent">
+                        <div class="tonu-ui-modal-title-wrap">
+                            <div class="tonu-ui-modal-badge-icon">
                                 <i class="fas fa-envelope-open-text"></i>
                             </div>
                             <div>
-                                <h3 style="margin:0; font-size:17px; font-weight:800; color:#0f172a;">Resumo Semanal de Gastos</h3>
-                                <p style="margin:2px 0 0 0; font-size:12px; color:#64748b;">Relatório consolidado dos últimos 7 dias</p>
+                                <h3 id="weeklySummaryTitle" class="tonu-ui-modal-title">Resumo Semanal de Gastos</h3>
+                                <p class="tonu-ui-modal-sub">Relatório consolidado dos últimos 7 dias</p>
                             </div>
                         </div>
-                        <button onclick="document.getElementById('weeklySummaryModal').remove()" style="background:none; border:none; font-size:20px; color:#94a3b8; cursor:pointer;">&times;</button>
+                        <button type="button" class="tonu-ui-modal-close" data-weekly-action="close" aria-label="Fechar">&times;</button>
                     </div>
 
-                    <div style="padding:20px; display:flex; flex-direction:column; gap:16px;">
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                            <div style="background:#fff5f5; border:1px solid #fed7d7; border-radius:12px; padding:12px;">
-                                <span style="font-size:11px; font-weight:700; color:#c53030; text-transform:uppercase;">Total de Despesas</span>
-                                <div style="font-size:20px; font-weight:800; color:#e53e3e; margin-top:4px;">${fmt(data.currentWeekExpenses)}</div>
-                                <div style="font-size:11px; color:#742a2a; margin-top:4px; display:flex; align-items:center; gap:4px;">
+                    <div class="tonu-ui-modal-body tonu-ui-stack">
+                        <div class="tonu-ui-grid-2">
+                            <div class="tonu-weekly-stat-card tonu-weekly-stat-card--expense">
+                                <span class="tonu-weekly-stat-label tonu-text-danger">Total de Despesas</span>
+                                <div class="tonu-weekly-stat-val tonu-text-danger">${fmt(data.currentWeekExpenses)}</div>
+                                <div class="tonu-weekly-stat-sub tonu-text-danger">
                                     <i class="fas ${diffIcon}"></i> ${diffText}
                                 </div>
                             </div>
-                            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px;">
-                                <span style="font-size:11px; font-weight:700; color:#15803d; text-transform:uppercase;">Total de Receitas</span>
-                                <div style="font-size:20px; font-weight:800; color:#16a34a; margin-top:4px;">${fmt(data.currentWeekIncome)}</div>
-                                <div style="font-size:11px; color:#166534; margin-top:4px;">
+                            <div class="tonu-weekly-stat-card tonu-weekly-stat-card--income">
+                                <span class="tonu-weekly-stat-label tonu-text-success">Total de Receitas</span>
+                                <div class="tonu-weekly-stat-val tonu-text-success">${fmt(data.currentWeekIncome)}</div>
+                                <div class="tonu-weekly-stat-sub tonu-text-success">
                                     Saldo: <strong>${fmt(data.netBalance)}</strong>
                                 </div>
                             </div>
                         </div>
 
-                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; font-weight:700; color:#334155;"><i class="fas fa-chart-pie" style="color:#4338CA;"></i> Maiores Gastos por Categoria</h4>
+                        <div class="tonu-weekly-box">
+                            <h4 class="tonu-weekly-box-title"><i class="fas fa-chart-pie tonu-text-indigo"></i> Maiores Gastos por Categoria</h4>
                             ${topCatsHtml}
                         </div>
 
-                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; font-weight:700; color:#334155;"><i class="fas fa-calendar-check" style="color:#e67e22;"></i> Contas a Vencer nos Próximos 7 Dias</h4>
+                        <div class="tonu-weekly-box">
+                            <h4 class="tonu-weekly-box-title"><i class="fas fa-calendar-check tonu-text-warning"></i> Contas a Vencer nos Próximos 7 Dias</h4>
                             ${billsHtml}
                         </div>
                     </div>
 
-                    <div style="padding:16px 20px; border-top:1px solid #f1f5f9; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; background:#f8fafc; border-radius:0 0 18px 18px;">
-                        <button class="btn btn-outline btn-sm" onclick="TonuWeeklyReport.copyWeeklySummary()">
+                    <div class="tonu-ui-modal-footer tonu-ui-modal-footer--end">
+                        <button type="button" class="btn btn-outline btn-sm" data-weekly-action="copy">
                             <i class="fas fa-copy"></i> Copiar Texto
                         </button>
-                        <button class="btn btn-primary btn-sm" onclick="TonuWeeklyReport.sendWeeklyEmail()">
+                        <button type="button" class="btn btn-primary btn-sm" data-weekly-action="email">
                             <i class="fas fa-paper-plane"></i> Enviar por E-mail
                         </button>
                     </div>
@@ -979,6 +1032,25 @@
             `;
 
             document.body.insertAdjacentHTML('beforeend', modalHtml);
+            const modalEl = document.getElementById('weeklySummaryModal');
+            if (modalEl) {
+                modalEl.querySelectorAll('.tonu-weekly-bar-fill[data-pct]').forEach(el => {
+                    const pct = parseFloat(el.getAttribute('data-pct')) || 0;
+                    el.style.width = `${pct}%`;
+                });
+                modalEl.addEventListener('click', (e) => {
+                    if (e.target === modalEl) {
+                        modalEl.remove();
+                        return;
+                    }
+                    const btn = e.target.closest('[data-weekly-action]');
+                    if (!btn) return;
+                    const action = btn.getAttribute('data-weekly-action');
+                    if (action === 'close') modalEl.remove();
+                    else if (action === 'copy') this.copyWeeklySummary();
+                    else if (action === 'email') this.sendWeeklyEmail();
+                });
+            }
         }
 
         formatTextSummary(data) {
@@ -2105,7 +2177,7 @@
 
                 const badgeHtml = `
                     <div class="installment-badge-wrap" title="Antecipação de Parcelas: ${numsStr}${total ? ' de ' + total : ''}">
-                        <span class="badge-installment" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:700;">
+                        <span class="badge-installment badge-installment-anticipation">
                             <i class="fas fa-layer-group"></i> ${labelText}
                         </span>
                     </div>

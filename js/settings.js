@@ -11,11 +11,130 @@ let currentUser = null;
 let isProcessing = false;
 let _settingsUIListenersBound = false;
 
+function updateCurrencyBadge() {
+    const sel = document.getElementById('currencySelect');
+    const badge = document.getElementById('displayCurrencyLabel');
+    if (sel && badge) {
+        const map = { 'BRL': 'BRL (R$)', 'USD': 'USD ($)', 'EUR': 'EUR (€)' };
+        badge.textContent = map[sel.value] || sel.value;
+    }
+}
+window.updateCurrencyBadge = updateCurrencyBadge;
+
+function syncDesktopThemeSwitch(theme) {
+    const isDark = theme ? (theme === 'dark') : (localStorage.getItem('tonu_theme') === 'dark' || document.body.classList.contains('dark-theme'));
+    const toggle = document.getElementById('desktopThemeToggle');
+    if (toggle) toggle.checked = isDark;
+}
+
+window.addEventListener('themeChanged', function (e) {
+    syncDesktopThemeSwitch(e?.detail?.theme);
+});
+
+function showSettingsPromptModal({ title, message, label, placeholder = '', defaultValue = '', inputType = 'text', maxLength = 80 }) {
+    return new Promise((resolve) => {
+        const existing = document.getElementById('settingsPromptModal');
+        if (existing) existing.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'settingsPromptModal';
+        overlay.className = 'tonu-ui-overlay tonu-ui-overlay--high';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+
+        overlay.innerHTML = `
+            <div class="settings-modal-card">
+                <div class="settings-modal-head">
+                    <h3 class="settings-modal-title">${title}</h3>
+                    <button type="button" class="settings-modal-close" data-prompt-cancel aria-label="Fechar">&times;</button>
+                </div>
+                ${message ? `<p class="settings-modal-desc">${message}</p>` : ''}
+                <form id="settingsPromptForm">
+                    <label class="settings-modal-label" for="settingsPromptInput">${label}</label>
+                    <input id="settingsPromptInput" class="settings-modal-input" type="${inputType}" placeholder="${placeholder}" maxlength="${maxLength}" autocomplete="off">
+                    <div class="settings-modal-actions">
+                        <button type="button" class="btn btn-outline btn-sm" data-prompt-cancel>Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Confirmar</button>
+                    </div>
+                </form>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+        const inputEl = overlay.querySelector('#settingsPromptInput');
+        if (inputEl) {
+            inputEl.value = defaultValue || '';
+            setTimeout(() => { inputEl.focus(); inputEl.select(); }, 30);
+        }
+
+        const finish = (val) => {
+            document.removeEventListener('keydown', onKeyDown);
+            overlay.remove();
+            resolve(val);
+        };
+
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') finish(null);
+        };
+        document.addEventListener('keydown', onKeyDown);
+
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay || e.target.closest?.('[data-prompt-cancel]')) {
+                finish(null);
+            }
+        });
+
+        overlay.querySelector('#settingsPromptForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            finish(inputEl ? inputEl.value : '');
+        });
+    });
+}
+
 // ============================================
 // INICIALIZAÇÃO
 // ============================================
 document.addEventListener('DOMContentLoaded', async () => {
+    const savedTheme = localStorage.getItem('tonu_theme') || 'light';
+    if (savedTheme === 'dark') {
+        document.body.classList.add('dark-theme');
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.querySelector('.theme-toggle-btn i')?.classList.replace('fa-moon', 'fa-sun');
+    }
+    syncDesktopThemeSwitch(savedTheme);
+    updateCurrencyBadge();
+
     setupSettingsUIListeners();
+
+    if (typeof window.renderSettingsBudgets === 'function') {
+        setTimeout(window.renderSettingsBudgets, 250);
+    }
+
+    const requestedSection = localStorage.getItem('tonu_settings_active_tab');
+    if (requestedSection) {
+        localStorage.removeItem('tonu_settings_active_tab');
+        const sectionMap = {
+            'budgets': 'section-budgets',
+            'notifications': 'section-notifications',
+            'security': 'section-security',
+            'backup': 'section-data',
+            'pwa': 'section-data',
+            'general': 'section-general'
+        };
+        const targetId = sectionMap[requestedSection];
+        const targetEl = targetId ? document.getElementById(targetId) : null;
+        if (targetEl) {
+            if (requestedSection === 'notifications') {
+                const histAcc = document.getElementById('accordionNotifHistory');
+                if (histAcc) histAcc.open = true;
+            }
+            if (requestedSection === 'budgets') {
+                const budAcc = document.getElementById('budgetsAccordion');
+                if (budAcc) budAcc.open = true;
+            }
+            setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+        }
+    }
 
     try {
         let user = null;
@@ -62,6 +181,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     await loadProfile();
+    updateCurrencyBadge();
     await loadStats();
     renderNotificationSettingsUI();
     await syncPushPreferencesFromSupabase();
@@ -76,14 +196,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 function renderSecurityStatusUI() {
     const encryptionBadge = document.getElementById('encryptionBadge');
     if (encryptionBadge) {
+        encryptionBadge.classList.remove('badge-status-chip--protected', 'badge-status-chip--unprotected');
         if (window.TonuCrypto && window.TonuCrypto.isEnabled) {
             encryptionBadge.innerHTML = '<i class="fas fa-lock"></i> Protegido (AES-GCM)';
-            encryptionBadge.style.background = 'rgba(0, 184, 148, 0.14)';
-            encryptionBadge.style.color = '#059669';
+            encryptionBadge.classList.add('badge-status-chip--protected');
         } else {
             encryptionBadge.innerHTML = '<i class="fas fa-unlock"></i> Não criptografado';
-            encryptionBadge.style.background = 'rgba(239, 68, 68, 0.14)';
-            encryptionBadge.style.color = '#dc2626';
+            encryptionBadge.classList.add('badge-status-chip--unprotected');
         }
     }
 
@@ -91,9 +210,9 @@ function renderSecurityStatusUI() {
     if (csrfStatus && window.TonuCSRF) {
         const token = window.TonuCSRF.get();
         csrfStatus.innerHTML = `
-            <span style="display:inline-block;margin-top:8px;font-size:11px;color:var(--color-text-muted,#64748b);">
-                <i class="fas fa-shield-alt" style="color:var(--color-primary,#4338CA);"></i>
-                CSRF Token: <code style="background:var(--color-bg,#f1f5f9);padding:2px 6px;border-radius:4px;font-size:10px;border:1px solid var(--color-border-light,#e2e8f0);">${token.substring(0, 8)}...</code>
+            <span class="settings-csrf-note">
+                <i class="fas fa-shield-alt settings-csrf-icon"></i>
+                CSRF Token: <code class="settings-csrf-code">${token.substring(0, 8)}...</code>
             </span>
         `;
     }
@@ -144,11 +263,11 @@ function renderPinSettingsUI() {
     if (window.TonuSecurity) {
         const hasPin = window.TonuSecurity.hasPin();
         if (hasPin) {
-            if (pinStatusText) pinStatusText.innerHTML = '<span style="color:#00b894;"><i class="fas fa-check-circle"></i> PIN Ativado (4 Dígitos)</span>';
+            if (pinStatusText) pinStatusText.innerHTML = '<span class="settings-status-ok"><i class="fas fa-check-circle"></i> PIN Ativado (4 Dígitos)</span>';
             if (pinSubText) pinSubText.textContent = 'O aplicativo solicita o PIN de segurança ao abrir e após períodos de inatividade.';
             if (pinActionContainer) {
                 pinActionContainer.innerHTML = `
-                    <div style="display:flex; gap:8px;">
+                    <div class="settings-action-row">
                         <button type="button" class="btn btn-outline btn-sm" data-settings-action="configure-pin">Alterar PIN</button>
                         <button type="button" class="btn btn-danger btn-sm" data-settings-action="remove-pin">Remover</button>
                     </div>
@@ -174,7 +293,7 @@ function renderPinSettingsUI() {
         const is2FA = window.TonuSecurity.is2FAEnabled();
         if (twoFactorSubText && twoFactorAction) {
             if (is2FA) {
-                twoFactorSubText.innerHTML = '<span style="color:#00b894;"><i class="fas fa-check-circle"></i> 2FA Ativo</span> via código OTP';
+                twoFactorSubText.innerHTML = '<span class="settings-status-ok"><i class="fas fa-check-circle"></i> 2FA Ativo</span> via código OTP';
                 twoFactorAction.innerHTML = `
                     <button type="button" class="btn btn-danger btn-sm" data-settings-action="toggle-2fa">Desativar 2FA</button>
                 `;
@@ -190,13 +309,19 @@ function renderPinSettingsUI() {
     }
 }
 
-function handleConfigurePin() {
+async function handleConfigurePin() {
     if (isProcessing) {
         showToast('Aguarde a operação atual terminar...', 'warning');
         return;
     }
 
-    const pin = prompt('Digite um PIN de 4 números para bloquear o app:');
+    const pin = await showSettingsPromptModal({
+        title: 'Configurar PIN de Segurança',
+        label: 'Digite um PIN de 4 números para bloquear o app:',
+        placeholder: 'Ex: 1234',
+        inputType: 'password',
+        maxLength: 4
+    });
     if (!pin) return;
 
     if (!/^\d{4}$/.test(pin)) {
@@ -204,7 +329,13 @@ function handleConfigurePin() {
         return;
     }
 
-    const confirmPin = prompt('Confirme o seu PIN de 4 números:');
+    const confirmPin = await showSettingsPromptModal({
+        title: 'Confirmar PIN',
+        label: 'Confirme o seu PIN de 4 números:',
+        placeholder: 'Repita os 4 dígitos',
+        inputType: 'password',
+        maxLength: 4
+    });
     if (pin !== confirmPin) {
         showToast('Os PINs digitados não coincidem!', 'error');
         return;
@@ -221,13 +352,19 @@ function handleConfigurePin() {
     }
 }
 
-function handleRemovePin() {
+async function handleRemovePin() {
     if (isProcessing) {
         showToast('Aguarde a operação atual terminar...', 'warning');
         return;
     }
 
-    const pin = prompt('Digite seu PIN atual para desativar:');
+    const pin = await showSettingsPromptModal({
+        title: 'Remover PIN de Segurança',
+        label: 'Digite seu PIN atual para desativar:',
+        placeholder: '4 dígitos',
+        inputType: 'password',
+        maxLength: 4
+    });
     if (!pin) return;
 
     if (window.TonuSecurity) {
@@ -292,16 +429,16 @@ async function renderBiometricsSettingsUI() {
 
         if (!supported) {
             statusText.innerHTML = 'Biometria Indisponível';
-            subText.innerHTML = '<span style="color:#e17055;">Este navegador ou dispositivo não possui sensor biométrico (Face ID / Impressão Digital) compatível.</span>';
-            actionContainer.innerHTML = '<span class="badge" style="background:#dfe6e9; color:#636e72;">Não suportado</span>';
+            subText.innerHTML = '<span class="settings-bio-unavail">Este navegador ou dispositivo não possui sensor biométrico (Face ID / Impressão Digital) compatível.</span>';
+            actionContainer.innerHTML = '<span class="badge settings-bio-badge">Não suportado</span>';
             return;
         }
 
         if (isConfigured) {
-            statusText.innerHTML = '<span style="color:#00b894;"><i class="fas fa-check-circle"></i> Biometria Ativada</span>';
+            statusText.innerHTML = '<span class="settings-status-ok"><i class="fas fa-check-circle"></i> Biometria Ativada</span>';
             subText.textContent = 'Você pode fazer login com Face ID ou Impressão Digital na tela inicial.';
             actionContainer.innerHTML = `
-                <div style="display:flex; gap:8px; align-items:center;">
+                <div class="settings-action-row">
                     <button type="button" class="btn btn-outline btn-sm" data-settings-action="test-biometrics">
                         <i class="fas fa-fingerprint"></i> Testar
                     </button>
@@ -365,20 +502,20 @@ function showIframeBiometricsHelp() {
 
     const currentUrl = window.location.href;
     const modalHtml = `
-    <div id="iframeBioModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.7); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(5px);">
-        <div style="background:#ffffff; border-radius:18px; max-width:480px; width:100%; padding:24px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid #e2e8f0; text-align:center;">
-            <div style="width:60px; height:60px; border-radius:50%; background:rgba(67,56,202,0.1); color:#4338CA; display:flex; align-items:center; justify-content:center; font-size:28px; margin:0 auto 16px auto;">
+    <div id="iframeBioModal" class="tonu-ui-overlay tonu-ui-overlay--high">
+        <div class="settings-modal-card settings-modal-card--bio">
+            <div class="settings-bio-modal-icon">
                 <i class="fas fa-fingerprint"></i>
             </div>
-            <h3 style="font-size:18px; font-weight:800; color:#0f172a; margin:0 0 8px 0;">Ativação em Nova Aba</h3>
-            <p style="font-size:13px; color:#64748b; line-height:1.5; margin:0 0 20px 0;">
+            <h3 class="settings-modal-title settings-modal-title--bio">Ativação em Nova Aba</h3>
+            <p class="settings-modal-desc">
                 Por políticas de segurança rigorosas dos navegadores (WebAuthn / W3C), a leitura biométrica (Face ID / Digital) é bloqueada dentro do quadro embutido de preview.
                 <br><br>
                 Abra o TonuControle diretamente em uma <strong>nova aba do navegador</strong> ou instale-o como <strong>PWA</strong> para registrar e usar sua biometria com segurança total!
             </p>
-            <div style="display:flex; gap:10px; justify-content:center;">
+            <div class="settings-modal-actions settings-modal-actions--center">
                 <button type="button" class="btn btn-outline btn-sm" data-settings-action="close-iframe-bio-modal">Fechar</button>
-                <a href="${currentUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="display:inline-flex; align-items:center; gap:6px; text-decoration:none;">
+                <a href="${currentUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm settings-download-link">
                     <i class="fas fa-external-link-alt"></i> Abrir em Nova Aba
                 </a>
             </div>
@@ -456,13 +593,13 @@ function renderNotificationSettingsUI() {
 
     if (permStatusText) {
         if (permState === 'granted') {
-            permStatusText.innerHTML = '<span style="color:var(--color-success,#00B894);font-weight:600;">✅ Permissão Concedida no Navegador</span>';
+            permStatusText.innerHTML = '<span class="settings-perm-status--granted">✅ Permissão Concedida no Navegador</span>';
             if (permActionRow) permActionRow.classList.add('hidden');
         } else if (permState === 'denied') {
-            permStatusText.innerHTML = '<span style="color:var(--color-danger,#FF7675);font-weight:600;">❌ Bloqueado nas configurações do navegador</span>';
+            permStatusText.innerHTML = '<span class="settings-perm-status--denied">❌ Bloqueado nas configurações do navegador</span>';
             if (permActionRow) permActionRow.classList.add('hidden');
         } else {
-            permStatusText.innerHTML = '<span style="color:var(--color-warning-dark,#F39C12);font-weight:600;">⚠️ Aguardando autorização</span>';
+            permStatusText.innerHTML = '<span class="settings-perm-status--pending">⚠️ Aguardando autorização</span>';
             if (permActionRow) permActionRow.classList.remove('hidden');
         }
     }
@@ -886,7 +1023,13 @@ async function editProfile() {
     }
 
     const currentName = document.getElementById('profileName').textContent;
-    const name = prompt('Digite seu nome:', currentName);
+    const name = await showSettingsPromptModal({
+        title: 'Editar Nome do Perfil',
+        label: 'Digite seu nome completo:',
+        placeholder: 'Seu nome',
+        defaultValue: currentName,
+        maxLength: 80
+    });
 
     if (!name || name === currentName) return;
     if (name.trim().length < 2) {
@@ -1241,38 +1384,38 @@ function showReportModal() {
 
     modal = document.createElement('div');
     modal.id = 'reportModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.8);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(6px);font-family:Inter,sans-serif;';
+    modal.className = 'tonu-ui-overlay tonu-ui-overlay--high';
     modal.innerHTML = `
-        <div style="background:#ffffff;border-radius:20px;max-width:440px;width:100%;padding:24px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.3);border:1px solid #e2e8f0;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                <h3 style="font-size:18px;font-weight:800;color:#0f172a;margin:0;">
-                    <i class="fas fa-file-alt" style="color:#4338CA;"></i> Relatório
+        <div class="settings-modal-card">
+            <div class="settings-modal-head">
+                <h3 class="settings-modal-title">
+                    <i class="fas fa-file-alt settings-modal-title-icon"></i> Relatório
                 </h3>
-                <button type="button" data-settings-action="close-report-modal" style="background:none;border:none;font-size:22px;cursor:pointer;color:#94a3b8;" aria-label="Fechar">&times;</button>
+                <button type="button" class="settings-modal-close" data-settings-action="close-report-modal" aria-label="Fechar">&times;</button>
             </div>
             <form id="reportForm">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div class="settings-modal-grid-2">
                     <div>
-                        <label style="font-size:12px;font-weight:600;color:#64748b;">Data Início</label>
-                        <input type="date" id="reportStart" value="${startDefault}" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <label class="settings-modal-label" for="reportStart">Data Início</label>
+                        <input type="date" id="reportStart" class="settings-modal-input" value="${startDefault}">
                     </div>
                     <div>
-                        <label style="font-size:12px;font-weight:600;color:#64748b;">Data Fim</label>
-                        <input type="date" id="reportEnd" value="${today}" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1;">
+                        <label class="settings-modal-label" for="reportEnd">Data Fim</label>
+                        <input type="date" id="reportEnd" class="settings-modal-input" value="${today}">
                     </div>
                 </div>
-                <div style="margin-top:12px;">
-                    <label style="font-size:12px;font-weight:600;color:#64748b;">Formato</label>
-                    <div style="display:flex;gap:12px;margin-top:4px;">
-                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <div class="settings-modal-field">
+                    <label class="settings-modal-label">Formato</label>
+                    <div class="settings-modal-radio-group">
+                        <label class="settings-modal-radio-label">
                             <input type="radio" name="reportFormat" value="csv" checked> CSV
                         </label>
-                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                        <label class="settings-modal-radio-label">
                             <input type="radio" name="reportFormat" value="pdf"> PDF
                         </label>
                     </div>
                 </div>
-                <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+                <div class="settings-modal-actions">
                     <button type="button" class="btn btn-outline btn-sm" data-settings-action="close-report-modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm">
                         <i class="fas fa-file-export"></i> Gerar
@@ -1419,43 +1562,43 @@ function showEmailSettings() {
 
     modal = document.createElement('div');
     modal.id = 'emailSettingsModal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.8);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(6px);font-family:Inter,sans-serif;';
+    modal.className = 'tonu-ui-overlay tonu-ui-overlay--high';
     modal.innerHTML = `
-        <div style="background:#ffffff;border-radius:20px;max-width:420px;width:100%;padding:24px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.3);border:1px solid #e2e8f0;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                <h3 style="font-size:18px;font-weight:800;color:#0f172a;margin:0;">
-                    <i class="fas fa-envelope" style="color:#4338CA;"></i> E-mail Semanal
+        <div class="settings-modal-card settings-modal-card--email">
+            <div class="settings-modal-head">
+                <h3 class="settings-modal-title">
+                    <i class="fas fa-envelope settings-modal-title-icon"></i> E-mail Semanal
                 </h3>
-                <button type="button" data-settings-action="close-email-modal" style="background:none;border:none;font-size:22px;cursor:pointer;color:#94a3b8;" aria-label="Fechar">&times;</button>
+                <button type="button" class="settings-modal-close" data-settings-action="close-email-modal" aria-label="Fechar">&times;</button>
             </div>
             <form id="emailSettingsForm">
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                <div class="settings-modal-switch-row">
                     <div>
-                        <strong style="font-size:13px;color:#0f172a;">Ativar envio</strong>
-                        <div style="font-size:11px;color:#64748b;">Receber resumo semanal por e-mail</div>
+                        <strong class="settings-modal-switch-title">Ativar envio</strong>
+                        <div class="settings-modal-switch-sub">Receber resumo semanal por e-mail</div>
                     </div>
                     <label class="custom-toggle">
                         <input type="checkbox" id="emailEnabled" ${settings.enabled ? 'checked' : ''} aria-label="Ativar envio semanal por e-mail">
                         <span class="toggle-slider"></span>
                     </label>
                 </div>
-                <div style="margin-top:12px;">
-                    <label style="font-size:12px;font-weight:600;color:#64748b;">Dia da semana</label>
-                    <select id="emailDay" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1;">
+                <div class="settings-modal-field">
+                    <label class="settings-modal-label" for="emailDay">Dia da semana</label>
+                    <select id="emailDay" class="settings-modal-input">
                         ${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'].map((d, i) =>
         `<option value="${i}" ${settings.dayOfWeek === i ? 'selected' : ''}>${d}</option>`
     ).join('')}
                     </select>
                 </div>
-                <div style="margin-top:12px;">
-                    <label style="font-size:12px;font-weight:600;color:#64748b;">Horário</label>
-                    <select id="emailHour" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1;">
+                <div class="settings-modal-field">
+                    <label class="settings-modal-label" for="emailHour">Horário</label>
+                    <select id="emailHour" class="settings-modal-input">
                         ${Array.from({ length: 24 }, (_, i) =>
         `<option value="${i}" ${settings.hourOfDay === i ? 'selected' : ''}>${String(i).padStart(2, '0')}:00</option>`
     ).join('')}
                     </select>
                 </div>
-                <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+                <div class="settings-modal-actions">
                     <button type="button" class="btn btn-outline btn-sm" data-settings-action="close-email-modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm">
                         <i class="fas fa-save"></i> Salvar
@@ -1649,7 +1792,7 @@ async function renderSettingsBudgets() {
 
     } catch (err) {
         console.error('Erro ao carregar limites em configurações:', err);
-        container.innerHTML = '<div style="padding:16px; color:#ef4444; font-size:12px;">Não foi possível carregar as categorias para limites.</div>';
+        container.innerHTML = '<div class="settings-budget-error">Não foi possível carregar as categorias para limites.</div>';
         _updateBudgetAccordionSummary([]);
     }
 }
@@ -1795,9 +1938,9 @@ function renderSettingsBudgetListHtml(items) {
 
     if (!items || items.length === 0) {
         container.innerHTML = `
-            <div style="text-align:center; padding:32px 16px; color:var(--color-text-muted);">
-                <i class="fas fa-bullseye" style="font-size:28px; opacity:0.3; margin-bottom:8px;"></i>
-                <p style="font-size:13px; font-weight:600;">Nenhuma categoria encontrada.</p>
+            <div class="settings-budget-empty">
+                <i class="fas fa-bullseye settings-budget-empty-icon"></i>
+                <p class="settings-budget-empty-text">Nenhuma categoria encontrada.</p>
             </div>
         `;
         return;
@@ -1810,13 +1953,14 @@ function renderSettingsBudgetListHtml(items) {
         const sliderMax = _computeBudgetSliderMax(numericLimit);
         const limitDisplay = numericLimit > 0 ? _formatSettingsBudgetMoney(numericLimit) : 'Sem limite';
         const pct = Math.min(100, Math.round(cat.percentage || 0));
+        const fillPct = numericLimit > 0 ? Math.max(3, pct) : 0;
         const statusCls = cat.isExceeded ? 'danger' : (cat.isWarning ? 'warning' : 'normal');
         const statusLabel = cat.isExceeded ? 'Estourado' : (cat.isWarning ? 'Atenção' : (numericLimit > 0 ? 'Normal' : 'Sem limite'));
 
         return `
             <div class="settings-budget-item" data-cat-id="${cat.categoryId}" data-cat-name="${(cat.name || '').toLowerCase()}">
                 <div class="budget-cat-info">
-                    <div class="budget-cat-icon" style="background:${cat.color || '#4338CA'};">
+                    <div class="budget-cat-icon" data-cat-color="${cat.color || '#4338CA'}">
                         <i class="fas ${cat.icon || 'fa-tag'}"></i>
                     </div>
                     <div class="budget-cat-name-box">
@@ -1827,15 +1971,15 @@ function renderSettingsBudgetListHtml(items) {
 
                 <div class="budget-progress-col">
                     <div class="budget-progress-labels">
-                        <span style="color:var(--color-text-muted); font-size:11px;">
+                        <span class="budget-progress-pct">
                             ${numericLimit > 0 ? `${pct}% consumido` : 'Sem teto definido'}
                         </span>
-                        <span class="badge ${cat.isExceeded ? 'badge-danger' : (cat.isWarning ? 'badge-warning' : 'badge-success')}" style="font-size:10px; padding:1px 6px;">
+                        <span class="badge budget-progress-badge ${cat.isExceeded ? 'badge-danger' : (cat.isWarning ? 'badge-warning' : 'badge-success')}">
                             ${statusLabel}
                         </span>
                     </div>
                     <div class="budget-progress-track">
-                        <div class="budget-progress-fill ${statusCls}" style="width: ${numericLimit > 0 ? Math.max(3, pct) : 0}%;"></div>
+                        <div class="budget-progress-fill ${statusCls}" data-fill-pct="${fillPct}"></div>
                     </div>
                 </div>
 
@@ -1870,6 +2014,13 @@ function renderSettingsBudgetListHtml(items) {
         `;
     }).join('');
 
+    container.querySelectorAll('.budget-cat-icon[data-cat-color]').forEach(el => {
+        el.style.background = el.dataset.catColor;
+    });
+    container.querySelectorAll('.budget-progress-fill[data-fill-pct]').forEach(el => {
+        el.style.width = `${el.dataset.fillPct}%`;
+    });
+
     container.querySelectorAll('.settings-budget-item').forEach(row => {
         const sliderEl = row.querySelector('.budget-range-slider');
         const inputEl = row.querySelector('.budget-input-field');
@@ -1898,11 +2049,7 @@ function _applyFilterBudgetCategories(term) {
     const rows = document.querySelectorAll('.settings-budget-item');
     rows.forEach(row => {
         const catName = row.getAttribute('data-cat-name') || '';
-        if (!cleanTerm || catName.includes(cleanTerm)) {
-            row.style.display = 'grid';
-        } else {
-            row.style.display = 'none';
-        }
+        row.classList.toggle('hidden', Boolean(cleanTerm && !catName.includes(cleanTerm)));
     });
 }
 

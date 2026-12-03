@@ -1469,14 +1469,24 @@
             function parseSimNumber(rawVal) {
                 const str = String(rawVal || '').trim();
                 if (!str) return 0;
-                if (typeof window.parseBrazilianNumber === 'function' && str.includes(',')) {
+                if (typeof window.parseBrazilianNumber === 'function') {
                     const v = window.parseBrazilianNumber(str);
                     return Number.isFinite(v) ? Math.max(0, v) : 0;
                 }
-                const normalized = str.includes(',')
-                    ? str.replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '')
-                    : str.replace(/[^\d.-]/g, '');
-                const n = parseFloat(normalized);
+                let clean = str.replace(/[^0-9.,-]/g, '');
+                if (!clean) return 0;
+                const lastComma = clean.lastIndexOf(',');
+                const lastDot = clean.lastIndexOf('.');
+                if (lastComma !== -1 && lastDot !== -1) {
+                    clean = lastComma > lastDot
+                        ? clean.replace(/\./g, '').replace(',', '.')
+                        : clean.replace(/,/g, '');
+                } else if (lastComma !== -1) {
+                    clean = clean.replace(',', '.');
+                } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(clean)) {
+                    clean = clean.replace(/\./g, '');
+                }
+                const n = parseFloat(clean);
                 return Number.isFinite(n) ? Math.max(0, n) : 0;
             }
 

@@ -2416,13 +2416,13 @@ body.dark-theme .ai-insight-item.info .ai-insight-tag { color: #93C5FD; }
 @media (max-width: 1180px) {
     .charts-grid .card .category-chart-wrap,
     .category-chart-wrap {
-        flex: 0 0 235px;
-        width: 235px;
-        height: 235px;
+        flex: 0 0 190px;
+        width: 190px;
+        height: 190px;
     }
 
     .expense-legend-item-val {
-        display: none;
+        display: inline;
     }
 }
 
@@ -3658,6 +3658,10 @@ body.dashboard-page #dashboardInsightsCard .score-text-inner .score-total {
 
 /* Responsive Breakpoints */
 @media (max-width: 1220px) {
+    body.dashboard-page .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
     body.dashboard-page .charts-grid,
     .dashboard-lower-grid {
         grid-template-columns: 1fr;
@@ -3665,9 +3669,9 @@ body.dashboard-page #dashboardInsightsCard .score-text-inner .score-total {
 
     body.dashboard-page .charts-grid .card .category-chart-wrap,
     body.dashboard-page .category-chart-wrap {
-        flex: 0 0 220px;
-        width: 220px;
-        height: 220px;
+        flex: 0 0 190px;
+        width: 190px;
+        height: 190px;
     }
 }
 
@@ -3698,5 +3702,204 @@ body.dashboard-page #dashboardInsightsCard .score-text-inner .score-total {
         max-width: 72%;
     }
 }
+
+/* ==========================================================================
+   CSP-SAFE DASHBOARD UTILITIES, SKELETONS & WIDGETS
+   ========================================================================== */
+.due-bills-banner.hidden {
+    display: none;
+}
+
+.tools-caret-icon {
+    font-size: 10px;
+    margin-left: 4px;
+}
+
+.tools-item-icon--cashflow { color: #4338CA; }
+.tools-item-icon--weekly { color: #10B981; }
+.tools-item-icon--pdf { color: #F43F5E; }
+
+.dash-skeleton-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 0;
+}
+
+.dash-sk-w95 { width: 95%; }
+.dash-sk-w90 { width: 90%; }
+.dash-sk-w85 { width: 85%; }
+.dash-sk-w80 { width: 80%; }
+.dash-sk-w70 { width: 70%; }
+.dash-sk-w60 { width: 60%; }
+.dash-sk-w56 { width: 56%; }
+.dash-sk-w48 { width: 48%; }
+.dash-sk-w42 { width: 42%; }
+.dash-sk-w36 { width: 36%; }
+.dash-sk-w32 { width: 32%; }
+.dash-sk-w28 { width: 28%; }
+.dash-sk-w82 { width: 82px; }
+.dash-sk-w78 { width: 78px; }
+.dash-sk-w68 { width: 68px; }
+
+.dash-sk-h15 { height: 15px; }
+.dash-sk-h14 { height: 14px; }
+.dash-sk-h13 { height: 13px; }
+.dash-sk-h11 { height: 11px; }
+
+.dash-sk-btn {
+    width: 100%;
+    height: 36px;
+    border-radius: 10px;
+}
+
+.dash-sk-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    flex-shrink: 0;
+}
+
+.dash-sk-goal {
+    width: 100%;
+    height: 82px;
+    border-radius: 14px;
+}
+
+.dash-stat-positive { color: #00B894; }
+.dash-stat-negative { color: #FF7675; }
+.dash-stat-warning { color: #F59E0B; }
+.dash-stat-semibold { font-weight: 600; }
+.dash-stat-bold { font-weight: 700; }
+.dash-sub-icon { margin-right: 2px; }
+
+.goal-empty-icon {
+    font-size: 22px;
+    color: #2563EB;
+}
+
+.expense-legend-empty-icon {
+    font-size: 16px;
+    display: block;
+    margin-bottom: 4px;
+    opacity: 0.5;
+}
+
+.insight-strategy-icon--danger { color: #ef4444; }
+.insight-strategy-icon--primary { color: #2563EB; }
+.insight-strategy-icon--success { color: #10b981; }
+.insight-strategy-icon--warning { color: #f59e0b; }
+.insight-strategy-icon--indigo { color: #4338CA; }
+.insight-strategy-icon--emerald { color: #00b894; }
+
+.quick-action-bolt { color: #f59e0b; }
+.quick-action-ok { color: #10b981; font-size: 18px; }
+
+.insight-badge-sm { font-size: 10px; }
+.insight-val-sm { font-size: 12px; }
+.insight-metric-block--danger { border-left: 3px solid #EF4444; }
+.insight-metric-block--warning { border-left: 3px solid #F59E0B; }
+
+.insight-adjust-link {
+    font-size: 10px;
+    text-decoration: none;
+}
+
+.insight-nav-label {
+    font-size: 12px;
+    color: var(--color-text-muted);
+    font-weight: 600;
+    margin-right: 2px;
+}
+
+.insight-empty-msg {
+    text-align: center;
+    padding: 20px;
+    color: var(--color-text-muted);
+    font-size: 12px;
+}
+
+.ai-insights-status-msg {
+    text-align: center;
+    padding: 12px 0;
+    color: var(--color-text-muted, #64748B);
+}
+
+/* Dashboard Customizable Widgets (CSP-safe) */
+.dash-widget-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    text-align: center;
+}
+
+.dash-widget-label {
+    font-size: 11px;
+    color: #94a3b8;
+    display: block;
+}
+
+.dash-widget-val-sm {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.dash-widget-val-lg {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.dash-widget-val--success { color: #10B981; }
+.dash-widget-val--danger { color: #F43F5E; }
+.dash-widget-val--primary { color: #2563EB; }
+.dash-widget-val--warning { color: #F59E0B; }
+
+.dash-widget-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.dash-widget-icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.dash-widget-icon-box--income { background: #10B981; }
+.dash-widget-icon-box--expense { background: #F43F5E; }
+.dash-widget-icon-box--balance { background: linear-gradient(135deg, #3730A3, #2563EB); }
+
+.dash-widget-patrimony-box {
+    text-align: center;
+    padding: 8px 0;
+}
+
+.dash-widget-patrimony-val {
+    font-size: 28px;
+    font-weight: 800;
+    color: #2563EB;
+}
+
+.dash-widget-patrimony-label {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.dash-widget-chart {
+    height: 160px;
+}
+
+.dash-widget-tx-list {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
 
 

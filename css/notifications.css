@@ -958,3 +958,104 @@ body.dark-theme .floating-alert-body p {
         font-size: 11px !important;
     }
 }
+
+/* ============================================
+   DESTAQUE DE ATUALIZAÇÃO DO APP (NATAL / PWA)
+   ============================================ */
+#notifBellBtn.has-app-update,
+.notif-bell-btn.has-app-update {
+    border-color: #DC2626;
+    background: linear-gradient(135deg, #FEF2F2 0%, #FFFBEB 100%);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+
+body.dark-theme #notifBellBtn.has-app-update,
+body.dark-theme .notif-bell-btn.has-app-update {
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.24) 0%, rgba(234, 179, 8, 0.18) 100%);
+    border-color: #F87171;
+}
+
+.notif-item.notif-item--update-highlight {
+    background: linear-gradient(135deg, rgba(254, 242, 242, 0.92) 0%, rgba(255, 251, 235, 0.95) 55%, rgba(239, 246, 255, 0.95) 100%);
+    border-left: 4px solid #DC2626;
+    border-bottom: 1px solid #FECACA;
+}
+
+.notif-item.notif-item--update-highlight:hover {
+    background: linear-gradient(135deg, #FEE2E2 0%, #FEF3C7 55%, #DBEAFE 100%);
+}
+
+body.dark-theme .notif-item.notif-item--update-highlight {
+    background: linear-gradient(135deg, rgba(185, 28, 28, 0.24) 0%, rgba(161, 98, 7, 0.2) 55%, rgba(30, 58, 138, 0.26) 100%);
+    border-left: 4px solid #F87171;
+    border-bottom-color: rgba(248, 113, 113, 0.25);
+}
+
+.notif-icon-box--update {
+    background: linear-gradient(135deg, #DC2626 0%, #4338CA 100%) !important;
+    padding: 2px;
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(220, 38, 38, 0.25);
+}
+
+.notif-update-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+}
+
+.notif-tag-update {
+    background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+    color: #FFFFFF;
+    letter-spacing: 0.04em;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.24);
+}
+
+.notif-action-pill--update {
+    background: linear-gradient(135deg, #DC2626 0%, #2563EB 100%);
+    color: #FFFFFF;
+    padding: 4px 11px;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+}
+
+.floating-alert-inner.update-highlight {
+    background: linear-gradient(135deg, #1E1B4B 0%, #312E81 60%, #1D4ED8 100%);
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    border-left: 5px solid #EF4444;
+    color: #FFFFFF;
+}
+
+.floating-alert-inner.update-highlight .floating-alert-body strong {
+    color: #FFFFFF;
+}
+
+.floating-alert-inner.update-highlight .floating-alert-body p {
+    color: #E0E7FF;
+}
+
+.floating-alert-inner.update-highlight .floating-alert-icon {
+    background: rgba(255, 255, 255, 0.14);
+    padding: 2px;
+    overflow: hidden;
+}
+
+.floating-alert-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+}
+
+.floating-alert-btn-update {
+    background: linear-gradient(135deg, #FDE047 0%, #FACC15 100%) !important;
+    color: #172554 !important;
+    border: none !important;
+    font-weight: 800 !important;
+    padding: 5px 12px !important;
+    border-radius: 8px !important;
+    cursor: pointer;
+}

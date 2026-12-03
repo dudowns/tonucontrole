@@ -777,47 +777,65 @@
             this.pinAttempts = 0;
 
             const modalHtml = `
-            <div id="tonuPinLockModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.92); z-index:99999999; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(10px); font-family:'Inter',sans-serif;">
-                <div style="background:#ffffff; border-radius:24px; max-width:360px; width:100%; padding:32px 24px; text-align:center; box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
-                    <div style="width:64px; height:64px; border-radius:50%; background:rgba(67,56,202,0.12); color:#4338CA; display:flex; align-items:center; justify-content:center; font-size:28px; margin:0 auto 16px auto;">
+            <div id="tonuPinLockModal" class="tonu-ui-overlay tonu-ui-overlay--high" role="dialog" aria-modal="true" aria-label="Aplicativo Bloqueado">
+                <div class="tonu-pin-card">
+                    <div class="tonu-ui-center-circle">
                         <i class="fas fa-lock"></i>
                     </div>
-                    <h2 style="font-size:20px; font-weight:800; color:#0f172a; margin:0 0 6px 0;">Aplicativo Bloqueado</h2>
-                    <p style="font-size:13px; color:#64748b; margin:0 0 24px 0;" id="pinLockMessage">Digite o seu PIN de segurança para continuar</p>
+                    <h2 class="tonu-ui-modal-title">Aplicativo Bloqueado</h2>
+                    <p class="tonu-ui-modal-sub" id="pinLockMessage">Digite o seu PIN de segurança para continuar</p>
 
-                    <div id="pinDotsDisplay" style="display:flex; justify-content:center; gap:12px; margin-bottom:28px;">
-                        <span class="pin-dot" style="width:14px; height:14px; border-radius:50%; border:2px solid #cbd5e1; display:inline-block; transition:all 0.2s;"></span>
-                        <span class="pin-dot" style="width:14px; height:14px; border-radius:50%; border:2px solid #cbd5e1; display:inline-block; transition:all 0.2s;"></span>
-                        <span class="pin-dot" style="width:14px; height:14px; border-radius:50%; border:2px solid #cbd5e1; display:inline-block; transition:all 0.2s;"></span>
-                        <span class="pin-dot" style="width:14px; height:14px; border-radius:50%; border:2px solid #cbd5e1; display:inline-block; transition:all 0.2s;"></span>
+                    <div id="pinDotsDisplay" class="tonu-pin-dots">
+                        <span class="pin-dot"></span>
+                        <span class="pin-dot"></span>
+                        <span class="pin-dot"></span>
+                        <span class="pin-dot"></span>
                     </div>
 
-                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; max-width:260px; margin:0 auto;">
+                    <div class="tonu-pin-keypad">
                         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => `
-                            <button type="button" onclick="TonuSecurity.handlePinInput('${num}')" style="height:54px; font-size:20px; font-weight:700; border-radius:14px; border:1px solid #e2e8f0; background:#f8fafc; color:#0f172a; cursor:pointer; transition:all 0.15s;">
-                                ${num}
-                            </button>
+                            <button type="button" class="tonu-pin-key" data-pin-digit="${num}">${num}</button>
                         `).join('')}
-                        <button type="button" onclick="TonuSecurity.handleBiometricQuickUnlock()" style="height:54px; font-size:18px; border-radius:14px; border:1px solid #C7D2FE; background:#EEF2FF; color:#4338CA; cursor:pointer; display:flex; align-items:center; justify-content:center;" title="Desbloquear com Biometria">
+
+                        <button type="button" class="tonu-pin-key tonu-pin-key--bio" data-pin-action="biometric" title="Desbloquear com Biometria" aria-label="Desbloquear com Biometria">
                             <i class="fas fa-fingerprint"></i>
                         </button>
-                        <button type="button" onclick="TonuSecurity.handlePinInput('0')" style="height:54px; font-size:20px; font-weight:700; border-radius:14px; border:1px solid #e2e8f0; background:#f8fafc; color:#0f172a; cursor:pointer;">
-                            0
-                        </button>
-                        <button type="button" onclick="TonuSecurity.handlePinBackspace()" style="height:54px; font-size:18px; border-radius:14px; border:1px solid #e2e8f0; background:#f8fafc; color:#e17055; cursor:pointer; display:flex; align-items:center; justify-content:center;" title="Apagar">
+                        <button type="button" class="tonu-pin-key" data-pin-digit="0">0</button>
+                        <button type="button" class="tonu-pin-key tonu-pin-key--back" data-pin-action="backspace" title="Apagar" aria-label="Apagar">
                             <i class="fas fa-backspace"></i>
                         </button>
                     </div>
 
-                    <div style="margin-top:24px;">
-                        <button type="button" onclick="if(window.logout){ window.logout(); } else { window.location.href='../index.html'; }" style="background:none; border:none; color:#94a3b8; font-size:12px; cursor:pointer; text-decoration:underline;">
+                    <div class="tonu-pin-logout">
+                        <button type="button" class="tonu-pin-logout-btn" data-pin-action="logout">
                             Sair da conta
                         </button>
                     </div>
                 </div>
             </div>
             `;
+
             document.body.insertAdjacentHTML('beforeend', modalHtml);
+            modal = document.getElementById('tonuPinLockModal');
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    const digitBtn = e.target.closest('[data-pin-digit]');
+                    if (digitBtn) {
+                        this.handlePinInput(digitBtn.dataset.pinDigit);
+                        return;
+                    }
+                    const actionBtn = e.target.closest('[data-pin-action]');
+                    if (actionBtn) {
+                        const action = actionBtn.dataset.pinAction;
+                        if (action === 'biometric') this.handleBiometricQuickUnlock();
+                        else if (action === 'backspace') this.handlePinBackspace();
+                        else if (action === 'logout') {
+                            if (window.logout) window.logout();
+                            else window.location.href = '../index.html';
+                        }
+                    }
+                });
+            }
             this.updatePinDots();
         }
 

@@ -629,6 +629,12 @@ html.dark .clean-card-bottom,
 /* ============================================
    RESPONSIVIDADE
    ============================================ */
+@media (max-width: 1220px) {
+    .transactions-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 768px) {
     .transactions-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1112,4 +1118,45 @@ html.dark .clean-card-bottom,
 .dark-theme .tx-installment-summary-box {
     background: rgba(37, 99, 235, 0.2);
     color: #DBEAFE;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .spinner {
+        animation: none !important;
+    }
+
+    .card-stat:hover,
+    .transaction-card:hover {
+        transform: none !important;
+    }
+}
+
+*:focus-visible {
+    outline: 3px solid #2563EB !important;
+    outline-offset: 2px !important;
+}
+
+.skip-link {
+    position: absolute;
+    top: -100%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%);
+    color: #fff;
+    border-radius: 8px;
+    z-index: 999999;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+.skip-link:focus {
+    top: 16px;
 }

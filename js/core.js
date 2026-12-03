@@ -1794,9 +1794,9 @@ function setLoading(button, loading, text) {
 function showLoading(container) {
     if (!container) return;
     container.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;">
-            <span class="spinner" style="width:32px;height:32px;border-width:3px;"></span>
-            <p style="margin-top:12px;color:#b2bec3;">Carregando...</p>
+        <div class="tonu-ui-loading-box">
+            <span class="spinner tonu-ui-loading-spinner"></span>
+            <p class="tonu-ui-loading-text">Carregando...</p>
         </div>
     `;
 }
@@ -2045,68 +2045,31 @@ function initNetworkStatusWatcher() {
     if (!banner) {
         banner = document.createElement('div');
         banner.id = 'offlineBanner';
-        banner.className = 'hidden';
+        banner.className = 'tonu-offline-banner hidden';
         banner.setAttribute('role', 'alert');
-        banner.style.cssText = `
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 9999999;
-            background: #fef3c7;
-            color: #92400e;
-            text-align: center;
-            padding: 4px 12px;
-            font-size: 11px;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-            transition: transform 0.3s ease, opacity 0.3s ease;
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-            letter-spacing: 0.02em;
-            height: 28px;
-            transform: translateY(0);
-            opacity: 1;
-        `;
         banner.innerHTML = `
             <i class="fas fa-wifi-slash"></i>
             <span>⚠️ Sem conexão com a internet</span>
         `;
-        const initIcon = banner.querySelector('i');
-        if (initIcon) initIcon.style.fontSize = '11px';
         document.body.prepend(banner);
     }
 
     var updateStatus = function () {
         if (!navigator.onLine) {
-            banner.className = '';
-            banner.style.transform = 'translateY(0)';
-            banner.style.opacity = '1';
-            banner.style.background = '#fef3c7';
-            banner.style.color = '#92400e';
+            banner.className = 'tonu-offline-banner';
             banner.innerHTML = `
                 <i class="fas fa-wifi-slash"></i>
                 <span>⚠️ Sem conexão com a internet</span>
             `;
-            var offlineIcon = banner.querySelector('i');
-            if (offlineIcon) offlineIcon.style.fontSize = '11px';
         } else {
             if (!banner.classList.contains('hidden')) {
-                banner.style.background = '#d1fae5';
-                banner.style.color = '#065f46';
+                banner.className = 'tonu-offline-banner is-online';
                 banner.innerHTML = `
                     <i class="fas fa-check-circle"></i>
                     <span>✅ Conexão restabelecida</span>
                 `;
-                var onlineIcon = banner.querySelector('i');
-                if (onlineIcon) onlineIcon.style.fontSize = '11px';
                 setTimeout(function () {
-                    banner.className = 'hidden';
-                    banner.style.transform = 'translateY(-100%)';
-                    banner.style.opacity = '0';
+                    banner.className = 'tonu-offline-banner hidden';
                     if (window.tonuSync) window.tonuSync.flushQueue();
                 }, 2500);
             }
@@ -2344,70 +2307,59 @@ class WebShareTargetHandler {
         var parsed = this.parseSharedText(data.text, data.title);
 
         var modalHTML = `
-            <div class="share-target-modal show" id="shareTargetModal" 
-                 style="position:fixed; inset:0; background:rgba(15,23,42,0.8); z-index:999999; 
-                        display:flex; align-items:center; justify-content:center; padding:16px; 
-                        backdrop-filter:blur(6px);">
-                <div style="background:#ffffff; border-radius:18px; max-width:480px; width:100%; 
-                            padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.3); 
-                            animation:modalFadeIn 0.3s ease;"
-                     role="dialog" aria-label="Item compartilhado">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                        <h3 style="margin:0; font-size:17px; font-weight:800; color:#0f172a;">
-                            <i class="fas fa-share-alt" style="color:#4338CA;"></i> Item Compartilhado
-                        </h3>
-                        <button type="button" onclick="window.webShareTarget.closeModal()" 
-                                style="background:none; border:none; font-size:20px; color:#94a3b8; cursor:pointer;"
-                                aria-label="Fechar modal">&times;</button>
+            <div class="share-target-modal show tonu-ui-overlay" id="shareTargetModal">
+                <div class="tonu-ui-modal tonu-ui-modal--md" role="dialog" aria-modal="true" aria-label="Item compartilhado">
+                    <div class="tonu-ui-modal-header">
+                        <div class="tonu-ui-modal-title-wrap">
+                            <div class="tonu-ui-modal-badge-icon">
+                                <i class="fas fa-share-alt"></i>
+                            </div>
+                            <h3 class="tonu-ui-modal-title">Item Compartilhado</h3>
+                        </div>
+                        <button type="button" class="tonu-ui-modal-close" data-share-close aria-label="Fechar modal">&times;</button>
                     </div>
-                    <form id="shareTargetForm" onsubmit="window.webShareTarget.handleSave(event)">
-                        <div style="display:flex; flex-direction:column; gap:12px;">
+                    <form id="shareTargetForm" class="tonu-ui-modal-body">
+                        <div class="tonu-ui-stack">
                             <div>
-                                <label style="font-size:12px; font-weight:600; color:#64748b;">Tipo</label>
-                                <div style="display:flex; gap:16px; margin-top:4px;">
-                                    <label style="font-size:13px; cursor:pointer;">
-                                        <input type="radio" name="shareType" value="expense" checked> 🔴 Despesa
+                                <label class="tonu-ui-field-label">Tipo</label>
+                                <div class="tonu-ui-radio-row">
+                                    <label class="tonu-ui-radio-label">
+                                        <input type="radio" name="shareType" value="expense" checked> Despesa
                                     </label>
-                                    <label style="font-size:13px; cursor:pointer;">
-                                        <input type="radio" name="shareType" value="income"> 🟢 Receita
+                                    <label class="tonu-ui-radio-label">
+                                        <input type="radio" name="shareType" value="income"> Receita
                                     </label>
                                 </div>
                             </div>
                             <div>
-                                <label style="font-size:12px; font-weight:600; color:#64748b;">Descrição</label>
-                                <input type="text" id="shareDesc" class="form-control" 
-                                       value="` + parsed.description + `" required 
-                                       style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid #cbd5e1;">
+                                <label for="shareDesc" class="tonu-ui-field-label">Descrição</label>
+                                <input type="text" id="shareDesc" class="form-control tonu-ui-input"
+                                       value="` + parsed.description + `" required>
                             </div>
-                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="tonu-ui-grid-2">
                                 <div>
-                                    <label style="font-size:12px; font-weight:600; color:#64748b;">Valor (R$)</label>
-                                    <input type="number" id="shareAmount" step="0.01" min="0.01" 
-                                           class="form-control" value="` + parsed.amount + `" required 
-                                           style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid #cbd5e1;">
+                                    <label for="shareAmount" class="tonu-ui-field-label">Valor (R$)</label>
+                                    <input type="number" id="shareAmount" step="0.01" min="0.01"
+                                           class="form-control tonu-ui-input" value="` + parsed.amount + `" required>
                                 </div>
                                 <div>
-                                    <label style="font-size:12px; font-weight:600; color:#64748b;">Data</label>
-                                    <input type="date" id="shareDate" class="form-control" 
-                                           value="` + new Date().toISOString().split('T')[0] + `" required 
-                                           style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid #cbd5e1;">
+                                    <label for="shareDate" class="tonu-ui-field-label">Data</label>
+                                    <input type="date" id="shareDate" class="form-control tonu-ui-input"
+                                           value="` + new Date().toISOString().split('T')[0] + `" required>
                                 </div>
                             </div>
                             <div>
-                                <label style="font-size:12px; font-weight:600; color:#64748b;">Tags</label>
-                                <input type="text" id="shareTags" class="form-control" 
-                                       placeholder="#viagem, #trabalho" value="` + parsed.tags + `"
-                                       style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid #cbd5e1;">
+                                <label for="shareTags" class="tonu-ui-field-label">Tags</label>
+                                <input type="text" id="shareTags" class="form-control tonu-ui-input"
+                                       placeholder="#viagem, #trabalho" value="` + parsed.tags + `">
                             </div>
                             <div>
-                                <label style="font-size:12px; font-weight:600; color:#64748b;">Anotações</label>
-                                <textarea id="shareNotes" class="form-control" rows="2" 
-                                          style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid #cbd5e1;">` + parsed.notes + `</textarea>
+                                <label for="shareNotes" class="tonu-ui-field-label">Anotações</label>
+                                <textarea id="shareNotes" class="form-control tonu-ui-input" rows="2">` + parsed.notes + `</textarea>
                             </div>
                         </div>
-                        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
-                            <button type="button" class="btn btn-outline btn-sm" 
-                                    onclick="window.webShareTarget.closeModal()">Descartar</button>
+                        <div class="tonu-ui-modal-actions-end">
+                            <button type="button" class="btn btn-outline btn-sm" data-share-close>Descartar</button>
                             <button type="submit" class="btn btn-primary btn-sm">
                                 <i class="fas fa-save"></i> Salvar
                             </button>
@@ -2417,6 +2369,19 @@ class WebShareTargetHandler {
             </div>
         `;
         document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+        var modalEl = document.getElementById('shareTargetModal');
+        if (modalEl) {
+            var formEl = modalEl.querySelector('#shareTargetForm');
+            if (formEl) {
+                formEl.addEventListener('submit', (e) => this.handleSave(e));
+            }
+            modalEl.addEventListener('click', (e) => {
+                if (e.target === modalEl || e.target.closest('[data-share-close]')) {
+                    this.closeModal();
+                }
+            });
+        }
     }
 
     async handleSave(e) {
@@ -3056,84 +3021,88 @@ function getAnticipationModal(options) {
 
     var overlay = document.createElement('div');
     overlay.id = 'anticipationModalOverlay';
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px;backdrop-filter:blur(3px);animation:fadeIn 0.15s ease;';
+    overlay.className = 'tonu-ui-overlay';
 
     var card = document.createElement('div');
-    card.style.cssText = 'background:var(--color-surface,#ffffff);color:var(--color-text,#1e293b);border-radius:16px;padding:22px;max-width:480px;width:100%;max-height:90vh;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.3);border:1px solid var(--color-border,#e2e8f0);font-family:inherit;overflow:hidden;box-sizing:border-box;';
+    card.className = 'tonu-ui-modal tonu-ui-modal--md';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'anticipationModalTitle');
 
     card.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--color-border,#e2e8f0);padding-bottom:12px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-                <div style="width:38px;height:38px;border-radius:10px;background:#e0f2fe;color:#0284c7;display:flex;align-items:center;justify-content:center;font-size:16px;">
+        <div class="tonu-ui-modal-header">
+            <div class="tonu-ui-modal-title-wrap">
+                <div class="tonu-ui-modal-badge-icon tonu-ui-modal-badge-icon--info">
                     <i class="fas fa-forward-fast"></i>
                 </div>
                 <div>
-                    <h3 style="margin:0;font-size:16px;font-weight:700;color:var(--color-text,#1e293b);">Antecipar / Quitar Parcelas</h3>
-                    <small style="color:var(--color-text-muted,#64748b);font-size:12px;">${cleanDesc} (Parcela atual: ${currentNum}/${totalNum})</small>
+                    <h3 id="anticipationModalTitle" class="tonu-ui-modal-title">Antecipar / Quitar Parcelas</h3>
+                    <small class="tonu-ui-modal-sub">${cleanDesc} (Parcela atual: ${currentNum}/${totalNum})</small>
                 </div>
             </div>
-            <button id="btnCloseAnticipation" style="background:none;border:none;color:#64748b;font-size:22px;cursor:pointer;padding:4px;line-height:1;">&times;</button>
+            <button type="button" id="btnCloseAnticipation" class="tonu-ui-modal-close" aria-label="Fechar">&times;</button>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:6px;flex-wrap:wrap;">
-            <span style="color:var(--color-text-muted,#64748b);">Selecione as parcelas para quitação:</span>
-            <div style="display:flex;gap:6px;">
-                <button id="btnSelectAllOpen" type="button" style="background:none;border:none;color:#0284c7;font-weight:700;font-size:12px;cursor:pointer;padding:2px 4px;">
-                    <i class="fas fa-check-square"></i> Todas em aberto
-                </button>
-                <button id="btnSelectLast3" type="button" style="background:none;border:none;color:#0284c7;font-weight:700;font-size:12px;cursor:pointer;padding:2px 4px;">
-                    <i class="fas fa-magic"></i> + Últimas 3
-                </button>
+        <div class="tonu-ui-modal-body tonu-ui-stack">
+            <div class="tonu-ant-toolbar">
+                <span class="tonu-text-muted">Selecione as parcelas para quitação:</span>
+                <div class="tonu-ant-toolbar-actions">
+                    <button id="btnSelectAllOpen" type="button" class="tonu-ant-link-btn">
+                        <i class="fas fa-check-square"></i> Todas em aberto
+                    </button>
+                    <button id="btnSelectLast3" type="button" class="tonu-ant-link-btn">
+                        <i class="fas fa-magic"></i> + Últimas 3
+                    </button>
+                </div>
             </div>
-        </div>
-        <div id="anticipationListContainer" style="overflow-y:auto;max-height:220px;display:flex;flex-direction:column;gap:6px;padding-right:4px;">
-            ${sortedBills.map(function (b) {
-                var num = parseInt(b.installment_number || b.current_installment, 10) || 0;
-                var isPaid = !!b.paid;
-                var isCurrent = (num === currentNum) || (String(b.id) === targetId);
-                // Permite selecionar a conta do mês atual e parcelas futuras em aberto!
-                var disabled = isPaid; // Apenas as já quitadas ficam desabilitadas
-                var badgeLabel = isPaid ? 'PAGA' : (isCurrent ? 'ATUAL' : (num > currentNum ? 'FUTURA' : 'PENDENTE'));
-                var badgeBg = isPaid ? '#10b981' : (isCurrent ? '#f59e0b' : (num > currentNum ? '#0284c7' : '#ef4444'));
-                var valFormatted = typeof formatCurrency === 'function' ? formatCurrency(b.amount) : 'R$ ' + (Number(b.amount) || 0).toFixed(2);
-                var dateStr = b.due_date || b.date ? (typeof formatDate === 'function' ? formatDate(b.due_date || b.date) : String(b.due_date || b.date).slice(0, 10)) : '';
+            <div id="anticipationListContainer" class="tonu-ant-list">
+                ${sortedBills.map(function (b) {
+                    var num = parseInt(b.installment_number || b.current_installment, 10) || 0;
+                    var isPaid = !!b.paid;
+                    var isCurrent = (num === currentNum) || (String(b.id) === targetId);
+                    var disabled = isPaid;
+                    var badgeLabel = isPaid ? 'PAGA' : (isCurrent ? 'ATUAL' : (num > currentNum ? 'FUTURA' : 'PENDENTE'));
+                    var badgeModifier = isPaid ? 'paid' : (isCurrent ? 'current' : (num > currentNum ? 'future' : 'pending'));
+                    var valFormatted = typeof formatCurrency === 'function' ? formatCurrency(b.amount) : 'R$ ' + (Number(b.amount) || 0).toFixed(2);
+                    var dateStr = b.due_date || b.date ? (typeof formatDate === 'function' ? formatDate(b.due_date || b.date) : String(b.due_date || b.date).slice(0, 10)) : '';
 
-                return `
-                    <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;border:1px solid ${isCurrent ? '#f59e0b' : 'var(--color-border,#e2e8f0)'};background:${disabled ? 'var(--color-bg,#f8fafc)' : 'var(--color-surface,#ffffff)'};opacity:${disabled ? '0.6' : '1'};cursor:${disabled ? 'not-allowed' : 'pointer'};">
-                        <div style="display:flex;align-items:center;gap:8px;">
-                            <input type="checkbox" class="chk-anticipate" data-id="${b.id}" data-num="${num}" data-amount="${b.amount}" ${disabled ? 'disabled' : ''} style="accent-color:#0284c7;width:17px;height:17px;cursor:${disabled ? 'not-allowed' : 'pointer'};">
-                            <span style="font-weight:600;font-size:13px;">Parcela ${num}/${totalNum}</span>
-                            <span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;color:#ffffff;background:${badgeBg};">${badgeLabel}</span>
-                            ${dateStr ? `<span style="font-size:11px;color:var(--color-text-muted,#64748b);">${dateStr}</span>` : ''}
-                        </div>
-                        <span style="font-size:13px;font-weight:700;color:var(--color-text,#1e293b);">${valFormatted}</span>
-                    </label>
-                `;
-            }).join('')}
-        </div>
-        <div style="background:var(--color-bg,#f8fafc);border-radius:10px;padding:12px;border:1px solid var(--color-border,#e2e8f0);display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;justify-content:space-between;font-size:13px;">
-                <span style="color:var(--color-text-muted,#64748b);">Soma das parcelas selecionadas:</span>
-                <strong id="lblAnticipationSum" style="color:var(--color-text,#1e293b);font-size:14px;">R$ 0,00</strong>
+                    return `
+                        <label class="tonu-ant-item ${isCurrent ? 'is-current' : ''} ${disabled ? 'is-disabled' : ''}">
+                            <div class="tonu-ant-item-left">
+                                <input type="checkbox" class="chk-anticipate tonu-ant-checkbox" data-id="${b.id}" data-num="${num}" data-amount="${b.amount}" ${disabled ? 'disabled' : ''}>
+                                <span class="tonu-ant-item-title">Parcela ${num}/${totalNum}</span>
+                                <span class="tonu-ant-badge tonu-ant-badge--${badgeModifier}">${badgeLabel}</span>
+                                ${dateStr ? `<span class="tonu-ant-item-date">${dateStr}</span>` : ''}
+                            </div>
+                            <span class="tonu-ant-item-amount">${valFormatted}</span>
+                        </label>
+                    `;
+                }).join('')}
             </div>
-            <div style="display:flex;flex-direction:column;gap:4px;">
-                <label style="font-size:12px;font-weight:600;color:var(--color-text,#1e293b);">Valor Total Pago (com desconto ou juros):</label>
-                <input type="number" step="0.01" id="inputAnticipationPaid" placeholder="0,00" style="padding:9px 12px;border-radius:8px;border:1px solid var(--color-border,#cbd5e1);font-size:14px;font-weight:700;width:100%;box-sizing:border-box;background:var(--color-surface,#ffffff);color:var(--color-text,#1e293b);">
+            <div class="tonu-ant-summary">
+                <div class="tonu-ant-sum-row">
+                    <span class="tonu-text-muted">Soma das parcelas selecionadas:</span>
+                    <strong id="lblAnticipationSum" class="tonu-ant-sum-val">R$ 0,00</strong>
+                </div>
+                <div class="tonu-ant-field">
+                    <label for="inputAnticipationPaid" class="tonu-ui-field-label">Valor Total Pago (com desconto ou juros):</label>
+                    <input type="number" step="0.01" id="inputAnticipationPaid" class="tonu-ui-input tonu-font-bold" placeholder="0,00">
+                </div>
+                <div class="tonu-ant-shortcuts">
+                    <span class="tonu-ant-shortcuts-label">Atalhos:</span>
+                    <button type="button" class="btn-discount-quick tonu-ant-shortcut-btn tonu-ant-shortcut-btn--base" data-pct="0">100%</button>
+                    <button type="button" class="btn-discount-quick tonu-ant-shortcut-btn" data-pct="5">-5%</button>
+                    <button type="button" class="btn-discount-quick tonu-ant-shortcut-btn" data-pct="10">-10%</button>
+                    <button type="button" class="btn-discount-quick tonu-ant-shortcut-btn" data-pct="15">-15%</button>
+                    <button type="button" class="btn-discount-quick tonu-ant-shortcut-btn" data-pct="20">-20%</button>
+                </div>
+                <div id="mismatchWarning" class="tonu-ant-mismatch">
+                    ⚠️ O valor pago é diferente da soma das parcelas selecionadas.
+                </div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px;">
-                <span style="font-size:11px;color:var(--color-text-muted,#64748b);margin-right:2px;">Atalhos:</span>
-                <button type="button" class="btn-discount-quick" data-pct="0" style="padding:3px 7px;font-size:11px;font-weight:600;border-radius:6px;border:1px solid var(--color-border,#cbd5e1);background:var(--color-surface,#ffffff);color:var(--color-text,#334155);cursor:pointer;">100%</button>
-                <button type="button" class="btn-discount-quick" data-pct="5" style="padding:3px 7px;font-size:11px;font-weight:600;border-radius:6px;border:1px solid #bae6fd;background:#f0f9ff;color:#0284c7;cursor:pointer;">-5%</button>
-                <button type="button" class="btn-discount-quick" data-pct="10" style="padding:3px 7px;font-size:11px;font-weight:600;border-radius:6px;border:1px solid #bae6fd;background:#f0f9ff;color:#0284c7;cursor:pointer;">-10%</button>
-                <button type="button" class="btn-discount-quick" data-pct="15" style="padding:3px 7px;font-size:11px;font-weight:600;border-radius:6px;border:1px solid #bae6fd;background:#f0f9ff;color:#0284c7;cursor:pointer;">-15%</button>
-                <button type="button" class="btn-discount-quick" data-pct="20" style="padding:3px 7px;font-size:11px;font-weight:600;border-radius:6px;border:1px solid #bae6fd;background:#f0f9ff;color:#0284c7;cursor:pointer;">-20%</button>
+            <div class="tonu-ant-footer">
+                <button type="button" id="btnCancelAnticipation" class="tonu-ant-btn-cancel">Cancelar</button>
+                <button type="button" id="btnConfirmAnticipation" class="tonu-ant-btn-confirm" disabled>Confirmar Quitação</button>
             </div>
-            <div id="mismatchWarning" style="display:none;background:#fef3c7;color:#92400e;padding:8px 10px;border-radius:6px;font-size:12px;line-height:1.4;border:1px solid #fde68a;">
-                ⚠️ O valor pago é diferente da soma das parcelas selecionadas.
-            </div>
-        </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
-            <button id="btnCancelAnticipation" style="background:transparent;border:1px solid var(--color-border,#cbd5e1);padding:9px 16px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;color:var(--color-text,#334155);">Cancelar</button>
-            <button id="btnConfirmAnticipation" disabled style="background:#0284c7;color:#ffffff;border:none;padding:9px 18px;border-radius:8px;font-weight:700;font-size:13px;cursor:not-allowed;opacity:0.4;transition:all 0.2s;">Confirmar Quitação</button>
         </div>
     `;
 
@@ -3171,8 +3140,6 @@ function getAnticipationModal(options) {
         }
 
         btnConfirm.disabled = (selectedCount === 0);
-        btnConfirm.style.opacity = selectedCount > 0 ? '1' : '0.4';
-        btnConfirm.style.cursor = selectedCount > 0 ? 'pointer' : 'not-allowed';
 
         checkWarning();
     }
@@ -3184,9 +3151,9 @@ function getAnticipationModal(options) {
             var diffText = typeof formatCurrency === 'function' ? formatCurrency(Math.abs(diff)) : 'R$ ' + Math.abs(diff).toFixed(2);
             var msg = diff < 0 ? `Desconto de ${diffText}` : `Acréscimo de ${diffText}`;
             warningEl.innerHTML = `⚠️ O valor digitado (<strong>${typeof formatCurrency === 'function' ? formatCurrency(typed) : 'R$ ' + typed.toFixed(2)}</strong>) é diferente da soma das parcelas (<strong>${typeof formatCurrency === 'function' ? formatCurrency(currentSum) : 'R$ ' + currentSum.toFixed(2)}</strong>) — ${msg}.`;
-            warningEl.style.display = 'block';
+            warningEl.classList.add('is-visible');
         } else {
-            warningEl.style.display = 'none';
+            warningEl.classList.remove('is-visible');
         }
     }
 

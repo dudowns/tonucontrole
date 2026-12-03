@@ -465,9 +465,10 @@
             historyCountBadge.textContent = rawBadgeCount > 0 ? `${displayBadgeText} recente(s)` : `${totalCount} total`;
         }
 
-        // 5. Atualizar botões de sino (destaque/animação quando há não lidas ou urgentes)
+        // 5. Atualizar botões de sino (destaque/animação quando há não lidas, urgentes ou atualização)
         const bellButtons = document.querySelectorAll('#notifBellBtn, .notif-bell-btn');
-        const hasUrgent = validBadgeNotifs.some(n => n.type === 'danger');
+        const hasUrgent = validBadgeNotifs.some(n => n.type === 'danger' || n.isUpdateHighlight);
+        const hasAppUpdate = Array.isArray(notifications) && notifications.some(n => n.isUpdateHighlight && !readIds[n.id]);
         bellButtons.forEach(btn => {
             if (rawBadgeCount > 0) {
                 btn.classList.add('has-unread');
@@ -482,6 +483,11 @@
             } else {
                 btn.classList.remove('has-urgent');
             }
+            if (hasAppUpdate) {
+                btn.classList.add('has-app-update');
+            } else {
+                btn.classList.remove('has-app-update');
+            }
         });
 
         // 6. Sincronizar App Badge nativo (PWA Desktop / Mobile)
@@ -493,6 +499,67 @@
         } else {
             clearAppBadgeNative();
         }
+    }
+
+    const PWA_UPDATE_NOTIF_ID = 'pwa_update_natal_available';
+
+    function resolveUpdateAssetPath(relPath) {
+        const p = window.location.pathname || '';
+        const prefix = p.includes('/pages/mobile/') ? '../../' : (p.includes('/pages/') ? '../' : './');
+        return prefix + String(relPath || '').replace(/^\.\//, '').replace(/^\/+/, '');
+    }
+
+    function buildPwaUpdateNotification(detail) {
+        const state = detail || window.__tonuSwUpdateState || {};
+        const thumbUrl = state.iconUrl || state.logoUrl || resolveUpdateAssetPath('icons/icon-natal-192x192.png?v=3.3.3');
+        return {
+            id: PWA_UPDATE_NOTIF_ID,
+            type: 'update',
+            isUpdateHighlight: true,
+            isToday: true,
+            pinned: true,
+            priority: 0,
+            createdAt: new Date().toISOString(),
+            tag: 'ATUALIZAÇÃO DE NATAL',
+            icon: 'fa-gift',
+            thumbUrl: thumbUrl,
+            title: state.title || '🎄 Atualização de Natal do App disponível!',
+            message: state.message || 'Novo visual natalino de dezembro com touca de Noel e melhorias prontas. Toque para atualizar agora!',
+            action: 'applyPwaUpdate',
+            link: '#',
+            actionBtnText: 'Atualizar agora'
+        };
+    }
+
+    function upsertPwaUpdateNotification(detail, options = {}) {
+        const dismissed = getDismissedIds();
+        if (dismissed[PWA_UPDATE_NOTIF_ID] && !options.force) {
+            return null;
+        }
+        const updateItem = buildPwaUpdateNotification(detail);
+        notifications = notifications.filter(n => n.id !== PWA_UPDATE_NOTIF_ID);
+        notifications.unshift(updateItem);
+        updateNotificationBadge();
+        renderNotificationList();
+
+        if (options.triggerAlerts) {
+            showPremiumNotificationBanner(updateItem);
+            const pushFlagKey = 'tonu_pwa_push_notified_' + (detail?.version || '3.3.3');
+            let alreadyPushed = false;
+            try { alreadyPushed = sessionStorage.getItem(pushFlagKey) === '1'; } catch (_) {}
+            if (!alreadyPushed) {
+                try { sessionStorage.setItem(pushFlagKey, '1'); } catch (_) {}
+                if (typeof showNativeWebNotification === 'function') {
+                    showNativeWebNotification('🎄 Atualização de Natal no TonuControle!', {
+                        body: 'Você tem uma atualização do app chegando! Toque para aplicar o visual de Natal.',
+                        icon: resolveUpdateAssetPath('icons/icon-natal-192x192.png?v=3.3.3'),
+                        tag: 'tonu-app-update-natal-333',
+                        data: { url: './pages/dashboard.html?pwa_update=1', type: 'app_update', checkUpdate: true }
+                    });
+                }
+            }
+        }
+        return updateItem;
     }
 
     // Dismiss a single notification permanently
@@ -538,6 +605,14 @@
                     .catch(() => {});
             }
 
+            if (notif.action === 'applyPwaUpdate') {
+                if (window.TonuPWAUpdater && typeof window.TonuPWAUpdater.applyUpdate === 'function') {
+                    window.TonuPWAUpdater.applyUpdate();
+                } else {
+                    window.location.reload();
+                }
+                return;
+            }
             if (notif.action === 'openBudgetModal') {
                 window.location.href = 'settings.html';
                 try { localStorage.setItem('tonu_settings_active_tab', 'budgets'); } catch {}
@@ -593,22 +668,26 @@
 
         container.innerHTML = itemsToShow.map(n => {
             const isRead = !!readIds[n.id];
-            const badgeClass = n.type === 'danger' ? 'overdue' : (n.type === 'warning' ? 'due-today' : (n.type === 'success' ? 'paid-today' : 'due-soon'));
-            const iconBg = n.type === 'danger' ? '#FF7675' : (n.type === 'warning' ? '#FDCB6E' : (n.type === 'success' ? '#00B894' : '#4338CA'));
-            const tagLabel = n.tag || (n.type === 'danger' ? 'Atrasada' : (n.type === 'warning' ? 'Atenção' : (n.type === 'success' ? 'Recebido' : 'Aviso')));
+            const isUpdate = !!n.isUpdateHighlight || n.type === 'update';
+            const badgeClass = isUpdate ? 'notif-item--update-highlight' : (n.type === 'danger' ? 'overdue' : (n.type === 'warning' ? 'due-today' : (n.type === 'success' ? 'paid-today' : 'due-soon')));
+            const iconBg = isUpdate ? '#DC2626' : (n.type === 'danger' ? '#FF7675' : (n.type === 'warning' ? '#FDCB6E' : (n.type === 'success' ? '#00B894' : '#4338CA')));
+            const tagLabel = n.tag || (isUpdate ? 'ATUALIZAÇÃO' : (n.type === 'danger' ? 'Atrasada' : (n.type === 'warning' ? 'Atenção' : (n.type === 'success' ? 'Recebido' : 'Aviso'))));
             const safeItemTitle = typeof sanitizeString === 'function' ? sanitizeString(n.title || '') : (n.title || '');
             const safeItemMessage = typeof sanitizeString === 'function' ? sanitizeString(n.message || '') : (n.message || '');
             const safeActionText = n.actionBtnText ? (typeof sanitizeString === 'function' ? sanitizeString(n.actionBtnText) : n.actionBtnText) : '';
             const safeId = typeof sanitizeString === 'function' ? sanitizeString(n.id || '') : (n.id || '');
+            const safeThumb = n.thumbUrl && isSafeUrl(n.thumbUrl) ? n.thumbUrl.trim() : '';
 
             return `
                 <div class="notif-item ${badgeClass} ${isRead ? 'read' : 'unread'}" data-notif-id="${safeId}">
-                    <div class="notif-icon-box" data-icon-bg="${iconBg}">
-                        <i class="fas ${n.icon || 'fa-info-circle'}"></i>
+                    <div class="notif-icon-box ${isUpdate ? 'notif-icon-box--update' : ''}" data-icon-bg="${iconBg}">
+                        ${safeThumb
+                            ? `<img class="notif-update-thumb" src="${safeThumb.replace(/"/g, '&quot;')}" alt="Atualização">`
+                            : `<i class="fas ${n.icon || 'fa-info-circle'}"></i>`}
                     </div>
                     <div class="notif-item-content">
                         <div class="notif-item-header-row">
-                            <span class="notif-tag notif-tag-${n.type}">${tagLabel}</span>
+                            <span class="notif-tag notif-tag-${isUpdate ? 'update' : n.type}">${tagLabel}</span>
                             <div class="notif-item-actions">
                                 <button type="button" class="notif-dismiss-btn" data-dismiss-id="${safeId}" title="Dispensar notificação">
                                     <i class="fas fa-times"></i>
@@ -623,7 +702,7 @@
                         </div>
                         ${safeActionText ? `
                             <div class="notif-item-footer-action">
-                                <span class="notif-action-pill">${safeActionText} <i class="fas fa-arrow-right"></i></span>
+                                <span class="notif-action-pill ${isUpdate ? 'notif-action-pill--update' : ''}">${safeActionText} <i class="fas fa-arrow-right"></i></span>
                             </div>
                         ` : ''}
                     </div>
@@ -632,7 +711,9 @@
         }).join('');
 
         container.querySelectorAll('.notif-icon-box[data-icon-bg]').forEach(box => {
-            box.style.backgroundColor = box.dataset.iconBg;
+            if (!box.classList.contains('notif-icon-box--update')) {
+                box.style.backgroundColor = box.dataset.iconBg;
+            }
         });
 
         container.querySelectorAll('.notif-item').forEach(item => {
@@ -666,10 +747,11 @@
             document.body.appendChild(banner);
         }
 
+        const isUpdate = !!notif.isUpdateHighlight || notif.type === 'update';
         const isDanger = notif.type === 'danger';
         const isWarning = notif.type === 'warning';
         const isSuccess = notif.type === 'success';
-        const color = isDanger ? '#FF7675' : (isWarning ? '#FDCB6E' : (isSuccess ? '#00B894' : '#4338CA'));
+        const color = isUpdate ? '#DC2626' : (isDanger ? '#FF7675' : (isWarning ? '#FDCB6E' : (isSuccess ? '#00B894' : '#4338CA')));
 
         const safeTitle = typeof sanitizeString === 'function' ? sanitizeString(notif.title || '') : (notif.title || '');
         const safeMessage = typeof sanitizeString === 'function' ? sanitizeString(notif.message || '') : (notif.message || '');
@@ -677,22 +759,30 @@
         const rawLink = notif.link || '';
         const safeLink = isSafeUrl(rawLink) ? rawLink.trim() : '#';
         const hasValidLink = safeLink !== '#';
+        const isUpdateAction = notif.action === 'applyPwaUpdate';
+        const safeThumb = notif.thumbUrl && isSafeUrl(notif.thumbUrl) ? notif.thumbUrl.trim() : '';
 
         banner.innerHTML = `
-            <div class="floating-alert-inner ${notif.type || 'info'}">
+            <div class="floating-alert-inner ${isUpdate ? 'update-highlight' : (notif.type || 'info')}">
                 <div class="floating-alert-icon">
-                    <i class="fas ${notif.icon || 'fa-bell'}"></i>
+                    ${safeThumb
+                        ? `<img class="floating-alert-thumb" src="${safeThumb.replace(/"/g, '&quot;')}" alt="TonuControle">`
+                        : `<i class="fas ${notif.icon || 'fa-bell'}"></i>`}
                 </div>
                 <div class="floating-alert-body">
                     <strong>${safeTitle}</strong>
                     <p>${safeMessage}</p>
                 </div>
                 <div class="floating-alert-actions">
-                    ${hasValidLink ? `
+                    ${isUpdateAction ? `
+                        <button type="button" class="btn btn-sm floating-alert-btn-update" data-notif-update="1">
+                            Atualizar
+                        </button>
+                    ` : (hasValidLink ? `
                         <button type="button" class="btn btn-sm btn-primary" data-notif-link="${safeLink.replace(/"/g, '&quot;')}">
                             Ver
                         </button>
-                    ` : ''}
+                    ` : '')}
                     <button class="floating-alert-close" type="button" title="Fechar">
                         <i class="fas fa-times"></i>
                     </button>
@@ -700,7 +790,18 @@
             </div>
         `;
         const iconBox = banner.querySelector('.floating-alert-icon');
-        if (iconBox) iconBox.style.background = color;
+        if (iconBox && !isUpdate) iconBox.style.background = color;
+
+        const updateBtn = banner.querySelector('[data-notif-update]');
+        if (updateBtn) {
+            updateBtn.addEventListener('click', () => {
+                if (window.TonuPWAUpdater && typeof window.TonuPWAUpdater.applyUpdate === 'function') {
+                    window.TonuPWAUpdater.applyUpdate();
+                } else {
+                    window.location.reload();
+                }
+            });
+        }
 
         const btn = banner.querySelector('[data-notif-link]');
         if (btn) {
@@ -718,11 +819,11 @@
 
         banner.classList.add('show');
 
-        // Auto dispensar após 7 segundos
+        // Auto dispensar após 7 segundos (ou 12s se for destaque de atualização)
         clearTimeout(banner._timeout);
         banner._timeout = setTimeout(() => {
             banner.classList.remove('show');
-        }, 7000);
+        }, isUpdate ? 12000 : 7000);
     }
 
     // Check system notifications (due bills, budget overruns, goals, dividends)
@@ -1203,20 +1304,26 @@
                             if (item.read_at) {
                                 markAsReadSilently(notifId);
                             }
+                            const isAppUpdateLog = item.type === 'app_update' || item.type === 'app-update';
+                            const rawIcon = String(item.icon || '');
+                            const isImageIcon = rawIcon.startsWith('/') || rawIcon.startsWith('http') || rawIcon.startsWith('icons/');
                             notifications.push({
                                 id: notifId,
                                 logId: item.id,
-                                type: item.type === 'danger' ? 'danger' : (item.type === 'bills' ? 'warning' : 'info'),
-                                tag: item.type === 'bills' ? 'Conta' : (item.type === 'dividends_credited' ? 'Provento' : (item.type === 'goals' ? 'Meta' : 'Alerta')),
-                                icon: item.icon || (item.type === 'danger' ? 'fa-exclamation-circle' : (item.type === 'bills' ? 'fa-file-invoice-dollar' : 'fa-bell')),
+                                type: isAppUpdateLog ? 'update' : (item.type === 'danger' ? 'danger' : (item.type === 'bills' ? 'warning' : 'info')),
+                                isUpdateHighlight: isAppUpdateLog,
+                                tag: isAppUpdateLog ? 'ATUALIZAÇÃO' : (item.type === 'bills' ? 'Conta' : (item.type === 'dividends_credited' ? 'Provento' : (item.type === 'goals' ? 'Meta' : 'Alerta'))),
+                                icon: isAppUpdateLog ? 'fa-gift' : (!isImageIcon && rawIcon ? rawIcon : (item.type === 'danger' ? 'fa-exclamation-circle' : (item.type === 'bills' ? 'fa-file-invoice-dollar' : 'fa-bell'))),
+                                thumbUrl: isImageIcon ? rawIcon : (isAppUpdateLog ? resolveUpdateAssetPath('icons/icon-natal-192x192.png?v=3.3.3') : ''),
                                 title: item.title,
                                 message: item.body,
                                 link: item.url || '#',
-                                actionBtnText: 'Visualizar',
+                                action: isAppUpdateLog ? 'applyPwaUpdate' : undefined,
+                                actionBtnText: isAppUpdateLog ? 'Atualizar agora' : 'Visualizar',
                                 isFromLog: true,
                                 createdAt: item.created_at,
                                 isRead: !!item.read_at,
-                                priority: item.type === 'danger' ? 1 : (item.type === 'bills' ? 2 : 4)
+                                priority: isAppUpdateLog ? 0 : (item.type === 'danger' ? 1 : (item.type === 'bills' ? 2 : 4))
                             });
                         });
                     }
@@ -1228,10 +1335,16 @@
                 }
             }
 
-            // Ordenação: Urgentes (Atrasadas/Limite) -> Hoje (Vence Hoje) -> Proventos Hoje -> Próximos dias/Metas
+            // Se houver atualização de PWA pendente (Service Worker em waiting), destacar no topo
+            if (window.__tonuSwUpdateState && window.__tonuSwUpdateState.available && !dismissed[PWA_UPDATE_NOTIF_ID]) {
+                notifications = notifications.filter(n => n.id !== PWA_UPDATE_NOTIF_ID);
+                notifications.unshift(buildPwaUpdateNotification(window.__tonuSwUpdateState));
+            }
+
+            // Ordenação: Atualização do App (0) -> Urgentes (1) -> Hoje (2) -> Proventos Hoje (3) -> Próximos dias/Metas (4)
             notifications.sort((a, b) => {
-                const pA = a.priority || (a.type === 'danger' ? 1 : (a.type === 'warning' ? 2 : (a.type === 'success' ? 3 : 4)));
-                const pB = b.priority || (b.type === 'danger' ? 1 : (b.type === 'warning' ? 2 : (b.type === 'success' ? 3 : 4)));
+                const pA = typeof a.priority === 'number' ? a.priority : (a.type === 'danger' ? 1 : (a.type === 'warning' ? 2 : (a.type === 'success' ? 3 : 4)));
+                const pB = typeof b.priority === 'number' ? b.priority : (b.type === 'danger' ? 1 : (b.type === 'warning' ? 2 : (b.type === 'success' ? 3 : 4)));
                 if (pA !== pB) return pA - pB;
                 const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
                 const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
@@ -1381,8 +1494,9 @@
                 const safeBody = typeof sanitizeString === 'function' ? sanitizeString(item.body) : item.body;
                 const safeId = typeof sanitizeString === 'function' ? sanitizeString(String(item.id || '')) : String(item.id || '');
                 const safeUrl = typeof sanitizeString === 'function' ? sanitizeString(String(item.url || '')) : String(item.url || '');
-                const icon = item.type === 'danger' ? 'fa-exclamation-circle' : (item.type === 'bills' ? 'fa-file-invoice-dollar' : (item.type === 'dividends_credited' ? 'fa-money-bill-wave' : (item.type === 'goals' ? 'fa-bullseye' : 'fa-bell')));
-                const iconColor = item.type === 'danger' ? '#FF7675' : (item.type === 'bills' ? '#E17055' : (item.type === 'dividends_credited' ? '#00B894' : '#4338CA'));
+                const isAppUpdateLog = item.type === 'app_update' || item.type === 'app-update';
+                const icon = isAppUpdateLog ? 'fa-gift' : (item.type === 'danger' ? 'fa-exclamation-circle' : (item.type === 'bills' ? 'fa-file-invoice-dollar' : (item.type === 'dividends_credited' ? 'fa-money-bill-wave' : (item.type === 'goals' ? 'fa-bullseye' : 'fa-bell'))));
+                const iconColor = isAppUpdateLog ? '#DC2626' : (item.type === 'danger' ? '#FF7675' : (item.type === 'bills' ? '#E17055' : (item.type === 'dividends_credited' ? '#00B894' : '#4338CA')));
 
                 return `
                     <div class="notif-history-item" data-history-id="${safeId}" data-history-url="${safeUrl}" data-unread="${isUnread ? '1' : '0'}" data-icon-color="${iconColor}">
@@ -1951,11 +2065,34 @@
         getNotificationDropdown();
         getNotificationBackdrop();
         attachBellListeners();
+        if (window.__tonuSwUpdateState && window.__tonuSwUpdateState.available) {
+            upsertPwaUpdateNotification(window.__tonuSwUpdateState, { triggerAlerts: true });
+        }
         setTimeout(() => checkNotificationsThrottled(true), 300);
         setTimeout(loadNotificationHistory, 500);
         if (typeof window.renderNotificationSettingsUI === 'function') {
             window.renderNotificationSettingsUI();
         }
+    }
+
+    if (typeof window !== 'undefined') {
+        window.addEventListener('pwa-update-available', (ev) => {
+            upsertPwaUpdateNotification(ev && ev.detail, { triggerAlerts: true, force: true });
+        });
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'PWA_PUSH_UPDATE_ANNOUNCEMENT') {
+                const payload = event.data.payload || {};
+                upsertPwaUpdateNotification({
+                    version: '3.3.3',
+                    title: payload.title || '🎄 Atualização de Natal do App disponível!',
+                    message: payload.body || 'Tem novidade de Natal chegando no TonuControle. Toque para atualizar agora!',
+                    iconUrl: payload.icon || resolveUpdateAssetPath('icons/icon-natal-192x192.png?v=3.3.3')
+                }, { triggerAlerts: true, force: true });
+            }
+        });
     }
 
     // Limpar badge nativo ao abrir o app (DOMContentLoaded, visibilitychange, focus ou esvaziamento da fila de sync)
