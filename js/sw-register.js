@@ -27,6 +27,9 @@
 
   function isDecemberChristmasSeason() {
     try {
+      const params = new URLSearchParams(window.location.search || '');
+      if (params.get('natal') === '0') return false;
+      if (params.get('natal') === '1') return true;
       const override = localStorage.getItem('tonu_natal_theme');
       if (override === '0') return false;
       if (override === '1') return true;
@@ -268,24 +271,47 @@
     return false;
   }
 
+  function simulateUpdate() {
+    try {
+      sessionStorage.removeItem(SESSION_DISMISS_KEY);
+    } catch (_) {}
+    notifyUpdateAvailable(activeRegistration, waitingWorker, { force: true });
+    return true;
+  }
+
   // Exposição global controlada
   window.TonuPWAUpdater = {
     applyUpdate,
     checkForUpdate,
+    simulateUpdate,
     dismissBanner: dismissUpdateBanner,
     isUpdateAvailable: () => !!(window.__tonuSwUpdateState && window.__tonuSwUpdateState.available),
     getUpdateState: () => window.__tonuSwUpdateState || null,
     applySeasonalChristmasLogo
   };
 
+  let previewUpdateScheduled = false;
+  function maybeRunPreviewUpdateTest() {
+    if (previewUpdateScheduled) return;
+    try {
+      const params = new URLSearchParams(window.location.search || '');
+      if (params.get('test_update') === '1') {
+        previewUpdateScheduled = true;
+        setTimeout(() => simulateUpdate(), 500);
+      }
+    } catch (_) {}
+  }
+
   // Limpa resíduos antigos e aplica logo natalina em dezembro
   window.addEventListener('DOMContentLoaded', () => {
     removeInternalInstallButtons();
     applySeasonalChristmasLogo();
+    maybeRunPreviewUpdateTest();
   });
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
     removeInternalInstallButtons();
     applySeasonalChristmasLogo();
+    maybeRunPreviewUpdateTest();
   }
 
   // Monitora evento nativo do Google Chrome / Edge
