@@ -3,7 +3,7 @@
 // ============================================
 
 // NOTA: Sincronizar CACHE_NAME com a versão a cada release
-const CACHE_NAME = 'tonucontrole-v3.3.7';
+const CACHE_NAME = 'tonucontrole-v3.3.8';
 
 const RELATIVE_ASSETS = [
   './',

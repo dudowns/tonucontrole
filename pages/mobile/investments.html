@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.5">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.5">
-    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.7">
+    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.8">
     <link rel="stylesheet" href="../../css/notifications.css?v=3.2.5">
     <style>
         body { background: var(--bg-app, #F4F7FC); }
@@ -625,12 +625,19 @@
         }
     </style>
     <script>
-        if (localStorage.getItem('tonu_bottom_nav_labels') === 'false') {
-            document.documentElement.classList.add('nav-icons-only');
-        }
+        (function () {
+            if (localStorage.getItem('tonu_bottom_nav_labels') === 'false') {
+                document.documentElement.classList.add('nav-icons-only');
+            }
+            var t = localStorage.getItem('tonu_theme') || 'light';
+            if (t === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.classList.add('dark-theme');
+            }
+        })();
     </script>
 </head>
-<body class="has-bottom-nav">
+<body class="has-bottom-nav mobile-investments-page">
 
 <!-- TOPBAR -->
 <header class="mobile-topbar">
@@ -674,29 +681,7 @@
          ABA 1: CARTEIRA (VISÃO GERAL & ATIVOS)
          ========================================== -->
     <div id="tabContentCarteira" class="tab-content active">
-        <!-- ITEM 10: CARD DE CONQUISTA (MOBILE) -->
-        <div class="achievement-card-banner-mobile" id="achievementCardMobile">
-            <div class="achievement-card-top">
-                <div class="achievement-card-title-wrap">
-                    <div class="achievement-card-icon">
-                        <i class="fas fa-trophy"></i>
-                    </div>
-                    <span class="achievement-card-label">Conquista da Carteira</span>
-                </div>
-                <div class="achievement-card-val-wrap">
-                    <span class="achievement-card-date" id="achievementDateLabelMobile">Até --/--/----</span>
-                    <strong class="achievement-card-val" id="achievementTotalValueMobile" data-sensitive>R$ 0,00</strong>
-                </div>
-            </div>
-            <div class="achievement-card-growth" id="achievementGrowthTextMobile">
-                Calculando evolução dos últimos 30 dias...
-            </div>
-            <div class="achievement-card-divs" id="achievementDividendsTextMobile">
-                Proventos dos últimos 90 dias: calculando...
-            </div>
-        </div>
-
-        <!-- HERO CARD PATRIMÔNIO (PADRÃO DASHBOARD FINTECH) -->
+        <!-- HERO CARD PATRIMÔNIO EM CUSTÓDIA (PRIMEIRO BLOCO) -->
         <div class="mobile-hero-card" id="investHeroCard">
             <div class="hero-top">
                 <span class="hero-label"><i class="fas fa-wallet"></i> Patrimônio em Custódia</span>
@@ -715,7 +700,7 @@
                     <span class="hero-stat-val income" id="cardProventosTotal" data-sensitive>R$ 0,00</span>
                 </div>
                 <div class="hero-stat">
-                    <span class="hero-stat-label"><i class="fas fa-chart-line" style="color: #fde68a;"></i> Rentabilidade</span>
+                    <span class="hero-stat-label"><i class="fas fa-chart-line" style="color: #fde68a;"></i> Rentab.</span>
                     <span class="hero-stat-val" id="cardRentabilidadeTotal" style="color: #FFFFFF;">0,00%</span>
                 </div>
             </div>
@@ -723,11 +708,31 @@
             <span id="cardGanhoTotal" style="display:none;">R$ 0,00</span>
         </div>
 
-        <!-- VISÃO GRÁFICA DA CARTEIRA COM TOGGLE (MOBILE) -->
+        <!-- CONQUISTA DA CARTEIRA COMPACTA (SEM DUPLICAR PATRIMÔNIO) -->
+        <div class="achievement-card-banner-mobile mob-invest-achievement-slim" id="achievementCardMobile">
+            <div class="achievement-card-top">
+                <div class="achievement-card-title-wrap">
+                    <div class="achievement-card-icon">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    <span class="achievement-card-label">Conquista da Carteira</span>
+                </div>
+                <span class="achievement-card-date" id="achievementDateLabelMobile">Até --/--/----</span>
+                <strong class="achievement-card-val" id="achievementTotalValueMobile" data-sensitive style="display:none;">R$ 0,00</strong>
+            </div>
+            <div class="achievement-card-growth" id="achievementGrowthTextMobile">
+                Calculando evolução dos últimos 30 dias...
+            </div>
+            <div class="achievement-card-divs" id="achievementDividendsTextMobile">
+                Proventos dos últimos 90 dias: calculando...
+            </div>
+        </div>
+
+        <!-- VISÃO GRÁFICA DA CARTEIRA COM TOGGLE (ALOCAÇÃO COMPACTA + EVOLUÇÃO INTACTA) -->
         <div class="mobile-chart-card" id="mobileAllocationCard">
             <div class="mobile-chart-header">
                 <div class="mobile-chart-title">
-                    <i class="fas fa-chart-pie" id="mobileInvestChartIcon" style="color:#4338CA;"></i>
+                    <i class="fas fa-chart-pie" id="mobileInvestChartIcon" style="color:#2563EB;"></i>
                     <span id="mobileInvestChartTitle">Visão Gráfica</span>
                 </div>
                 <div class="mobile-chart-toggle">
@@ -739,19 +744,22 @@
                     </button>
                 </div>
             </div>
-            <div class="mobile-chart-container" id="mobileInvestChartWrapper">
-                <canvas id="mobileInvestAllocationChart"></canvas>
-                <div class="chart-center-total" id="mobileChartCenterTotal" style="display:none;">
-                    <span class="center-label">Patrimônio</span>
-                    <span class="center-value" id="mobileChartCenterVal" data-sensitive>R$ 0,00</span>
+            <div class="mob-invest-chart-body is-allocation" id="mobileInvestChartBody">
+                <div class="mobile-chart-container" id="mobileInvestChartWrapper">
+                    <canvas id="mobileInvestAllocationChart"></canvas>
+                    <div class="chart-center-total" id="mobileChartCenterTotal" style="display:none;">
+                        <span class="center-label">Patrimônio</span>
+                        <span class="center-value" id="mobileChartCenterVal" data-sensitive>R$ 0,00</span>
+                    </div>
+                    <div class="chart-empty-state" id="mobileChartEmptyNotice" style="display:none;">
+                        Sem ativos na carteira
+                    </div>
                 </div>
-                <div class="chart-empty-state" id="mobileChartEmptyNotice" style="display:none;">
-                    Sem ativos na carteira
-                </div>
+                <div class="mobile-chart-categories mob-invest-alloc-legend" id="mobileInvestAllocLegend"></div>
             </div>
         </div>
 
-        <div class="chip-filters invest-filter-tabs" role="tablist" aria-label="Filtrar por classe de ativo">
+        <div class="chip-filters invest-filter-tabs mob-invest-class-pills" role="tablist" aria-label="Filtrar por classe de ativo">
             <button class="chip-btn active" role="tab" aria-selected="true" onclick="filterAssetClass('all', this)">Todos</button>
             <button class="chip-btn" role="tab" aria-selected="false" onclick="filterAssetClass('Ações', this)">Ações</button>
             <button class="chip-btn" role="tab" aria-selected="false" onclick="filterAssetClass('FIIs', this)">FIIs</button>
@@ -760,21 +768,21 @@
             <button class="chip-btn" role="tab" aria-selected="false" onclick="filterAssetClass('Cripto', this)">Cripto</button>
         </div>
 
-        <div class="tab-action-bar">
-            <h2>Meus Ativos em Custódia</h2>
-            <div style="display:flex; gap:6px;">
-                <button class="btn-add-primary" onclick="openMobileIRReportModal()" style="background:rgba(37,99,235,0.12); color:#2563EB; box-shadow:none; padding:6px 10px; font-size:11.5px;" title="Relatório de Imposto de Renda">
+        <div class="tab-action-bar mob-invest-action-bar">
+            <h2>Meus Ativos</h2>
+            <div class="mob-invest-action-btns">
+                <button type="button" class="mob-invest-btn-ir" onclick="openMobileIRReportModal()" title="Relatório de Imposto de Renda">
                     <i class="fas fa-file-invoice-dollar"></i> IR
                 </button>
-                <button class="btn-add-primary" onclick="openAddOperationModal()" style="padding:6px 10px; font-size:11.5px;">
+                <button type="button" class="btn-add-primary mob-invest-btn-op" onclick="openAddOperationModal()">
                     <i class="fas fa-plus"></i> Operação
                 </button>
             </div>
         </div>
 
         <div id="positionsListContainer">
-            <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:12px;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:58%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:36%;"></div></div></div>
-            <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:12px;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:68%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:44%;"></div></div></div>
+            <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:50%;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:58%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:36%;"></div></div></div>
+            <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:50%;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:68%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:44%;"></div></div></div>
         </div>
     </div>
 
@@ -2268,6 +2276,8 @@ function syncMobileInvestChartModeUI() {
     const btnEvol = document.getElementById("btnChartModeEvol");
     const titleEl = document.getElementById("mobileInvestChartTitle");
     const iconEl = document.getElementById("mobileInvestChartIcon");
+    const bodyEl = document.getElementById("mobileInvestChartBody");
+    const legendEl = document.getElementById("mobileInvestAllocLegend");
 
     if (btnAlloc && btnEvol) {
         if (currentMobileInvestChartMode === 'evolution') {
@@ -2275,11 +2285,21 @@ function syncMobileInvestChartModeUI() {
             btnAlloc.classList.remove("active");
             if (titleEl) titleEl.textContent = "Evolução do Patrimônio";
             if (iconEl) iconEl.className = "fas fa-chart-bar";
+            if (bodyEl) {
+                bodyEl.classList.remove("is-allocation");
+                bodyEl.classList.add("is-evolution");
+            }
+            if (legendEl) legendEl.style.display = "none";
         } else {
             btnAlloc.classList.add("active");
             btnEvol.classList.remove("active");
             if (titleEl) titleEl.textContent = "Visão Gráfica";
             if (iconEl) iconEl.className = "fas fa-chart-pie";
+            if (bodyEl) {
+                bodyEl.classList.add("is-allocation");
+                bodyEl.classList.remove("is-evolution");
+            }
+            if (legendEl) legendEl.style.display = "";
         }
     }
 }
@@ -2784,6 +2804,7 @@ function renderMobileAllocationChart() {
     const centerTotalEl = document.getElementById("mobileChartCenterTotal");
     const centerValEl = document.getElementById("mobileChartCenterVal");
     const emptyNoticeEl = document.getElementById("mobileChartEmptyNotice");
+    const legendEl = document.getElementById("mobileInvestAllocLegend");
 
     if (mobileAllocationChart) {
         mobileAllocationChart.destroy();
@@ -2792,6 +2813,7 @@ function renderMobileAllocationChart() {
 
     if (!activePositions || activePositions.length === 0) {
         if (centerTotalEl) centerTotalEl.style.display = "none";
+        if (legendEl) legendEl.innerHTML = "";
         if (emptyNoticeEl) {
             emptyNoticeEl.textContent = "Sem ativos na carteira";
             emptyNoticeEl.style.display = "block";
@@ -2812,31 +2834,54 @@ function renderMobileAllocationChart() {
         grandTotal += val;
     });
 
-    const labels = Object.keys(classTotals);
-    const data = labels.map(l => classTotals[l]);
+    const sortedEntries = Object.entries(classTotals).sort((a, b) => b[1] - a[1]);
+    const labels = sortedEntries.map(e => e[0]);
+    const data = sortedEntries.map(e => e[1]);
 
     const paletteMap = {
-        'Ações': '#4338CA',
-        'FIIs': '#0284C7',
-        'ETFs': '#10B981',
-        'Tesouro': '#F59E0B',
-        'Renda Fixa': '#F59E0B',
+        'Ações': '#2563EB',
+        'FIIs': '#3730A3',
+        'ETFs': '#F59E0B',
+        'Tesouro': '#10B981',
+        'Renda Fixa': '#10B981',
         'BDRs': '#EA580C',
         'Cripto': '#7C3AED',
         'Outros': '#64748B'
     };
-    const bgColors = labels.map(l => paletteMap[l] || '#818CF8');
+    const bgColors = labels.map(l => paletteMap[l] || '#60A5FA');
 
     const isDark = document.body.classList.contains("dark-theme");
-    const textColor = isDark ? '#e2e8f0' : '#475569';
 
     if (centerTotalEl && centerValEl) {
         centerTotalEl.style.display = "flex";
+        const compactCenterFmt = (val) => {
+            if (val >= 1000000) return `R$ ${(val / 1000000).toFixed(1).replace('.', ',')}M`;
+            if (val >= 10000) return `R$ ${(val / 1000).toFixed(1).replace('.', ',')}k`;
+            return formatCurrency(val);
+        };
         if (window.TonuMobileUI && typeof window.TonuMobileUI.animateValue === 'function') {
-            window.TonuMobileUI.animateValue(centerValEl, grandTotal, formatCurrency);
+            window.TonuMobileUI.animateValue(centerValEl, grandTotal, compactCenterFmt);
         } else {
-            centerValEl.textContent = formatCurrency(grandTotal);
+            centerValEl.textContent = compactCenterFmt(grandTotal);
         }
+    }
+
+    if (legendEl) {
+        legendEl.style.display = "";
+        legendEl.innerHTML = labels.map((lbl, idx) => {
+            const val = data[idx] || 0;
+            const pct = grandTotal > 0 ? Math.round((val / grandTotal) * 100) : 0;
+            const color = bgColors[idx];
+            return `
+                <div class="mob-alloc-legend-row">
+                    <span class="mob-alloc-legend-left">
+                        <span class="cat-dot" style="background:${color};"></span>
+                        <span class="mob-alloc-legend-name">${lbl}</span>
+                    </span>
+                    <span class="mob-alloc-legend-pct">${pct}%</span>
+                </div>
+            `;
+        }).join('');
     }
 
     const syncDonutCenter = (chart) => {
@@ -2852,13 +2897,13 @@ function renderMobileAllocationChart() {
             cx = firstArc.x;
             cy = firstArc.y;
             if (Number.isFinite(firstArc.innerRadius) && firstArc.innerRadius > 0) {
-                maxInnerWidth = Math.max(82, Math.floor(firstArc.innerRadius * 1.72));
+                maxInnerWidth = Math.max(70, Math.floor(firstArc.innerRadius * 1.72));
             }
         } else if (area) {
             cx = (area.left + area.right) / 2;
             cy = (area.top + area.bottom) / 2;
             const minDim = Math.min(area.right - area.left, area.bottom - area.top);
-            maxInnerWidth = Math.max(82, Math.floor(minDim * 0.56));
+            maxInnerWidth = Math.max(70, Math.floor(minDim * 0.56));
         }
 
         if (cx !== null && cy !== null) {
@@ -2887,7 +2932,7 @@ function renderMobileAllocationChart() {
                 data: data,
                 backgroundColor: bgColors,
                 borderWidth: 2,
-                borderColor: isDark ? '#1e293b' : '#ffffff'
+                borderColor: isDark ? '#131C31' : '#ffffff'
             }]
         },
         plugins: [syncDonutCenterPlugin],
@@ -2895,24 +2940,7 @@ function renderMobileAllocationChart() {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        boxWidth: 9,
-                        padding: 10,
-                        font: { size: 10.5, weight: 600 },
-                        color: textColor,
-                        generateLabels: function(chart) {
-                            const original = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
-                            return original.map((item, idx) => {
-                                const val = data[idx] || 0;
-                                const pct = grandTotal > 0 ? Math.round((val / grandTotal) * 100) : 0;
-                                item.text = `${item.text} (${pct}%)`;
-                                return item;
-                            });
-                        }
-                    }
-                },
+                legend: { display: false },
                 tooltip: {
                     callbacks: {
                         label: function(context) {
@@ -2923,7 +2951,7 @@ function renderMobileAllocationChart() {
                     }
                 }
             },
-            cutout: '68%'
+            cutout: '70%'
         }
     });
 }
@@ -3248,40 +3276,47 @@ function renderPositions() {
         const gainColor = Math.abs(gain) < 0.001 ? 'var(--mob-text, #334155)' : (isPositiveGain ? 'var(--mob-accent, #10B981)' : 'var(--mob-danger, #EF4444)');
 
         const classMeta = {
-            'Ações': { color: '#10B981', icon: 'fa-chart-line' },
-            'FIIs': { color: '#0284C7', icon: 'fa-building' },
-            'Renda Fixa': { color: '#4338CA', icon: 'fa-landmark' },
-            'Cripto': { color: '#d97706', icon: 'fa-coins' },
+            'Ações': { color: '#2563EB', icon: 'fa-chart-line' },
+            'FIIs': { color: '#4338CA', icon: 'fa-building' },
+            'Renda Fixa': { color: '#10B981', icon: 'fa-landmark' },
+            'Cripto': { color: '#D97706', icon: 'fa-coins' },
             'BDRs': { color: '#EA580C', icon: 'fa-globe-americas' },
             'Fundos': { color: '#7C3AED', icon: 'fa-pie-chart' },
             'ETFs': { color: '#0D9488', icon: 'fa-layer-group' }
         };
         const meta = classMeta[pos.asset_class] || { color: '#4338CA', icon: 'fa-wallet' };
-        const squircleBg = typeof colorTo15PercentAlpha === 'function' ? colorTo15PercentAlpha(meta.color) : 'rgba(67, 56, 202, 0.15)';
+        const badgeBg = typeof colorTo15PercentAlpha === 'function' ? colorTo15PercentAlpha(meta.color) : 'rgba(37, 99, 235, 0.12)';
         const delay = (Math.min(idx, 10) * 0.03).toFixed(2);
         const rawPosTk = String(pos.ticker || '').toUpperCase().trim();
         const cleanPosTk = rawPosTk.replace(/\.SA$/, '').replace(/F$/, '');
         const tickerInfo = lastPurchaseByTicker[rawPosTk] || lastPurchaseByTicker[cleanPosTk];
         const dateLabel = tickerInfo ? `${tickerInfo.isBuy ? 'Compra' : 'Últ. op.'}: ${formatDate(tickerInfo.date)}` : '';
+        const tickerBadgeText = rawPosTk.length <= 7 ? rawPosTk : rawPosTk.slice(0, 6);
 
         return `
-            <div class="asset-card stagger-card" style="animation-delay: ${delay}s;">
+            <div class="asset-card mob-asset-card stagger-card" style="animation-delay: ${delay}s;">
                 <div class="asset-card-top">
-                    <div style="display:flex; align-items:center; gap:9px; min-width:0;">
-                        <div class="mobile-icon-squircle" style="background:${squircleBg}; color:${meta.color}; width:34px; height:34px; border-radius:10px; font-size:13px;">
-                            <i class="fas ${meta.icon}"></i>
+                    <div class="mob-asset-identity">
+                        <div class="mob-asset-circle-badge" style="background:${badgeBg}; color:${meta.color};">
+                            <span>${tickerBadgeText}</span>
                         </div>
-                        <div style="min-width:0;">
-                            <span class="asset-ticker">${pos.ticker}</span>
-                            <div class="asset-date-sub">
+                        <div class="mob-asset-title-col">
+                            <div class="mob-asset-title-row">
+                                <span class="asset-ticker">${pos.ticker}</span>
                                 <span class="asset-class-badge">${pos.asset_class}</span>
-                                ${dateLabel ? `<span>·</span><span>${dateLabel}</span>` : ''}
+                            </div>
+                            <div class="asset-date-sub">
+                                <span>${formattedQty} un. · PM ${formatCurrency(pos.averageCost)}</span>
+                                ${dateLabel ? `<span>· ${dateLabel}</span>` : ''}
                             </div>
                         </div>
                     </div>
-                    <span class="asset-total" data-sensitive>${formatCurrency(totalVal)}</span>
+                    <div class="mob-asset-right-col">
+                        <span class="asset-total" data-sensitive>${formatCurrency(totalVal)}</span>
+                        <span class="mob-asset-rentab" style="color:${gainColor};">${signGain}${gainPct.toFixed(1).replace('.', ',')}%</span>
+                    </div>
                 </div>
-                <div class="asset-details-grid">
+                <div class="asset-details-grid mob-asset-mini-grid">
                     <div class="asset-details-item">
                         <span class="lbl">Qtd.</span>
                         <span class="val">${formattedQty}</span>
@@ -3292,11 +3327,7 @@ function renderPositions() {
                     </div>
                     <div class="asset-details-item">
                         <span class="lbl">Atual</span>
-                        <span class="val" style="color:var(--mob-primary, #4338CA);">${formatCurrency(currentPrice)}${quoteDot}</span>
-                    </div>
-                    <div class="asset-details-item">
-                        <span class="lbl">Rentab.</span>
-                        <span class="val" style="color:${gainColor};">${signGain}${gainPct.toFixed(2).replace('.', ',')}%</span>
+                        <span class="val" style="color:var(--mob-primary, #2563EB);">${formatCurrency(currentPrice)}${quoteDot}</span>
                     </div>
                 </div>
             </div>

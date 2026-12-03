@@ -6239,6 +6239,554 @@ body.dark-theme .mob-filter-clear-btn {
     box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.35);
 }
 
+/* ==========================================================================
+   MOBILE BILLS (CONTAS) & INVESTMENTS REDESIGN (LIGHT #F4F7FC / DARK #0B1120)
+   ========================================================================== */
+.mobile-bills-page,
+.mobile-investments-page {
+    background: #F4F7FC !important;
+}
+
+html[data-theme="dark"] .mobile-bills-page,
+body.dark-theme.mobile-bills-page,
+html[data-theme="dark"] .mobile-investments-page,
+body.dark-theme.mobile-investments-page {
+    background: #0B1120 !important;
+}
+
+/* Mobile Contas: Filter Bar, Selecionar & Filtros Trigger */
+.mobile-bills-page .mob-bills-controls-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.mobile-bills-page .mob-bills-filter-chips {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 2px 0;
+    margin: 0 !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mobile-bills-page .mob-bills-filter-chips::-webkit-scrollbar {
+    display: none;
+}
+
+.mobile-bills-page .mob-bills-filter-chips .chip {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--mob-border);
+    background: var(--mob-surface) !important;
+    color: var(--mob-text-secondary) !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-shadow: var(--mob-shadow-sm);
+    transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.mobile-bills-page .mob-bills-filter-chips .chip:active {
+    transform: scale(0.96);
+}
+
+.mobile-bills-page .mob-bills-filter-chips .chip.active {
+    background: linear-gradient(135deg, #254EDB 0%, #2563EB 100%) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+    font-weight: 700;
+    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.34);
+}
+
+.mobile-bills-page .mob-bills-filter-chips .chip.active::after {
+    display: none !important;
+}
+
+.mobile-bills-page .mob-bills-select-chip {
+    border-color: rgba(37, 99, 235, 0.30) !important;
+    color: #2563EB !important;
+    font-weight: 700 !important;
+}
+
+html[data-theme="dark"] .mobile-bills-page .mob-bills-select-chip,
+body.dark-theme.mobile-bills-page .mob-bills-select-chip {
+    border-color: rgba(96, 165, 250, 0.36) !important;
+    color: #93C5FD !important;
+}
+
+.mobile-bills-page .mob-bills-select-chip.active {
+    color: #FFFFFF !important;
+}
+
+.mobile-bills-page .mob-bills-filter-trigger {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--mob-border);
+    background: var(--mob-surface);
+    color: var(--mob-text);
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-bills-page .mob-bills-filter-trigger svg {
+    width: 14px;
+    height: 14px;
+}
+
+.mobile-bills-page .mob-bills-filter-trigger.has-active-filters {
+    border-color: rgba(37, 99, 235, 0.42);
+    color: #2563EB;
+    background: rgba(239, 246, 255, 0.92);
+}
+
+html[data-theme="dark"] .mobile-bills-page .mob-bills-filter-trigger.has-active-filters,
+body.dark-theme.mobile-bills-page .mob-bills-filter-trigger.has-active-filters {
+    background: rgba(37, 99, 235, 0.18);
+    border-color: rgba(96, 165, 250, 0.48);
+    color: #93C5FD;
+}
+
+.mobile-bills-page .mob-tx-filter-badge {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mobile-bills-page .mob-tx-filter-badge.hidden {
+    display: none;
+}
+
+/* Installment Compact Info Strip */
+.mobile-bills-page .mob-bills-installment-banner {
+    margin: 0 0 10px 0;
+    padding: 9px 12px;
+    background: rgba(37, 99, 235, 0.08);
+    border: 1px solid rgba(37, 99, 235, 0.20);
+    border-radius: 14px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+html[data-theme="dark"] .mobile-bills-page .mob-bills-installment-banner,
+body.dark-theme.mobile-bills-page .mob-bills-installment-banner {
+    background: rgba(37, 99, 235, 0.15);
+    border-color: rgba(96, 165, 250, 0.28);
+}
+
+.mobile-bills-page .mob-bills-installment-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mobile-bills-page .mob-bills-installment-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #3730A3 0%, #2563EB 100%);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.mobile-bills-page .mob-bills-installment-copy {
+    min-width: 0;
+}
+
+.mobile-bills-page .mob-bills-installment-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--mob-text);
+    line-height: 1.25;
+}
+
+.mobile-bills-page .mob-bills-installment-sub {
+    font-size: 11px;
+    color: var(--mob-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mobile-bills-page .mob-bills-installment-btn {
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(37, 99, 235, 0.28);
+    background: var(--mob-surface);
+    color: #2563EB;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.mobile-bills-page .mob-bills-installment-btn.active {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+}
+
+/* Contas Day Groups & Clean Cards */
+.mobile-bills-page #billsContainer {
+    padding: 0 !important;
+}
+
+.mobile-bills-page .ios-section-header {
+    padding: 10px 2px 6px;
+    text-transform: none;
+    letter-spacing: -0.01em;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mob-text);
+}
+
+.mobile-bills-page .subtotal-pill {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--mob-surface);
+    border: 1px solid var(--mob-border);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--mob-text-secondary);
+}
+
+.mobile-bills-page .bill-card-mobile.clean-list-card {
+    border-left: 1px solid var(--mob-border) !important;
+    border-radius: 16px !important;
+    padding: 11px 13px !important;
+}
+
+.mobile-bills-page .bill-card-mobile.clean-list-card.overdue {
+    border-color: rgba(244, 63, 94, 0.36) !important;
+}
+
+.mobile-bills-page .bill-card-mobile.clean-list-card.selected {
+    border-color: #2563EB !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+}
+
+.mobile-bills-page .mobile-icon-squircle.mobile-icon-circle {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    font-size: 14px;
+}
+
+/* Mobile Investimentos: Hero-first, Slim Conquista, Compact Side-by-Side Alocação */
+.mobile-investments-page #investHeroCard {
+    border-radius: 20px;
+    padding: 16px 17px 15px;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, #3730A3 0%, #3F47D6 50%, #2563EB 100%) !important;
+    box-shadow: 0 10px 26px -6px rgba(37, 99, 235, 0.36);
+}
+
+.mobile-investments-page .mob-invest-achievement-slim {
+    background: var(--mob-surface) !important;
+    border: 1px solid var(--mob-border) !important;
+    border-radius: 16px;
+    padding: 10px 13px;
+    margin-bottom: 12px;
+    box-shadow: var(--mob-shadow-sm);
+    gap: 4px;
+}
+
+.mobile-investments-page .mob-invest-achievement-slim .achievement-card-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    font-size: 11.5px;
+}
+
+.mobile-investments-page .mob-invest-achievement-slim .achievement-card-label {
+    font-size: 12px;
+    color: var(--mob-text);
+}
+
+.mobile-investments-page .mob-invest-achievement-slim .achievement-card-growth {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mob-text-secondary);
+}
+
+.mobile-investments-page .mob-invest-achievement-slim .achievement-card-divs {
+    font-size: 11px;
+    color: var(--mob-text-muted);
+}
+
+.mobile-investments-page #mobileAllocationCard {
+    min-height: auto !important;
+    padding: 13px 15px !important;
+    border-radius: 18px;
+    margin-bottom: 12px;
+}
+
+.mobile-investments-page #mobileAllocationCard .mobile-chart-header {
+    margin-bottom: 10px;
+    min-height: 32px;
+}
+
+.mobile-investments-page .mob-invest-chart-body.is-allocation {
+    display: grid;
+    grid-template-columns: 122px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+}
+
+.mobile-investments-page .mob-invest-chart-body.is-allocation .mobile-chart-container {
+    width: 122px !important;
+    height: 122px !important;
+    margin: 0 auto;
+}
+
+.mobile-investments-page .mob-invest-chart-body.is-allocation .chart-center-total .center-label {
+    font-size: 8.5px;
+}
+
+.mobile-investments-page .mob-invest-chart-body.is-allocation .chart-center-total .center-value {
+    font-size: 12px;
+}
+
+.mobile-investments-page .mob-invest-chart-body.is-evolution {
+    display: block;
+}
+
+.mobile-investments-page .mob-invest-chart-body.is-evolution .mobile-chart-container {
+    width: 100% !important;
+    height: 215px !important;
+}
+
+.mobile-investments-page .mob-invest-alloc-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.mobile-investments-page .mob-alloc-legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.25;
+}
+
+.mobile-investments-page .mob-alloc-legend-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.mobile-investments-page .mob-alloc-legend-left .cat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.mobile-investments-page .mob-alloc-legend-name {
+    color: var(--mob-text-secondary);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mobile-investments-page .mob-alloc-legend-pct {
+    font-weight: 800;
+    color: var(--mob-text);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+/* Class Filter Pills */
+.mobile-investments-page .chip-filters.invest-filter-tabs.mob-invest-class-pills {
+    border-bottom: none !important;
+    gap: 7px;
+    padding: 2px 0 6px;
+    margin-bottom: 10px;
+}
+
+.mobile-investments-page .chip-filters.invest-filter-tabs.mob-invest-class-pills .chip-btn {
+    margin-bottom: 0;
+    min-height: 36px;
+    padding: 6px 14px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--mob-border) !important;
+    background: var(--mob-surface) !important;
+    color: var(--mob-text-secondary) !important;
+    font-size: 12.5px !important;
+    box-shadow: var(--mob-shadow-sm) !important;
+}
+
+.mobile-investments-page .chip-filters.invest-filter-tabs.mob-invest-class-pills .chip-btn.active {
+    background: linear-gradient(135deg, #254EDB 0%, #2563EB 100%) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.34) !important;
+}
+
+.mobile-investments-page .chip-filters.invest-filter-tabs.mob-invest-class-pills .chip-btn.active::after {
+    display: none !important;
+}
+
+/* Action Bar: Meus Ativos + IR + Operação */
+.mobile-investments-page .mob-invest-action-bar {
+    margin-bottom: 10px;
+}
+
+.mobile-investments-page .mob-invest-action-bar h2 {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.mobile-investments-page .mob-invest-action-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.mobile-investments-page .mob-invest-btn-ir {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 11px;
+    border: 1px solid var(--mob-border);
+    background: var(--mob-surface);
+    color: var(--mob-text);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-investments-page .mob-invest-btn-op {
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #254EDB 0%, #2563EB 100%);
+    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.34);
+}
+
+/* Clean Asset Cards */
+.mobile-investments-page .mob-asset-card {
+    padding: 12px 13px !important;
+    border-radius: 16px !important;
+    border: 1px solid var(--mob-border) !important;
+    margin-bottom: 10px !important;
+    box-shadow: var(--mob-shadow-sm) !important;
+}
+
+.mobile-investments-page .mob-asset-card .asset-card-top {
+    padding-bottom: 9px;
+    margin-bottom: 9px;
+    border-bottom: 1px solid var(--mob-border);
+}
+
+.mobile-investments-page .mob-asset-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mobile-investments-page .mob-asset-circle-badge {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
+}
+
+.mobile-investments-page .mob-asset-title-col {
+    min-width: 0;
+    flex: 1;
+}
+
+.mobile-investments-page .mob-asset-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.mobile-investments-page .mob-asset-right-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.mobile-investments-page .mob-asset-rentab {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.mobile-investments-page .mob-asset-mini-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    padding: 8px 10px !important;
+    border-radius: 11px !important;
+}
+
+.mobile-investments-page #tabContentProventos .invest-hero-card {
+    background: linear-gradient(135deg, #3730A3 0%, #3F47D6 50%, #2563EB 100%) !important;
+    box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.34);
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;

@@ -1869,6 +1869,26 @@ app.get('/__mobile-transactions-mockup.jpg', (req, res) => {
     return res.sendFile(mockupPath);
 });
 
+// Preview temporário do mockup da nova tela Mobile de Contas
+app.get(['/__mobile-contas-mockup.jpg', '/__mobile-contas-mockup-v2.jpg'], (req, res) => {
+    const mockupPath = path.join(ROOT_DIR, 'src', 'assets', 'images', 'mobile_contas_v2_1796335971983.jpg');
+    if (!fs.existsSync(mockupPath)) {
+        return res.status(404).send('Mockup não encontrado');
+    }
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.sendFile(mockupPath);
+});
+
+// Preview temporário do mockup da nova tela Mobile de Investimentos
+app.get(['/__mobile-investimentos-mockup.jpg', '/__mobile-investimentos-mockup-v2.jpg'], (req, res) => {
+    const mockupPath = path.join(ROOT_DIR, 'src', 'assets', 'images', 'mobile_investimentos_v2_1796335973893.jpg');
+    if (!fs.existsSync(mockupPath)) {
+        return res.status(404).send('Mockup não encontrado');
+    }
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.sendFile(mockupPath);
+});
+
 // ============================================
 // 6. RENDERIZAÇÃO SEGURA DE PÁGINAS E INJEÇÃO DE CONFIGURAÇÃO COM NONCE
 // ============================================

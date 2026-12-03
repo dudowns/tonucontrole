@@ -20,154 +20,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.1">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.1">
-    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.7">
+    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.8">
     <link rel="stylesheet" href="../../css/notifications.css?v=3.2.1">
     <style>
         body { background: var(--bg-app, #F4F7FC); }
-        
-        .month-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--color-surface, #ffffff);
-            padding: 10px 14px;
-            border-radius: 12px;
-            border: 1px solid var(--color-border, #e2e8f0);
-            margin: 12px 14px;
-        }
-        .month-btn {
-            background: none;
-            border: none;
-            color: var(--color-text, #2d3436);
-            width: 32px;
-            height: 32px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-        }
-        .month-btn:active { background: var(--color-bg, #edf2f7); }
-        .month-title {
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--color-text, #2d3436);
-        }
-
-        .stats-carousel {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            padding: 0 14px 14px 14px;
-        }
-        .stat-card-mini {
-            background: var(--color-surface, #ffffff);
-            border: 1px solid var(--color-border, #e2e8f0);
-            border-radius: 16px;
-            padding: 12px 14px;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .stat-card-mini .label {
-            font-size: 11px;
-            color: var(--color-text-muted, #64748b);
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-        }
-        .stat-card-mini .val {
-            font-size: 16px;
-            font-weight: 800;
-            font-feature-settings: 'tnum';
-            color: var(--color-text, #0f172a);
-        }
-
-        .filter-chips {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            padding: 4px 14px 12px 14px;
-            margin-top: 16px !important;
-            margin-bottom: 8px !important;
-            scrollbar-width: none;
-            -webkit-overflow-scrolling: touch;
-        }
-        .filter-chips::-webkit-scrollbar { display: none; }
-        .chip {
-            position: relative;
-            padding: 6px 14px 9px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 600;
-            background: var(--color-surface, #ffffff);
-            border: 1px solid var(--color-border, #e2e8f0);
-            color: var(--color-text, #334155);
-            white-space: nowrap;
-            cursor: pointer;
-            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-            min-height: 38px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02);
-            touch-action: manipulation;
-        }
-        .chip:active { transform: scale(0.95); }
-        .chip.active {
-            background: #2563EB !important;
-            color: #FFFFFF !important;
-            border-color: #2563EB !important;
-            font-weight: 700;
-            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
-        }
-        .chip.active::after {
-            display: none !important;
-            content: none !important;
-        }
-        body.dark-theme .stat-card-mini,
-        body.dark-theme .month-bar {
-            background: var(--mob-surface, #131C31) !important;
-            border-color: var(--mob-border, #223254) !important;
-            color: var(--mob-text, #F1F5F9) !important;
-        }
-        body.dark-theme .stat-card-mini .val,
-        body.dark-theme .month-title,
-        body.dark-theme .month-btn {
-            color: var(--mob-text, #F1F5F9) !important;
-        }
-        body.dark-theme .chip,
-        body.dark-theme .chip-select {
-            background: var(--mob-surface, #131C31) !important;
-            border-color: var(--mob-border, #223254) !important;
-            color: var(--mob-text-muted, #94A3B8) !important;
-        }
-        body.dark-theme .chip.active {
-            background: #2563EB !important;
-            color: #FFFFFF !important;
-            border-color: #3B82F6 !important;
-            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.34);
-        }
-        body.dark-theme .chip.active::after {
-            display: none !important;
-            content: none !important;
-        }
-        .chip-select {
-            padding: 5px 10px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 600;
-            background: var(--color-surface, #ffffff);
-            border: 1px solid var(--color-border, #e2e8f0);
-            color: var(--color-text, #2d3436);
-            white-space: nowrap;
-            cursor: pointer;
-            outline: none;
-            flex-shrink: 0;
-        }
 
         #billsContainer {
             padding: 0 14px;
@@ -251,12 +107,19 @@
         }
     </style>
     <script>
-        if (localStorage.getItem('tonu_bottom_nav_labels') === 'false') {
-            document.documentElement.classList.add('nav-icons-only');
-        }
+        (function () {
+            if (localStorage.getItem('tonu_bottom_nav_labels') === 'false') {
+                document.documentElement.classList.add('nav-icons-only');
+            }
+            var t = localStorage.getItem('tonu_theme') || 'light';
+            if (t === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.classList.add('dark-theme');
+            }
+        })();
     </script>
 </head>
-<body class="has-bottom-nav">
+<body class="has-bottom-nav mobile-bills-page">
 
 <header class="mobile-topbar">
     <div class="topbar-header">
@@ -315,36 +178,42 @@
         </div>
     </div>
 
-    <!-- FILTRO RÁPIDO -->
-    <div class="filter-chips" style="padding: 4px 0 12px 0;">
-        <button class="chip" id="btnToggleSelectMobile" onclick="toggleBillSelectionModeMobile()" style="border-color:var(--mob-primary, #4338CA); color:var(--mob-primary, #4338CA); font-weight:700;">
-            <i class="fas fa-check-square"></i> <span id="labelSelectMobile">Selecionar</span>
+    <!-- FILTROS LIMPOS + SELECIONAR + BOTÃO DE FILTROS -->
+    <div class="mob-bills-controls-row">
+        <div class="filter-chips mob-bills-filter-chips" role="group" aria-label="Filtrar contas por status">
+            <button type="button" class="chip active" data-filter="pending" onclick="setFilter('pending', this)">Pendentes</button>
+            <button type="button" class="chip" data-filter="paid" onclick="setFilter('paid', this)">Pagas</button>
+            <button type="button" class="chip" data-filter="overdue" onclick="setFilter('overdue', this)">Atrasadas</button>
+            <button type="button" class="chip" data-filter="all" onclick="setFilter('all', this)">Todas</button>
+            <button type="button" class="chip mob-bills-select-chip" id="btnToggleSelectMobile" onclick="toggleBillSelectionModeMobile()">
+                <i class="far fa-check-square" aria-hidden="true"></i> <span id="labelSelectMobile">Selecionar</span>
+            </button>
+        </div>
+        <button type="button" class="mob-tx-filter-trigger mob-bills-filter-trigger" id="openBillsFiltersBtn" onclick="openBillsFilterSheet()" aria-label="Abrir filtros avançados das contas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <span>Filtros</span>
+            <span class="mob-tx-filter-badge hidden" id="billsActiveFilterBadge">0</span>
         </button>
-        <button class="chip active" onclick="setFilter('pending', this)">Pendentes</button>
-        <button class="chip" onclick="setFilter('paid', this)">Pagas ✅</button>
-        <button class="chip" onclick="setFilter('overdue', this)">Atrasadas ⚠️</button>
-        <button class="chip" onclick="setFilter('all', this)">Todas</button>
-        <select id="filterCategory" onchange="filterBillsByCategory(this.value)" class="chip-select" title="Filtrar por categoria">
-            <option value="all">Todas as categorias</option>
-        </select>
     </div>
 
-    <!-- BANNER DE CONTAS PARCELADAS (MOBILE) -->
-    <div id="billsInstallmentBannerMobile" style="display:none; margin: 0 0 12px 0; padding: 10px 12px; background: linear-gradient(135deg, rgba(37,99,235,0.09) 0%, rgba(59,130,246,0.13) 100%); border: 1px solid rgba(37,99,235,0.24); border-radius: 14px; align-items: center; justify-content: space-between; gap: 8px;">
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">
+    <!-- BANNER COMPACTO DE CONTAS PARCELADAS (MOBILE) -->
+    <div id="billsInstallmentBannerMobile" class="mob-bills-installment-banner" style="display:none;">
+        <div class="mob-bills-installment-info">
+            <div class="mob-bills-installment-icon" aria-hidden="true">
                 <i class="fas fa-layer-group"></i>
             </div>
-            <div>
-                <div style="font-size: 12px; font-weight: 700; color: var(--mob-text, #0F172A);">
-                    <span id="bannerInstallmentActiveCountMobile">0</span> Parceladas em Aberto
+            <div class="mob-bills-installment-copy">
+                <div class="mob-bills-installment-title">
+                    <span id="bannerInstallmentActiveCountMobile">0</span> Parceladas em aberto
                 </div>
-                <div style="font-size: 10.5px; color: var(--mob-text-muted, #475569);" id="bannerInstallmentDetailsMobile">
-                    Parcelas a vencer: 0 • Saldo: R$ 0,00
+                <div class="mob-bills-installment-sub" id="bannerInstallmentDetailsMobile">
+                    A vencer: 0 · Saldo: R$ 0,00
                 </div>
             </div>
         </div>
-        <button type="button" onclick="toggleOnlyInstallmentsMobile(this)" class="chip" style="font-size: 10.5px; padding: 4px 10px; flex-shrink: 0; min-height: 34px;" title="Filtrar contas parceladas">
+        <button type="button" id="bannerInstallmentsToggleBtn" onclick="toggleOnlyInstallmentsMobile(this)" class="mob-bills-installment-btn" title="Filtrar contas parceladas">
             <i class="fas fa-filter"></i> Ver
         </button>
     </div>
@@ -473,6 +342,52 @@
                 </div>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- BOTTOM SHEET MODAL (FILTROS AVANÇADOS DE CONTAS) -->
+<div id="billsFilterSheetOverlay" class="mobile-modal-overlay" onclick="if(event.target===this)closeBillsFilterSheet()">
+    <div class="mobile-modal-sheet mob-filter-sheet" onclick="event.stopPropagation()">
+        <div class="sheet-drag-handle"></div>
+        <div class="sheet-header">
+            <div class="mob-filter-sheet-header-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                </svg>
+                <h3>Filtros das Contas</h3>
+            </div>
+            <div class="mob-filter-sheet-header-actions">
+                <button type="button" class="mob-filter-clear-btn" onclick="resetBillsFilters()">Limpar</button>
+                <button type="button" class="sheet-close-btn" onclick="closeBillsFilterSheet()" aria-label="Fechar filtros"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+
+        <div class="mob-filter-section">
+            <span class="mob-filter-section-label">Status do Vencimento</span>
+            <div class="mob-filter-chip-group" id="billsSheetStatusChips">
+                <button type="button" class="mob-sheet-chip active" data-filter="pending" onclick="selectBillsSheetStatus('pending', this)">Pendentes</button>
+                <button type="button" class="mob-sheet-chip" data-filter="paid" onclick="selectBillsSheetStatus('paid', this)">Pagas</button>
+                <button type="button" class="mob-sheet-chip" data-filter="overdue" onclick="selectBillsSheetStatus('overdue', this)">Atrasadas</button>
+                <button type="button" class="mob-sheet-chip" data-filter="all" onclick="selectBillsSheetStatus('all', this)">Todas</button>
+            </div>
+        </div>
+
+        <div class="mob-filter-section">
+            <span class="mob-filter-section-label">Modalidade</span>
+            <div class="mob-filter-chip-group" id="billsSheetInstallmentChips">
+                <button type="button" class="mob-sheet-chip active" data-inst="all" onclick="selectBillsSheetInstallmentMode(false, this)">Todas as contas</button>
+                <button type="button" class="mob-sheet-chip" data-inst="only" onclick="selectBillsSheetInstallmentMode(true, this)">Somente parceladas</button>
+            </div>
+        </div>
+
+        <div class="mob-filter-section">
+            <label class="mob-filter-section-label" for="filterCategory">Categoria</label>
+            <select id="filterCategory" onchange="filterBillsByCategory(this.value)" class="sheet-input" title="Filtrar por categoria">
+                <option value="all">Todas as categorias</option>
+            </select>
+        </div>
+
+        <button type="button" class="sheet-submit-btn" onclick="closeBillsFilterSheet()">Aplicar Filtros</button>
     </div>
 </div>
 
@@ -813,10 +728,12 @@ let onlyInstallmentsFilterMobile = false;
 
 function toggleOnlyInstallmentsMobile(btn) {
     onlyInstallmentsFilterMobile = !onlyInstallmentsFilterMobile;
-    if (btn) {
-        btn.classList.toggle("active", onlyInstallmentsFilterMobile);
-        btn.innerHTML = onlyInstallmentsFilterMobile ? '<i class="fas fa-times"></i> Limpar' : '<i class="fas fa-filter"></i> Ver';
+    const bannerBtn = btn || document.getElementById("bannerInstallmentsToggleBtn");
+    if (bannerBtn) {
+        bannerBtn.classList.toggle("active", onlyInstallmentsFilterMobile);
+        bannerBtn.innerHTML = onlyInstallmentsFilterMobile ? '<i class="fas fa-times"></i> Limpar' : '<i class="fas fa-filter"></i> Ver';
     }
+    syncBillsFilterUI();
     renderBills();
 }
 
@@ -853,11 +770,11 @@ function updateInstallmentsBannerMobile() {
         const detailsEl = document.getElementById("bannerInstallmentDetailsMobile");
         if (window.TonuMobileUI && typeof window.TonuMobileUI.animateValue === 'function') {
             window.TonuMobileUI.animateValue(countEl, activeCount, v => String(Math.round(v)));
-            window.TonuMobileUI.animateValue(detailsEl, totalRemainingDebt, v => `A vencer: ${totalRemainingInstallments} • Saldo: ${formatCurrency(v)}`);
+            window.TonuMobileUI.animateValue(detailsEl, totalRemainingDebt, v => `${totalRemainingInstallments} parcelas restantes · ${formatCurrency(v)}`);
         } else {
             if (countEl) countEl.textContent = activeCount;
             if (detailsEl) {
-                detailsEl.textContent = `A vencer: ${totalRemainingInstallments} • Saldo: ${formatCurrency(totalRemainingDebt)}`;
+                detailsEl.textContent = `${totalRemainingInstallments} parcelas restantes · ${formatCurrency(totalRemainingDebt)}`;
             }
         }
     } else {
@@ -865,16 +782,75 @@ function updateInstallmentsBannerMobile() {
     }
 }
 
+function syncBillsFilterUI() {
+    document.querySelectorAll(".mob-bills-filter-chips .chip[data-filter]").forEach(c => {
+        c.classList.toggle("active", c.dataset.filter === currentFilter);
+    });
+    document.querySelectorAll("#billsSheetStatusChips .mob-sheet-chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.filter === currentFilter);
+    });
+    document.querySelectorAll("#billsSheetInstallmentChips .mob-sheet-chip").forEach(c => {
+        const isOnly = c.dataset.inst === "only";
+        c.classList.toggle("active", isOnly === !!onlyInstallmentsFilterMobile);
+    });
+    const bannerBtn = document.getElementById("bannerInstallmentsToggleBtn");
+    if (bannerBtn) {
+        bannerBtn.classList.toggle("active", onlyInstallmentsFilterMobile);
+        bannerBtn.innerHTML = onlyInstallmentsFilterMobile ? '<i class="fas fa-times"></i> Limpar' : '<i class="fas fa-filter"></i> Ver';
+    }
+
+    const catVal = document.getElementById("filterCategory")?.value || "all";
+    let activeCount = 0;
+    if (catVal !== "all") activeCount++;
+    if (onlyInstallmentsFilterMobile) activeCount++;
+
+    const trigger = document.getElementById("openBillsFiltersBtn");
+    const badge = document.getElementById("billsActiveFilterBadge");
+    if (trigger) trigger.classList.toggle("has-active-filters", activeCount > 0);
+    if (badge) {
+        badge.textContent = String(activeCount);
+        badge.classList.toggle("hidden", activeCount === 0);
+    }
+}
+
+function openBillsFilterSheet() {
+    syncBillsFilterUI();
+    document.getElementById("billsFilterSheetOverlay")?.classList.add("show");
+}
+
+function closeBillsFilterSheet() {
+    document.getElementById("billsFilterSheetOverlay")?.classList.remove("show");
+}
+
+function selectBillsSheetStatus(f, btn) {
+    currentFilter = f;
+    syncBillsFilterUI();
+    renderBills();
+}
+
+function selectBillsSheetInstallmentMode(onlyInst, btn) {
+    onlyInstallmentsFilterMobile = !!onlyInst;
+    syncBillsFilterUI();
+    renderBills();
+}
+
+function resetBillsFilters() {
+    currentFilter = 'pending';
+    onlyInstallmentsFilterMobile = false;
+    const catSel = document.getElementById("filterCategory");
+    if (catSel) catSel.value = 'all';
+    syncBillsFilterUI();
+    renderBills();
+}
+
 function setFilter(f, btn) {
     currentFilter = f;
-    document.querySelectorAll(".chip").forEach(c => {
-        if (c.id !== "btnInstallmentFilter") c.classList.remove("active");
-    });
-    btn.classList.add("active");
+    syncBillsFilterUI();
     renderBills();
 }
 
 function filterBillsByCategory(catId) {
+    syncBillsFilterUI();
     renderBills();
 }
 
@@ -1139,7 +1115,7 @@ function renderBills() {
                             ${isSelectionModeMobile ? `
                                 <input type="checkbox" class="bill-check-mobile" ${isSelected ? 'checked' : ''} onchange="toggleSelectBillMobile('${b.id}', this.checked)" style="width:18px; height:18px; accent-color:#4338CA; cursor:pointer; flex-shrink:0;">
                             ` : ''}
-                            <div class="mobile-icon-squircle" style="background:${squircleBg}; color:${color};">
+                            <div class="mobile-icon-squircle mobile-icon-circle" style="background:${squircleBg}; color:${color};">
                                 <i class="fas ${icon}"></i>
                             </div>
                             <div class="clean-card-body">
