@@ -5826,6 +5826,398 @@ body.dark-theme .mob-sync-status-pill {
     border-bottom: none;
 }
 
+/* ==========================================================================
+   MOBILE TRANSACTIONS PAGE REDESIGN (LIGHT #F4F7FC / DARK #0B1120)
+   ========================================================================== */
+.mobile-transactions-page {
+    background: #F4F7FC !important;
+}
+
+html[data-theme="dark"] .mobile-transactions-page,
+body.dark-theme.mobile-transactions-page {
+    background: #0B1120 !important;
+}
+
+/* Compact Hero Card: Saldo Operacional do Mês + Entradas x Saídas */
+.mobile-transactions-page .mobile-tx-hero-card {
+    padding: 15px 16px 14px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, #3730A3 0%, #3F47D6 48%, #2563EB 100%) !important;
+    box-shadow: 0 10px 26px -6px rgba(37, 99, 235, 0.36);
+}
+
+.mobile-transactions-page .mobile-tx-hero-card .hero-top {
+    margin-bottom: 4px;
+}
+
+.mobile-transactions-page .mobile-tx-hero-card .hero-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.84);
+}
+
+.mobile-transactions-page .mobile-tx-hero-card .hero-value {
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 12px;
+    color: #FFFFFF;
+}
+
+.mobile-transactions-page .mobile-tx-hero-card .hero-value.expense {
+    color: #FECACA;
+}
+
+.mobile-transactions-page .mobile-tx-hero-card .hero-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding-top: 0;
+    border-top: none;
+}
+
+.mobile-transactions-page .mobile-tx-hero-card .hero-stat {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 11px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.mobile-transactions-page .mob-tx-stat-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+    color: #FFFFFF;
+}
+
+.mobile-transactions-page .mob-tx-stat-icon.income {
+    background: rgba(16, 185, 129, 0.88);
+}
+
+.mobile-transactions-page .mob-tx-stat-icon.expense {
+    background: rgba(239, 68, 68, 0.86);
+}
+
+.mobile-transactions-page .mob-tx-stat-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.mobile-transactions-page .mobile-tx-hero-card .hero-stat-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.mobile-transactions-page .mobile-tx-hero-card .hero-stat-val {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #FFFFFF !important;
+}
+
+/* Search + Funnel Filter Trigger Row */
+.mobile-transactions-page .mob-tx-search-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.mobile-transactions-page .mob-tx-search-row .ios-search-box {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 13px;
+}
+
+.mobile-transactions-page .mob-tx-search-row .ios-search-box input {
+    font-size: 14px;
+}
+
+.mobile-transactions-page .mob-tx-filter-trigger {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: 13px;
+    border: 1px solid var(--mob-border);
+    background: var(--mob-surface);
+    color: var(--mob-text);
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: var(--mob-shadow-sm);
+    transition: transform 0.15s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.mobile-transactions-page .mob-tx-filter-trigger:active {
+    transform: scale(0.96);
+}
+
+.mobile-transactions-page .mob-tx-filter-trigger svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.mobile-transactions-page .mob-tx-filter-trigger.has-active-filters {
+    border-color: rgba(37, 99, 235, 0.42);
+    color: #2563EB;
+    background: rgba(239, 246, 255, 0.92);
+}
+
+html[data-theme="dark"] .mobile-transactions-page .mob-tx-filter-trigger.has-active-filters,
+body.dark-theme.mobile-transactions-page .mob-tx-filter-trigger.has-active-filters {
+    background: rgba(37, 99, 235, 0.18);
+    border-color: rgba(96, 165, 250, 0.48);
+    color: #93C5FD;
+}
+
+.mobile-transactions-page .mob-tx-filter-badge {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mobile-transactions-page .mob-tx-filter-badge.hidden {
+    display: none;
+}
+
+/* Quick Chips Row (Todos · Entradas · Saídas) */
+.mobile-transactions-page .mob-tx-quick-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 0 8px;
+    overflow: visible;
+}
+
+.mobile-transactions-page .mob-tx-quick-chips .ios-chip {
+    width: 100%;
+    justify-content: center;
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid var(--mob-border);
+    background: var(--mob-surface) !important;
+    color: var(--mob-text-secondary) !important;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-transactions-page .mob-tx-quick-chips .ios-chip.active {
+    background: linear-gradient(135deg, #254EDB 0%, #2563EB 100%) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+    font-weight: 700;
+    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.34);
+}
+
+.mobile-transactions-page .mob-tx-quick-chips .ios-chip.active::after {
+    display: none !important;
+}
+
+/* Transaction Cards & Circular Soft Icons */
+.mobile-transactions-page .ios-section-header {
+    padding: 10px 2px 6px;
+    text-transform: none;
+    letter-spacing: -0.01em;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mob-text);
+}
+
+.mobile-transactions-page .subtotal-pill {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--mob-text-muted);
+}
+
+.mobile-transactions-page .ios-search-clear.hidden,
+.mobile-transactions-page .mob-tx-hidden-select {
+    display: none !important;
+}
+
+.mobile-transactions-page .transaction-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.mobile-transactions-page [data-swipe-row] {
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.mobile-transactions-page [data-swipe-row] .swipe-action-btn {
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+    border-radius: 0 14px 14px 0;
+}
+
+.mobile-transactions-page .mobile-list-card.clean-list-card.compact-row-card {
+    padding: 11px 13px !important;
+    border-radius: 16px !important;
+    gap: 12px;
+}
+
+.mobile-transactions-page .mobile-icon-squircle.mobile-icon-circle {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    font-size: 14px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mobile-transactions-page .mobile-icon-circle.is-income {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.mobile-transactions-page .mobile-icon-circle.is-expense {
+    background: rgba(244, 63, 94, 0.13);
+    color: #E11D48;
+}
+
+.mobile-transactions-page .mobile-icon-circle.is-anticipation {
+    background: rgba(14, 165, 233, 0.14);
+    color: #0284C7;
+}
+
+html[data-theme="dark"] .mobile-transactions-page .mobile-icon-circle.is-income,
+body.dark-theme.mobile-transactions-page .mobile-icon-circle.is-income {
+    background: rgba(16, 185, 129, 0.20);
+    color: #34D399;
+}
+
+html[data-theme="dark"] .mobile-transactions-page .mobile-icon-circle.is-expense,
+body.dark-theme.mobile-transactions-page .mobile-icon-circle.is-expense {
+    background: rgba(244, 63, 94, 0.20);
+    color: #FB7185;
+}
+
+html[data-theme="dark"] .mobile-transactions-page .mobile-icon-circle.is-anticipation,
+body.dark-theme.mobile-transactions-page .mobile-icon-circle.is-anticipation {
+    background: rgba(56, 189, 248, 0.20);
+    color: #38BDF8;
+}
+
+/* Filter Bottom Sheet */
+.mob-filter-sheet {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.mob-filter-sheet-header-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mob-filter-sheet-header-left svg {
+    width: 18px;
+    height: 18px;
+    color: var(--mob-primary);
+}
+
+.mob-filter-sheet-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.mob-filter-clear-btn {
+    border: none;
+    background: transparent;
+    color: #2563EB;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 4px;
+    cursor: pointer;
+}
+
+html[data-theme="dark"] .mob-filter-clear-btn,
+body.dark-theme .mob-filter-clear-btn {
+    color: #60A5FA;
+}
+
+.mob-filter-section {
+    margin-bottom: 16px;
+}
+
+.mob-filter-section-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--mob-text);
+    margin-bottom: 8px;
+}
+
+.mob-filter-chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mob-sheet-chip {
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--mob-border-strong);
+    background: var(--mob-surface-2);
+    color: var(--mob-text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.mob-sheet-chip.active {
+    background: linear-gradient(135deg, #254EDB 0%, #2563EB 100%) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+    font-weight: 700;
+    box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.35);
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;

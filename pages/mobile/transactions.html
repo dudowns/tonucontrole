@@ -18,69 +18,29 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../../css/theme.css?v=3.2.1">
-    <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.1">
-    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.2">
-    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.1">
-    <style>
-        body { background: var(--bg-app, #F4F7FC); }
-        .filter-bar {
-            display: flex;
-            gap: 8px;
-            padding: 0 0 10px 0;
-            overflow-x: auto;
-        }
-        .filter-bar select {
-            flex: 1;
-            min-height: 36px;
-            font-size: 12px;
-            padding: 4px 10px;
-            border-radius: 8px;
-            border: 1px solid var(--color-border, #e2e8f0);
-            background: var(--color-surface, #ffffff);
-            color: var(--color-text, #1e293b);
-            min-width: 80px;
-        }
-        .filter-bar .search-box {
-            flex: 2;
-            position: relative;
-        }
-        .filter-bar .search-box input {
-            width: 100%;
-            padding: 6px 10px 6px 32px;
-            border-radius: 8px;
-            border: 1px solid var(--color-border, #e2e8f0);
-            background: var(--color-surface, #ffffff);
-            color: var(--color-text, #1e293b);
-            font-size: 12px;
-            min-height: 36px;
-        }
-        .filter-bar .search-box i {
-            position: absolute;
-            left: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--color-text-muted, #94a3b8);
-            font-size: 12px;
-        }
-        .transaction-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-    </style>
+    <link rel="stylesheet" href="../../css/theme.css?v=3.2.7">
+    <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.7">
+    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.6">
+    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.7">
     <script>
-        if (localStorage.getItem('tonu_bottom_nav_labels') === 'false') {
-            document.documentElement.classList.add('nav-icons-only');
-        }
+        (function () {
+            if (localStorage.getItem('tonu_bottom_nav_labels') === 'false') {
+                document.documentElement.classList.add('nav-icons-only');
+            }
+            var t = localStorage.getItem('tonu_theme') || 'light';
+            if (t === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.classList.add('dark-theme');
+            }
+        })();
     </script>
 </head>
-<body class="has-bottom-nav">
+<body class="has-bottom-nav mobile-transactions-page">
 
 <header class="mobile-topbar">
     <div class="topbar-header">
         <div class="topbar-left">
-            <div class="app-icon"><img src="../../icons/logo.png?v=3.2.1" alt="TonuControle"></div>
+            <div class="app-icon"><img src="../../icons/logo.png?v=3.2.7" alt="TonuControle"></div>
             <h1>Tonu<span>Controle</span></h1>
         </div>
         <div class="topbar-actions">
@@ -111,108 +71,141 @@
             </a>
         </div>
     </div>
-    <div class="greeting">Extrato & Movimentações</div>
+    <div class="greeting">Extrato &amp; Movimentações</div>
 </header>
 
 <main class="mobile-content">
     <!-- SELETOR DE MÊS COM BOTÃO DE NOVA TRANSAÇÃO -->
     <div class="mob-month-action-row">
         <div class="month-bar" role="group" aria-label="Selecionar mês">
-            <button type="button" class="month-btn" onclick="changeMonth(-1)" aria-label="Mês anterior">
+            <button type="button" class="month-btn" id="prevMonthBtn" aria-label="Mês anterior">
                 <i class="fas fa-chevron-left" aria-hidden="true"></i>
             </button>
             <span class="month-title" id="selectedMonth">Carregando...</span>
-            <button type="button" class="month-btn" onclick="changeMonth(1)" aria-label="Próximo mês">
+            <button type="button" class="month-btn" id="nextMonthBtn" aria-label="Próximo mês">
                 <i class="fas fa-chevron-right" aria-hidden="true"></i>
             </button>
         </div>
-        <button type="button" class="btn-primary mob-btn-primary-pill" onclick="openAddTransaction()">
+        <button type="button" class="btn-primary mob-btn-primary-pill" id="topNewTxBtn">
             <i class="fas fa-plus"></i> Nova
         </button>
     </div>
 
-    <!-- HERO CARD RESUMO DO MÊS (PADRÃO DASHBOARD PREMIUM) -->
-    <div class="mobile-hero-card" id="monthSummaryHero">
+    <!-- HERO CARD COMPACTO: SALDO OPERACIONAL DO MÊS -->
+    <div class="mobile-hero-card mobile-tx-hero-card" id="monthSummaryHero">
         <div class="hero-top">
-            <span class="hero-label"><i class="fas fa-wallet"></i> Saldo Operacional do Mês</span>
-            <span class="badge-mobile" style="background: rgba(255,255,255,0.2); color:#fff; font-size:10px; font-weight:700; padding:3px 9px; border-radius:999px; letter-spacing:0.4px;">
-                EXTRATO
-            </span>
+            <span class="hero-label">Saldo Operacional do Mês</span>
         </div>
         <div class="hero-value" id="sumBalance" data-sensitive>R$ 0,00</div>
         <div class="hero-footer">
             <div class="hero-stat">
-                <span class="hero-stat-label"><i class="fas fa-arrow-down" style="color: #6ee7b7;"></i> Entradas</span>
-                <span class="hero-stat-val income" id="sumIncome" data-sensitive>R$ 0,00</span>
+                <span class="mob-tx-stat-icon income" aria-hidden="true"><i class="fas fa-arrow-up"></i></span>
+                <div class="mob-tx-stat-copy">
+                    <span class="hero-stat-label">Entradas</span>
+                    <span class="hero-stat-val income" id="sumIncome" data-sensitive>R$ 0,00</span>
+                </div>
             </div>
             <div class="hero-stat">
-                <span class="hero-stat-label"><i class="fas fa-arrow-up" style="color: #fca5a5;"></i> Saídas</span>
-                <span class="hero-stat-val expense" id="sumExpense" data-sensitive>R$ 0,00</span>
+                <span class="mob-tx-stat-icon expense" aria-hidden="true"><i class="fas fa-arrow-down"></i></span>
+                <div class="mob-tx-stat-copy">
+                    <span class="hero-stat-label">Saídas</span>
+                    <span class="hero-stat-val expense" id="sumExpense" data-sensitive>R$ 0,00</span>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- IOS SEGMENTED CONTROL (STATUS) -->
-    <div class="ios-segmented-control" role="tablist" aria-label="Filtro de Status">
-        <button type="button" class="ios-segment-button active" id="segBtnPaid" onclick="setStatusFilter('paid', this)">
-            <i class="fas fa-check-circle" style="color:#00B894; font-size:11px;"></i> Pagas
-        </button>
-        <button type="button" class="ios-segment-button" id="segBtnAll" onclick="setStatusFilter('all', this)">
-            Todas
-        </button>
-        <button type="button" class="ios-segment-button" id="segBtnPending" onclick="setStatusFilter('pending', this)">
-            <i class="fas fa-clock" style="color:#f59e0b; font-size:11px;"></i> Pendentes
-        </button>
-    </div>
-
-    <!-- IOS SEARCH BAR -->
-    <div class="ios-search-box">
-        <i class="fas fa-search"></i>
-        <input type="text" id="searchInput" placeholder="Buscar transações..." oninput="handleSearchInput(this.value)">
-        <button type="button" class="ios-search-clear" id="searchClearBtn" onclick="clearSearch()" style="display:none;" aria-label="Limpar busca">
-            <i class="fas fa-times"></i>
+    <!-- BUSCA LIMPA + BOTÃO DE FILTROS -->
+    <div class="mob-tx-search-row">
+        <div class="ios-search-box">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input type="text" id="searchInput" placeholder="Buscar transações...">
+            <button type="button" class="ios-search-clear hidden" id="searchClearBtn" aria-label="Limpar busca">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <button type="button" class="mob-tx-filter-trigger" id="openTxFiltersBtn" aria-label="Abrir filtros do extrato">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <span>Filtros</span>
+            <span class="mob-tx-filter-badge hidden" id="activeFilterBadge">0</span>
         </button>
     </div>
 
-    <!-- FILTROS DE TIPO E CATEGORIAS (HORIZONTAL CHIPS) -->
-    <div class="ios-filter-scroll" id="typeFilterChips">
-        <button type="button" class="ios-chip active" data-type="all" onclick="setTypeFilter('all', this)">
-            Todos os Tipos
-        </button>
-        <button type="button" class="ios-chip" data-type="expense" onclick="setTypeFilter('expense', this)">
-            <i class="fas fa-arrow-down" style="color:#FF7675;"></i> Despesas
-        </button>
-        <button type="button" class="ios-chip" data-type="income" onclick="setTypeFilter('income', this)">
-            <i class="fas fa-arrow-up" style="color:#00B894;"></i> Receitas
-        </button>
-        <button type="button" class="ios-chip" data-type="anticipation" onclick="setTypeFilter('anticipation', this)">
-            <i class="fas fa-bolt" style="color:#0284c7;"></i> Antecipações
-        </button>
-        <div style="width:1px; height:24px; background:var(--color-border, #e2e8f0); margin:4px 2px; flex-shrink:0;"></div>
-        <select id="filterCategory" onchange="filterTransactions()" class="ios-chip" style="font-weight:600; cursor:pointer; outline:none; -webkit-appearance:menulist;" title="Filtrar por categoria">
-            <option value="all">🏷️ Todas as categorias</option>
-        </select>
+    <!-- CHIPS RÁPIDOS MAIS USADOS -->
+    <div class="mob-tx-quick-chips" id="typeFilterChips" role="group" aria-label="Filtro rápido de tipo">
+        <button type="button" class="ios-chip active" data-type="all">Todos</button>
+        <button type="button" class="ios-chip" data-type="income">Entradas</button>
+        <button type="button" class="ios-chip" data-type="expense">Saídas</button>
     </div>
 
-    <!-- SELECTS OCULTOS PARA COMPATIBILIDADE DE TESTES E SCRIPTS -->
-    <select id="filterStatus" onchange="filterTransactions()" style="display:none;" aria-hidden="true">
+    <!-- SELECTS OCULTOS PARA COMPATIBILIDADE -->
+    <select id="filterStatus" class="mob-tx-hidden-select" aria-hidden="true">
         <option value="paid" selected>Pagas</option>
         <option value="all">Todas</option>
         <option value="pending">Pendentes</option>
     </select>
-    <select id="filterType" onchange="filterTransactions()" style="display:none;" aria-hidden="true">
+    <select id="filterType" class="mob-tx-hidden-select" aria-hidden="true">
         <option value="all" selected>Todos</option>
         <option value="income">Receitas</option>
         <option value="expense">Despesas</option>
-        <option value="anticipation">⚡ Antecipações</option>
+        <option value="anticipation">Antecipações</option>
     </select>
 
-    <div id="transactionList" class="transaction-list" style="margin-top: 4px;">
-        <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:12px;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:58%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:36%;"></div></div></div>
-        <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:12px;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:68%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:44%;"></div></div></div>
-        <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:12px;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:50%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:30%;"></div></div></div>
+    <div id="transactionList" class="transaction-list">
+        <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:38px;height:38px;border-radius:50%;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:58%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:36%;"></div></div></div>
+        <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:38px;height:38px;border-radius:50%;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:68%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:44%;"></div></div></div>
+        <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:38px;height:38px;border-radius:50%;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:50%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:30%;"></div></div></div>
     </div>
 </main>
+
+<!-- BOTTOM SHEET MODAL (FILTROS DO EXTRATO) -->
+<div class="mobile-modal-overlay" id="txFilterSheetOverlay">
+    <div class="mobile-modal-sheet mob-filter-sheet" id="txFilterSheetCard">
+        <div class="sheet-drag-handle"></div>
+        <div class="sheet-header">
+            <div class="mob-filter-sheet-header-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                </svg>
+                <h3>Filtros do Extrato</h3>
+            </div>
+            <div class="mob-filter-sheet-header-actions">
+                <button type="button" class="mob-filter-clear-btn" id="resetTxFiltersBtn">Limpar</button>
+                <button type="button" class="sheet-close-btn" id="closeTxFilterSheetBtn" aria-label="Fechar filtros"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+
+        <div class="mob-filter-section">
+            <span class="mob-filter-section-label">Status</span>
+            <div class="mob-filter-chip-group" id="sheetStatusChips">
+                <button type="button" class="mob-sheet-chip active" data-status="paid">Pagas</button>
+                <button type="button" class="mob-sheet-chip" data-status="all">Todas</button>
+                <button type="button" class="mob-sheet-chip" data-status="pending">Pendentes</button>
+            </div>
+        </div>
+
+        <div class="mob-filter-section">
+            <span class="mob-filter-section-label">Tipo de Lançamento</span>
+            <div class="mob-filter-chip-group" id="sheetTypeChips">
+                <button type="button" class="mob-sheet-chip active" data-type="all">Todos</button>
+                <button type="button" class="mob-sheet-chip" data-type="income">Entradas</button>
+                <button type="button" class="mob-sheet-chip" data-type="expense">Saídas</button>
+                <button type="button" class="mob-sheet-chip" data-type="anticipation">Antecipações</button>
+            </div>
+        </div>
+
+        <div class="mob-filter-section">
+            <label class="mob-filter-section-label" for="filterCategory">Categoria</label>
+            <select id="filterCategory" class="sheet-input">
+                <option value="all">Todas as categorias</option>
+            </select>
+        </div>
+
+        <button type="button" class="sheet-submit-btn" id="applyTxFiltersBtn">Aplicar Filtros</button>
+    </div>
+</div>
 
 <!-- BOTTOM SHEET MODAL (ADICIONAR TRANSAÇÃO) -->
 <div class="mobile-modal-overlay" id="quickAddModal" onclick="closeQuickAddModal(event)">
@@ -272,19 +265,66 @@
     </div>
 </div>
 
-<!-- BOTTOM NAV (COM BOTÃO CENTRAL +) -->
+<!-- BOTTOM NAV (ÍCONES FINOS DO MOCKUP + BOTÃO CENTRAL +) -->
 <nav class="bottom-nav">
-    <a href="dashboard.html"><i class="fas fa-chart-pie"></i><span>Dashboard</span></a>
-    <a href="transactions.html" class="active"><i class="fas fa-exchange-alt"></i><span>Transações</span></a>
-    <a href="bills.html"><i class="fas fa-file-invoice-dollar"></i><span>Contas</span></a>
+    <a href="dashboard.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/>
+            <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/>
+            <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>
+            <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/>
+        </svg>
+        <span>Dashboard</span>
+    </a>
+    <a href="transactions.html" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 8h14"/>
+            <path d="m15 4 4 4-4 4"/>
+            <path d="M19 16H5"/>
+            <path d="m9 12-4 4 4 4"/>
+        </svg>
+        <span>Transações</span>
+    </a>
+    <a href="bills.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/>
+            <path d="M3 7h16a2 2 0 0 1 2 2v2h-4a2 2 0 0 0 0 4h4v2"/>
+            <circle cx="17.5" cy="13" r="0.8" fill="currentColor"/>
+        </svg>
+        <span>Contas</span>
+    </a>
     <div class="nav-center">
-        <button type="button" class="nav-add-btn" onclick="openAddTransaction()" aria-label="Nova Transação" title="Nova Transação">
-            <i class="fas fa-plus"></i>
+        <button type="button" class="nav-add-btn" id="bottomNavAddBtn" aria-label="Nova Transação" title="Nova Transação">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+            </svg>
         </button>
     </div>
-    <a href="investments.html"><i class="fas fa-chart-line"></i><span>Investimentos</span></a>
-    <a href="goals.html"><i class="fas fa-bullseye"></i><span>Metas</span></a>
-    <a href="settings.html"><i class="fas fa-cog"></i><span>Configurações</span></a>
+    <a href="investments.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="13" width="3.5" height="7" rx="1"/>
+            <rect x="10.25" y="8.5" width="3.5" height="11.5" rx="1"/>
+            <rect x="16.5" y="4" width="3.5" height="16" rx="1"/>
+        </svg>
+        <span>Investimentos</span>
+    </a>
+    <a href="goals.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="5"/>
+            <circle cx="12" cy="12" r="1.5"/>
+            <path d="m19.5 4.5-6 6"/>
+        </svg>
+        <span>Metas</span>
+    </a>
+    <a href="settings.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Configurações</span>
+    </a>
 </nav>
 
 <!-- TOAST -->
@@ -582,7 +622,7 @@ const _debouncedFilterTransactions = (typeof window.TonuDebounce === 'function')
 function handleSearchInput(val) {
     const clearBtn = document.getElementById("searchClearBtn");
     if (clearBtn) {
-        clearBtn.style.display = val && val.trim().length > 0 ? "flex" : "none";
+        clearBtn.classList.toggle("hidden", !(val && val.trim().length > 0));
     }
     _debouncedFilterTransactions();
 }
@@ -593,25 +633,105 @@ function clearSearch() {
         input.value = "";
     }
     const clearBtn = document.getElementById("searchClearBtn");
-    if (clearBtn) clearBtn.style.display = "none";
+    if (clearBtn) clearBtn.classList.add("hidden");
     filterTransactions();
+}
+
+let pendingSheetStatus = "paid";
+let pendingSheetType = "all";
+
+function syncFilterUIState() {
+    const status = document.getElementById("filterStatus")?.value || "paid";
+    const type = document.getElementById("filterType")?.value || "all";
+    const category = document.getElementById("filterCategory")?.value || "all";
+
+    document.querySelectorAll("#typeFilterChips .ios-chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.type === type);
+    });
+    document.querySelectorAll("#sheetStatusChips .mob-sheet-chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.status === status);
+    });
+    document.querySelectorAll("#sheetTypeChips .mob-sheet-chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.type === type);
+    });
+
+    let activeCount = 0;
+    if (status !== "paid") activeCount++;
+    if (type !== "all") activeCount++;
+    if (category !== "all") activeCount++;
+
+    const triggerBtn = document.getElementById("openTxFiltersBtn");
+    const badge = document.getElementById("activeFilterBadge");
+    if (triggerBtn) triggerBtn.classList.toggle("has-active-filters", activeCount > 0);
+    if (badge) {
+        badge.textContent = String(activeCount);
+        badge.classList.toggle("hidden", activeCount === 0);
+    }
 }
 
 function setStatusFilter(status, btnEl) {
     const sel = document.getElementById("filterStatus");
     if (sel) sel.value = status;
-    document.querySelectorAll(".ios-segment-button").forEach(b => b.classList.remove("active"));
-    if (btnEl) btnEl.classList.add("active");
+    syncFilterUIState();
     filterTransactions();
 }
 
 function setTypeFilter(type, btnEl) {
     const sel = document.getElementById("filterType");
     if (sel) sel.value = type;
-    document.querySelectorAll("#typeFilterChips .ios-chip").forEach(c => {
-        if (c.tagName === 'BUTTON') c.classList.remove("active");
+    syncFilterUIState();
+    filterTransactions();
+}
+
+function openFilterSheet() {
+    pendingSheetStatus = document.getElementById("filterStatus")?.value || "paid";
+    pendingSheetType = document.getElementById("filterType")?.value || "all";
+    document.querySelectorAll("#sheetStatusChips .mob-sheet-chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.status === pendingSheetStatus);
     });
+    document.querySelectorAll("#sheetTypeChips .mob-sheet-chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.type === pendingSheetType);
+    });
+    document.getElementById("txFilterSheetOverlay")?.classList.add("active");
+}
+
+function closeFilterSheet(e) {
+    if (e && e.target !== e.currentTarget && e.target.classList && !e.target.classList.contains("mobile-modal-overlay")) return;
+    document.getElementById("txFilterSheetOverlay")?.classList.remove("active");
+}
+
+function selectSheetStatus(status, btnEl) {
+    pendingSheetStatus = status;
+    document.querySelectorAll("#sheetStatusChips .mob-sheet-chip").forEach(c => c.classList.remove("active"));
     if (btnEl) btnEl.classList.add("active");
+}
+
+function selectSheetType(type, btnEl) {
+    pendingSheetType = type;
+    document.querySelectorAll("#sheetTypeChips .mob-sheet-chip").forEach(c => c.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+}
+
+function applyFilterSheet() {
+    const statusSel = document.getElementById("filterStatus");
+    const typeSel = document.getElementById("filterType");
+    if (statusSel) statusSel.value = pendingSheetStatus;
+    if (typeSel) typeSel.value = pendingSheetType;
+    syncFilterUIState();
+    closeFilterSheet();
+    filterTransactions();
+}
+
+function resetFilterSheet() {
+    pendingSheetStatus = "paid";
+    pendingSheetType = "all";
+    const statusSel = document.getElementById("filterStatus");
+    const typeSel = document.getElementById("filterType");
+    const catSel = document.getElementById("filterCategory");
+    if (statusSel) statusSel.value = "paid";
+    if (typeSel) typeSel.value = "all";
+    if (catSel) catSel.value = "all";
+    syncFilterUIState();
     filterTransactions();
 }
 
@@ -745,6 +865,7 @@ function renderTransactions() {
             const safeDesc = typeof sanitizeString === 'function' ? sanitizeString(rawDesc) : rawDesc;
             const effectiveDate = (t.paid && t.paid_date) ? t.paid_date : (t.date || '');
             const delay = (Math.min(cardIndex++, 10) * 0.03).toFixed(2);
+            const iconToneClass = isAnticipation ? 'is-anticipation' : (isIncome ? 'is-income' : 'is-expense');
             html += `
                 <div class="stagger-card" data-swipe-row data-swipe-width="80" style="animation-delay: ${delay}s;">
                     <button type="button" class="swipe-action-btn swipe-action-delete" onclick="event.stopPropagation(); window.TonuMobileUI && window.TonuMobileUI.closeSwipeRows && window.TonuMobileUI.closeSwipeRows(); deleteTransaction('${t.id}')" aria-label="Excluir transação">
@@ -752,7 +873,7 @@ function renderTransactions() {
                         <span>Excluir</span>
                     </button>
                     <div class="mobile-list-card clean-list-card compact-row-card" data-swipe-content>
-                        <div class="mobile-icon-squircle" style="background:${squircleBg}; color:${color};">
+                        <div class="mobile-icon-squircle mobile-icon-circle ${iconToneClass}">
                             <i class="fas ${icon}"></i>
                         </div>
                         <div class="clean-card-body">
@@ -810,6 +931,7 @@ function filterTransactions() {
         return matchSearch && matchType && matchCategory;
     });
 
+    syncFilterUIState();
     renderTransactions();
 }
 
@@ -1252,22 +1374,56 @@ document.addEventListener("click", (e) => {
 
 // toggleTheme provido globalmente por js/core.js
 
+// Bind seguro de eventos (compatível com CSP estrita)
+function setupTransactionsUIBindings() {
+    document.getElementById("prevMonthBtn")?.addEventListener("click", () => changeMonth(-1));
+    document.getElementById("nextMonthBtn")?.addEventListener("click", () => changeMonth(1));
+    document.getElementById("topNewTxBtn")?.addEventListener("click", () => openAddTransaction());
+    document.getElementById("bottomNavAddBtn")?.addEventListener("click", () => openAddTransaction());
+
+    document.getElementById("searchInput")?.addEventListener("input", (e) => handleSearchInput(e.target.value));
+    document.getElementById("searchClearBtn")?.addEventListener("click", () => clearSearch());
+
+    document.querySelectorAll("#typeFilterChips .ios-chip").forEach((btn) => {
+        btn.addEventListener("click", () => setTypeFilter(btn.dataset.type || "all", btn));
+    });
+
+    document.getElementById("openTxFiltersBtn")?.addEventListener("click", () => openFilterSheet());
+    document.getElementById("closeTxFilterSheetBtn")?.addEventListener("click", () => closeFilterSheet());
+    document.getElementById("resetTxFiltersBtn")?.addEventListener("click", () => resetFilterSheet());
+    document.getElementById("applyTxFiltersBtn")?.addEventListener("click", () => applyFilterSheet());
+    document.getElementById("txFilterSheetOverlay")?.addEventListener("click", (e) => {
+        if (e.target && e.target.id === "txFilterSheetOverlay") closeFilterSheet();
+    });
+
+    document.querySelectorAll("#sheetStatusChips .mob-sheet-chip").forEach((btn) => {
+        btn.addEventListener("click", () => selectSheetStatus(btn.dataset.status || "paid", btn));
+    });
+    document.querySelectorAll("#sheetTypeChips .mob-sheet-chip").forEach((btn) => {
+        btn.addEventListener("click", () => selectSheetType(btn.dataset.type || "all", btn));
+    });
+    document.getElementById("filterCategory")?.addEventListener("change", () => syncFilterUIState());
+    document.getElementById("filterStatus")?.addEventListener("change", () => filterTransactions());
+    document.getElementById("filterType")?.addEventListener("change", () => filterTransactions());
+}
+
 // Atalhos Rápidos (App Shortcuts PWA)
 document.addEventListener("DOMContentLoaded", () => {
+    setupTransactionsUIBindings();
     try {
         const params = new URLSearchParams(window.location.search);
         const action = params.get("action");
-        if (action === "new_expense" || action === "new") {
+        if (action === "new_expense" || action === "new-expense" || action === "new") {
             setTimeout(() => {
-                if (typeof openQuickAddModal === "function") {
-                    openQuickAddModal();
+                if (typeof openAddTransaction === "function") {
+                    openAddTransaction();
                     if (typeof setQuickType === "function") setQuickType("expense");
                 }
             }, 350);
-        } else if (action === "new_income") {
+        } else if (action === "new_income" || action === "new-income") {
             setTimeout(() => {
-                if (typeof openQuickAddModal === "function") {
-                    openQuickAddModal();
+                if (typeof openAddTransaction === "function") {
+                    openAddTransaction();
                     if (typeof setQuickType === "function") setQuickType("income");
                 }
             }, 350);

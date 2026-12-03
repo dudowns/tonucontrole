@@ -1859,6 +1859,16 @@ app.get('/__mobile-dashboard-mockup.jpg', (req, res) => {
     return res.sendFile(mockupPath);
 });
 
+// Preview temporário do mockup da nova tela Mobile de Transações
+app.get('/__mobile-transactions-mockup.jpg', (req, res) => {
+    const mockupPath = path.join(ROOT_DIR, 'src', 'assets', 'images', 'mobile_transactions_mockup_1796316778429.jpg');
+    if (!fs.existsSync(mockupPath)) {
+        return res.status(404).send('Mockup não encontrado');
+    }
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.sendFile(mockupPath);
+});
+
 // ============================================
 // 6. RENDERIZAÇÃO SEGURA DE PÁGINAS E INJEÇÃO DE CONFIGURAÇÃO COM NONCE
 // ============================================
