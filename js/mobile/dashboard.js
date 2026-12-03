@@ -115,23 +115,50 @@ try {
 // ============================================
 // PERFIL, SAUDAÇÃO & CALLBACK OAUTH MOBILE
 // ============================================
-function hydrateMobileHeaderUser(user) {
-    if (!user || typeof document === 'undefined') return;
-    const rawName = user.user_metadata?.full_name || user.user_metadata?.name || user.name || user.email?.split("@")[0] || "Usuário";
-    const safeName = String(rawName).trim() || "Usuário";
+function applyMobileHeaderGreeting(rawName) {
+    if (typeof document === 'undefined') return;
+    const cleaned = String(rawName || '').trim() || 'Usuário';
+    const firstName = cleaned.split(/\s+/)[0] || cleaned;
 
     const greetingEl = document.getElementById("greetingText");
     if (greetingEl) {
-        greetingEl.textContent = `Olá, ${safeName} 👋`;
+        greetingEl.textContent = `Olá, ${firstName} 👋`;
     }
 
     const avatarEl = document.getElementById("topbarAvatar");
-    if (avatarEl) {
-        const parts = safeName.split(/\s+/).filter(Boolean);
+    if (avatarEl && !avatarEl.querySelector('img')) {
+        const parts = cleaned.split(/\s+/).filter(Boolean);
         const initials = parts.length >= 2
             ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-            : safeName.slice(0, 2).toUpperCase();
+            : cleaned.slice(0, 2).toUpperCase();
         avatarEl.textContent = initials || "U";
+    }
+}
+
+function hydrateMobileHeaderUser(user) {
+    if (!user || typeof document === 'undefined') return;
+    let cachedProfileName = '';
+    try {
+        cachedProfileName = localStorage.getItem('tonu_profile_name_' + user.id) || '';
+    } catch (_) {}
+
+    const rawName = cachedProfileName || user.user_metadata?.full_name || user.user_metadata?.name || user.name || user.email?.split("@")[0] || "Usuário";
+    applyMobileHeaderGreeting(rawName);
+
+    if (user.id && window.supabaseClient) {
+        window.supabaseClient
+            .from('profiles')
+            .select('full_name')
+            .eq('id', user.id)
+            .maybeSingle()
+            .then(({ data }) => {
+                if (data && data.full_name && String(data.full_name).trim()) {
+                    const dbName = String(data.full_name).trim();
+                    try { localStorage.setItem('tonu_profile_name_' + user.id, dbName); } catch (_) {}
+                    applyMobileHeaderGreeting(dbName);
+                }
+            })
+            .catch(() => {});
     }
 }
 

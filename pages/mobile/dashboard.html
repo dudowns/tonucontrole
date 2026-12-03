@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.7">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.7">
-    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.3">
+    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.4">
     <link rel="stylesheet" href="../../css/notifications.css?v=3.2.7">
     <link rel="stylesheet" href="../../css/sync-status.css?v=3.2.7">
     <link rel="stylesheet" href="../../css/post-login-transition.css?v=3.2.9">
@@ -165,26 +165,65 @@
         </div>
     </div>
 
-    <!-- AÇÕES RÁPIDAS -->
+    <!-- AÇÕES RÁPIDAS (ÍCONES FINOS E LIMPOS SEM CAIXA QUADRADA) -->
     <div class="mobile-quick-actions" aria-label="Ações rápidas">
         <button type="button" class="quick-action-btn qa-expense" onclick="openQuickAddModal('expense')">
-            <span class="qa-icon"><i class="fas fa-arrow-down"></i></span>
+            <span class="qa-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 1.5 2.5 1.8 2.5 3.2a2.5 2.5 0 0 1-2.5 2.3 2.5 2.5 0 0 1-2.3-1.5"/>
+                    <path d="M12 6.5v1.2M12 16.3v1.2"/>
+                </svg>
+            </span>
             <span>Despesa</span>
         </button>
         <button type="button" class="quick-action-btn qa-income" onclick="openQuickAddModal('income')">
-            <span class="qa-icon"><i class="fas fa-arrow-up"></i></span>
+            <span class="qa-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 1.5 2.5 1.8 2.5 3.2a2.5 2.5 0 0 1-2.5 2.3 2.5 2.5 0 0 1-2.3-1.5"/>
+                    <path d="M12 6.5v1.2M12 16.3v1.2"/>
+                </svg>
+            </span>
             <span>Receita</span>
         </button>
         <a href="bills.html" class="quick-action-btn qa-bills">
-            <span class="qa-icon"><i class="fas fa-file-invoice-dollar"></i></span>
+            <span class="qa-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 21h18"/>
+                    <path d="M5 21V10"/>
+                    <path d="M19 21V10"/>
+                    <path d="M9 21V10"/>
+                    <path d="M15 21V10"/>
+                    <path d="M3 10l9-6 9 6H3z"/>
+                </svg>
+            </span>
             <span>Contas</span>
         </a>
         <a href="investments.html" class="quick-action-btn qa-invest">
-            <span class="qa-icon"><i class="fas fa-chart-line"></i></span>
+            <span class="qa-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 20v-4"/>
+                    <path d="M9 20v-7"/>
+                    <path d="M14 20v-5"/>
+                    <path d="M19 20v-9"/>
+                    <path d="m4 12 6-5 4 3 6-6"/>
+                    <path d="M16 4h4v4"/>
+                </svg>
+            </span>
             <span>Investir</span>
         </a>
         <a href="goals.html" class="quick-action-btn qa-goals">
-            <span class="qa-icon"><i class="fas fa-bullseye"></i></span>
+            <span class="qa-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                    <path d="M4 22h16"/>
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                </svg>
+            </span>
             <span>Metas</span>
         </a>
     </div>
@@ -400,58 +439,61 @@
     </div>
 </div>
 
-<!-- BOTTOM NAV (COM BOTÃO CENTRAL + E ÍCONES FINOS) -->
+<!-- BOTTOM NAV (MOCKUP: ÍCONES FINOS E ORBE DE VIDRO CENTRAL) -->
 <nav class="bottom-nav">
     <a href="dashboard.html" class="active">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
-            <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/>
+            <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/>
+            <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>
+            <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/>
         </svg>
         <span>Dashboard</span>
     </a>
     <a href="transactions.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m17 2 4 4-4 4"/>
-            <path d="M3 6h18"/>
-            <path d="m7 22-4-4 4-4"/>
-            <path d="M21 18H3"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 8h14"/>
+            <path d="m15 4 4 4-4 4"/>
+            <path d="M19 16H5"/>
+            <path d="m9 12-4 4 4 4"/>
         </svg>
         <span>Transações</span>
     </a>
     <a href="bills.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 3 2 3-2 3 2 2-1.33V6z"/>
-            <path d="M14 2v4h4"/>
-            <path d="M8 10h6"/>
-            <path d="M8 14h4"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/>
+            <path d="M3 7h16a2 2 0 0 1 2 2v2h-4a2 2 0 0 0 0 4h4v2"/>
+            <circle cx="17.5" cy="13" r="0.8" fill="currentColor"/>
         </svg>
         <span>Contas</span>
     </a>
     <div class="nav-center">
         <button type="button" class="nav-add-btn" onclick="openQuickAddModal('expense')" aria-label="Nova Transação" title="Nova Transação">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14"/>
                 <path d="M5 12h14"/>
             </svg>
         </button>
     </div>
     <a href="investments.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 3v18h18"/>
-            <path d="m19 9-5 5-4-4-3 3"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="13" width="3.5" height="7" rx="1"/>
+            <rect x="10.25" y="8.5" width="3.5" height="11.5" rx="1"/>
+            <rect x="16.5" y="4" width="3.5" height="16" rx="1"/>
         </svg>
         <span>Investimentos</span>
     </a>
     <a href="goals.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/>
             <circle cx="12" cy="12" r="5"/>
             <circle cx="12" cy="12" r="1.5"/>
+            <path d="m19.5 4.5-6 6"/>
         </svg>
         <span>Metas</span>
     </a>
     <a href="settings.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>

@@ -2857,11 +2857,13 @@ body.dark-theme .bottom-nav > a.active::after {
     height: 54px;
     border-radius: 50%;
     overflow: visible;
-    border: 1.5px solid rgba(255, 255, 255, 0.72);
+    border: 1.5px solid rgba(255, 255, 255, 0.84);
     background:
-        radial-gradient(circle at 28% 22%, rgba(96, 165, 250, 0.42) 0%, transparent 48%),
-        radial-gradient(circle at 76% 80%, rgba(56, 189, 248, 0.26) 0%, transparent 46%),
-        linear-gradient(142deg, #3730A3 0%, #4338CA 44%, #2563EB 84%, #3B82F6 118%) !important;
+        radial-gradient(circle at 28% 22%, rgba(191, 219, 254, 0.64) 0%, transparent 48%),
+        radial-gradient(circle at 76% 82%, rgba(56, 189, 248, 0.34) 0%, transparent 50%),
+        linear-gradient(145deg, rgba(55, 48, 163, 0.88) 0%, rgba(37, 99, 235, 0.86) 56%, rgba(59, 130, 246, 0.92) 100%) !important;
+    backdrop-filter: blur(12px) saturate(160%);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
     color: #FFFFFF !important;
     font-size: 20px;
     display: flex;
@@ -2871,27 +2873,25 @@ body.dark-theme .bottom-nav > a.active::after {
     position: relative;
     transform: translateY(-16px);
     box-shadow:
-        inset 0 2px 4px rgba(255, 255, 255, 0.60),
-        inset 0 -5px 10px rgba(23, 37, 84, 0.42),
-        inset 0 -1px 3px rgba(96, 165, 250, 0.34),
-        inset 2px 0 6px rgba(96, 165, 250, 0.24),
-        0 12px 24px -6px rgba(37, 99, 235, 0.42),
-        0 3px 10px -2px rgba(37, 99, 235, 0.22),
-        0 0 0 3.5px rgba(255, 255, 255, 0.48);
+        inset 0 2px 5px rgba(255, 255, 255, 0.72),
+        inset 0 -4px 10px rgba(30, 58, 138, 0.34),
+        inset 0 0 12px rgba(147, 197, 253, 0.28),
+        0 10px 26px -4px rgba(37, 99, 235, 0.44),
+        0 3px 10px -2px rgba(59, 130, 246, 0.26),
+        0 0 0 4px rgba(255, 255, 255, 0.56);
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
 }
 
 html[data-theme="dark"] .nav-add-btn,
 body.dark-theme .nav-add-btn {
-    border-color: rgba(199, 210, 254, 0.36) !important;
+    border-color: rgba(191, 219, 254, 0.45) !important;
     box-shadow:
-        inset 0 2px 4px rgba(255, 255, 255, 0.46),
-        inset 0 -5px 12px rgba(8, 10, 32, 0.62),
-        inset 0 -1px 3px rgba(56, 189, 248, 0.30),
-        inset 2px 0 7px rgba(56, 189, 248, 0.26),
-        0 14px 26px -6px rgba(67, 56, 202, 0.46),
-        0 0 14px -3px rgba(56, 189, 248, 0.22),
-        0 0 0 3.5px rgba(15, 23, 42, 0.56);
+        inset 0 2px 5px rgba(255, 255, 255, 0.52),
+        inset 0 -4px 12px rgba(15, 23, 42, 0.52),
+        inset 0 0 14px rgba(96, 165, 250, 0.30),
+        0 12px 28px -4px rgba(37, 99, 235, 0.52),
+        0 0 18px -2px rgba(56, 189, 248, 0.28),
+        0 0 0 4px rgba(15, 23, 42, 0.62);
 }
 
 /* Reflexos internos de vidro lapidado */
@@ -5081,70 +5081,69 @@ body.dark-theme .ios-segment-button.active::after {
     font-weight: 600;
 }
 
-/* Compact 5-Column Quick-Actions Dock (All 5 visible, zero clipping) */
+/* Clean 5-Column Quick-Actions Dock (Thin Icons + Soft Shadow, Zero Square Boxes) */
 .mobile-dashboard-page .mobile-quick-actions {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 7px;
+    gap: 4px;
     overflow-x: visible;
-    padding: 0;
+    padding: 2px 0;
     margin-bottom: 14px;
 }
 
 .mobile-dashboard-page .quick-action-btn {
     min-width: 0;
     width: 100%;
-    min-height: 54px;
-    padding: 7px 2px;
-    border-radius: 13px;
+    min-height: auto;
+    padding: 6px 2px;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 12px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    box-shadow: var(--mob-shadow-sm);
-    transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    gap: 6px;
+    transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease;
+}
+
+.mobile-dashboard-page .quick-action-btn:active {
+    transform: scale(0.93);
+    opacity: 0.8;
 }
 
 .mobile-dashboard-page .quick-action-btn .qa-icon {
-    width: 26px;
-    height: 26px;
-    border-radius: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 0;
+    background: transparent !important;
+    color: var(--mob-text);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 11.5px;
     flex-shrink: 0;
+    filter: drop-shadow(0 2px 5px rgba(23, 37, 84, 0.12));
 }
 
-.mobile-dashboard-page .quick-action-btn.qa-expense .qa-icon {
-    background: var(--mob-danger-soft);
-    color: var(--mob-danger);
+.mobile-dashboard-page .quick-action-btn .qa-icon svg {
+    width: 22px;
+    height: 22px;
 }
 
-.mobile-dashboard-page .quick-action-btn.qa-income .qa-icon {
-    background: var(--mob-accent-soft);
-    color: var(--mob-accent);
+.mobile-dashboard-page .quick-action-btn .qa-icon i {
+    font-size: 18px;
 }
 
-.mobile-dashboard-page .quick-action-btn.qa-bills .qa-icon {
-    background: var(--mob-warning-soft);
-    color: var(--mob-warning);
-}
-
-.mobile-dashboard-page .quick-action-btn.qa-invest .qa-icon {
-    background: var(--mob-primary-soft);
-    color: var(--mob-primary);
-}
-
-.mobile-dashboard-page .quick-action-btn.qa-goals .qa-icon {
-    background: var(--mob-info-soft);
-    color: var(--mob-info);
+html[data-theme="dark"] .mobile-dashboard-page .quick-action-btn .qa-icon,
+body.dark-theme .mobile-dashboard-page .quick-action-btn .qa-icon {
+    color: #E2E8F0;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
 }
 
 .mobile-dashboard-page .quick-action-btn span:not(.qa-icon) {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
-    color: var(--mob-text);
+    color: var(--mob-text-secondary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -5291,31 +5290,31 @@ body.dark-theme .ios-segment-button.active::after {
     margin-bottom: 10px;
 }
 
-/* O QUE FAZER HOJE? — Highlighted Priority Card */
+/* O QUE FAZER HOJE? — Clean White Card with Bluish Border (Zero Yellow) */
 .mobile-dashboard-page .mob-quick-actions-card {
-    background: linear-gradient(180deg, rgba(255, 251, 235, 0.88) 0%, #FFFFFF 48%) !important;
-    border-color: rgba(245, 158, 11, 0.34) !important;
-    box-shadow: 0 6px 18px -8px rgba(245, 158, 11, 0.20), var(--mob-shadow-sm);
+    background: #FFFFFF !important;
+    border: 1.5px solid rgba(59, 130, 246, 0.34) !important;
+    box-shadow: 0 4px 16px -4px rgba(37, 99, 235, 0.12), var(--mob-shadow-sm);
 }
 
 html[data-theme="dark"] .mobile-dashboard-page .mob-quick-actions-card,
 body.dark-theme .mobile-dashboard-page .mob-quick-actions-card {
-    background: linear-gradient(180deg, rgba(245, 158, 11, 0.09) 0%, #131C31 54%) !important;
-    border-color: rgba(251, 191, 36, 0.32) !important;
-    box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.45), var(--mob-shadow-sm);
+    background: #131C31 !important;
+    border: 1.5px solid rgba(96, 165, 250, 0.36) !important;
+    box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.48), var(--mob-shadow-sm);
 }
 
 .mobile-dashboard-page .mob-quick-actions-card.is-all-clear {
     padding: 12px 15px;
-    background: linear-gradient(180deg, rgba(236, 253, 245, 0.72) 0%, #FFFFFF 54%) !important;
-    border-color: rgba(16, 185, 129, 0.28) !important;
+    background: #FFFFFF !important;
+    border-color: rgba(59, 130, 246, 0.24) !important;
     box-shadow: var(--mob-shadow-sm);
 }
 
 html[data-theme="dark"] .mobile-dashboard-page .mob-quick-actions-card.is-all-clear,
 body.dark-theme .mobile-dashboard-page .mob-quick-actions-card.is-all-clear {
-    background: linear-gradient(180deg, rgba(16, 185, 129, 0.10) 0%, #131C31 56%) !important;
-    border-color: rgba(52, 211, 153, 0.28) !important;
+    background: #131C31 !important;
+    border-color: rgba(96, 165, 250, 0.26) !important;
 }
 
 .mobile-dashboard-page .mob-quick-actions-card.is-all-clear .mobile-insights-header {
@@ -5323,7 +5322,12 @@ body.dark-theme .mobile-dashboard-page .mob-quick-actions-card.is-all-clear {
 }
 
 .mobile-dashboard-page .mob-title-icon-warn {
-    color: var(--mob-warning);
+    color: #2563EB;
+}
+
+html[data-theme="dark"] .mobile-dashboard-page .mob-title-icon-warn,
+body.dark-theme .mobile-dashboard-page .mob-title-icon-warn {
+    color: #60A5FA;
 }
 
 .mobile-dashboard-page .mob-title-icon-primary {
@@ -5346,24 +5350,56 @@ body.dark-theme .mobile-dashboard-page .mob-quick-actions-card.is-all-clear {
     gap: 7px;
 }
 
+.mobile-dashboard-page .mob-quick-actions-card .mob-status-badge:not(.tone-success) {
+    background: rgba(37, 99, 235, 0.12);
+    color: #1D4ED8;
+    border-radius: 999px;
+    padding: 3px 10px;
+}
+
+html[data-theme="dark"] .mobile-dashboard-page .mob-quick-actions-card .mob-status-badge:not(.tone-success),
+body.dark-theme .mobile-dashboard-page .mob-quick-actions-card .mob-status-badge:not(.tone-success) {
+    background: rgba(59, 130, 246, 0.22);
+    color: #93C5FD;
+}
+
 .mobile-dashboard-page .mob-quick-actions-card .mob-action-card {
-    padding: 9px 11px;
-    background: var(--mob-surface);
-    border: 1px solid var(--mob-border);
+    padding: 10px 12px;
+    background: #F8FAFF;
+    border: 1px solid rgba(219, 234, 254, 0.9);
     border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(23, 37, 84, 0.04);
+    box-shadow: none;
 }
 
 html[data-theme="dark"] .mobile-dashboard-page .mob-quick-actions-card .mob-action-card,
 body.dark-theme .mobile-dashboard-page .mob-quick-actions-card .mob-action-card {
-    background: rgba(26, 39, 68, 0.72);
+    background: rgba(26, 39, 68, 0.68);
+    border-color: rgba(96, 165, 250, 0.18);
+}
+
+.mobile-dashboard-page .mob-quick-actions-card .mob-action-icon {
+    background: rgba(37, 99, 235, 0.09) !important;
+    color: #1E3A8A !important;
+}
+
+html[data-theme="dark"] .mobile-dashboard-page .mob-quick-actions-card .mob-action-icon,
+body.dark-theme .mobile-dashboard-page .mob-quick-actions-card .mob-action-icon {
+    background: rgba(59, 130, 246, 0.18) !important;
+    color: #93C5FD !important;
 }
 
 .mobile-dashboard-page .mob-quick-actions-card .mob-action-tag {
-    padding: 4px 10px;
-    border-radius: 8px;
-    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 9px;
+    font-size: 11.5px;
     font-weight: 700;
+    background: var(--mob-gradient) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.24);
+}
+
+.mobile-dashboard-page .mob-quick-actions-card .mob-action-tag::after {
+    content: " →";
 }
 
 .mobile-dashboard-page .mob-action-icon {
