@@ -808,17 +808,121 @@
     }
 
     // ======================================================================
-    // 11. AURORA DOCK ENHANCEMENTS (LIQUID GLASS & TOUCH RIPPLE)
+    // 11. BOTTOM NAV CURVED DOCK & INSTANT ACTIVE TAB SYNC
     // ======================================================================
+    function getNavPageSlug(pathOrHref) {
+        if (!pathOrHref) return '';
+        var clean = String(pathOrHref).split('?')[0].split('#')[0];
+        var last = clean.split('/').filter(Boolean).pop() || '';
+        last = last.replace(/\.html$/i, '').toLowerCase();
+        if (!last || last === 'index' || last === 'index-mobile') return 'dashboard';
+        return last;
+    }
+
+    function ensureBottomNavBackdrop(nav) {
+        if (!nav || nav.querySelector('.bottom-nav-backdrop')) return;
+        var backdrop = document.createElement('div');
+        backdrop.className = 'bottom-nav-backdrop';
+        backdrop.setAttribute('aria-hidden', 'true');
+
+        var row = document.createElement('div');
+        row.className = 'bottom-nav-row';
+
+        var leftWing = document.createElement('div');
+        leftWing.className = 'bottom-nav-wing';
+
+        var svgNS = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'bottom-nav-notch');
+        svg.setAttribute('viewBox', '0 0 112 64');
+        svg.setAttribute('preserveAspectRatio', 'none');
+
+        var fillPath = document.createElementNS(svgNS, 'path');
+        fillPath.setAttribute('class', 'bottom-nav-notch-fill');
+        fillPath.setAttribute('d', 'M 0,0.5 L 10,0.5 C 21,0.5 23,11 26,23 C 30,36 42,45 56,45 C 70,45 82,36 86,23 C 89,11 91,0.5 102,0.5 L 112,0.5 L 112,64 L 0,64 Z');
+
+        var strokePath = document.createElementNS(svgNS, 'path');
+        strokePath.setAttribute('class', 'bottom-nav-notch-stroke');
+        strokePath.setAttribute('fill', 'none');
+        strokePath.setAttribute('stroke-width', '1');
+        strokePath.setAttribute('d', 'M 0,0.5 L 10,0.5 C 21,0.5 23,11 26,23 C 30,36 42,45 56,45 C 70,45 82,36 86,23 C 89,11 91,0.5 102,0.5 L 112,0.5');
+
+        svg.appendChild(fillPath);
+        svg.appendChild(strokePath);
+
+        var rightWing = document.createElement('div');
+        rightWing.className = 'bottom-nav-wing';
+
+        row.appendChild(leftWing);
+        row.appendChild(svg);
+        row.appendChild(rightWing);
+
+        var safeFill = document.createElement('div');
+        safeFill.className = 'bottom-nav-safe-fill';
+
+        backdrop.appendChild(row);
+        backdrop.appendChild(safeFill);
+        nav.insertBefore(backdrop, nav.firstChild);
+    }
+
+    function getNavTabLinks(nav) {
+        if (!nav) return [];
+        var links = [];
+        for (var i = 0; i < nav.children.length; i++) {
+            var child = nav.children[i];
+            if (child && child.tagName === 'A' && child.hasAttribute('href') && !child.classList.contains('nav-add-btn')) {
+                links.push(child);
+            }
+        }
+        return links;
+    }
+
+    function setActiveNavTab(nav, targetLink) {
+        var links = getNavTabLinks(nav);
+        links.forEach(function (link) {
+            var isTarget = link === targetLink;
+            link.classList.toggle('active', isTarget);
+            if (isTarget) {
+                link.setAttribute('aria-current', 'page');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+    }
+
+    function syncBottomNavActive(nav) {
+        nav = nav || document.querySelector('.bottom-nav');
+        if (!nav) return;
+        var currentSlug = getNavPageSlug(window.location.pathname);
+        if (!currentSlug) return;
+        var links = getNavTabLinks(nav);
+        var matched = null;
+        for (var i = 0; i < links.length; i++) {
+            if (getNavPageSlug(links[i].getAttribute('href')) === currentSlug) {
+                matched = links[i];
+                break;
+            }
+        }
+        if (matched) {
+            setActiveNavTab(nav, matched);
+        }
+    }
+
     function setupAuroraDock() {
         var nav = document.querySelector('.bottom-nav');
         if (!nav) return;
+
+        ensureBottomNavBackdrop(nav);
+        syncBottomNavActive(nav);
 
         var updateScrollGlass = function () {
             nav.classList.toggle('is-scrolled', window.scrollY > 16);
         };
         updateScrollGlass();
         window.addEventListener('scroll', updateScrollGlass, { passive: true });
+        window.addEventListener('pageshow', function () {
+            syncBottomNavActive(nav);
+        });
 
         nav.addEventListener('click', function (e) {
             var addBtn = e.target && e.target.closest ? e.target.closest('.nav-add-btn') : null;
@@ -827,18 +931,9 @@
                 return;
             }
             var anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-            if (!anchor) return;
-            try {
-                var existing = anchor.querySelector('.mob-nav-ripple');
-                if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-                var ripple = document.createElement('span');
-                ripple.className = 'mob-nav-ripple';
-                ripple.setAttribute('aria-hidden', 'true');
-                anchor.appendChild(ripple);
-                setTimeout(function () {
-                    if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
-                }, 420);
-            } catch (_) {}
+            if (!anchor || anchor.parentElement !== nav) return;
+            haptic('light');
+            setActiveNavTab(nav, anchor);
         });
     }
 

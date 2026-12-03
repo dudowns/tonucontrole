@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.1">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.1">
-    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.0">
+    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.7">
     <link rel="stylesheet" href="../../css/notifications.css?v=3.2.1">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <style>
@@ -110,13 +110,11 @@
         }
         .chip-btn:active { transform: scale(0.95); }
         .chip-btn.active {
-            background: radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.14) 0%, rgba(16, 185, 129, 0.05) 56%, rgba(255, 255, 255, 0.96) 100%) !important;
-            color: #3730A3 !important;
-            border-color: rgba(37, 99, 235, 0.28) !important;
+            background: #2563EB !important;
+            color: #FFFFFF !important;
+            border-color: #2563EB !important;
             font-weight: 700;
-            box-shadow:
-                0 3px 10px -2px rgba(37, 99, 235, 0.18),
-                inset 0 1px 0 rgba(255, 255, 255, 0.92);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
         }
         body.dark-theme .goals-hero-card {
             background: var(--bg-surface, #131C31) !important;
@@ -135,9 +133,10 @@
             color: var(--text-muted, #94A3B8) !important;
         }
         body.dark-theme .chip-btn.active {
-            background: radial-gradient(circle at 50% 40%, rgba(59, 130, 246, 0.24) 0%, rgba(37, 99, 235, 0.10) 56%, rgba(19, 28, 49, 0.94) 100%) !important;
-            color: #DBEAFE !important;
-            border-color: rgba(59, 130, 246, 0.38) !important;
+            background: #2563EB !important;
+            color: #FFFFFF !important;
+            border-color: #3B82F6 !important;
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.34);
         }
         body.dark-theme .goal-card,
         body.dark-theme .cdi-yield-card-mobile,
@@ -1164,19 +1163,77 @@
     </div>
 </div>
 
-<!-- BOTTOM NAV (COM BOTÃO CENTRAL +) -->
+<!-- BOTTOM NAV (ÍCONES FINOS DO MOCKUP, CURVINHA CENTRAL + BOTÃO +) -->
 <nav class="bottom-nav">
-    <a href="dashboard.html"><i class="fas fa-chart-pie"></i><span>Dashboard</span></a>
-    <a href="transactions.html"><i class="fas fa-exchange-alt"></i><span>Transações</span></a>
-    <a href="bills.html"><i class="fas fa-file-invoice-dollar"></i><span>Contas</span></a>
+    <div class="bottom-nav-backdrop" aria-hidden="true">
+        <div class="bottom-nav-row">
+            <div class="bottom-nav-wing"></div>
+            <svg class="bottom-nav-notch" viewBox="0 0 112 64" preserveAspectRatio="none">
+                <path class="bottom-nav-notch-fill" d="M 0,0.5 L 10,0.5 C 21,0.5 23,11 26,23 C 30,36 42,45 56,45 C 70,45 82,36 86,23 C 89,11 91,0.5 102,0.5 L 112,0.5 L 112,64 L 0,64 Z"/>
+                <path class="bottom-nav-notch-stroke" fill="none" stroke-width="1" d="M 0,0.5 L 10,0.5 C 21,0.5 23,11 26,23 C 30,36 42,45 56,45 C 70,45 82,36 86,23 C 89,11 91,0.5 102,0.5 L 112,0.5"/>
+            </svg>
+            <div class="bottom-nav-wing"></div>
+        </div>
+        <div class="bottom-nav-safe-fill"></div>
+    </div>
+    <a href="dashboard.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/>
+            <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/>
+            <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>
+            <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/>
+        </svg>
+        <span>Dashboard</span>
+    </a>
+    <a href="transactions.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 8h14"/>
+            <path d="m15 4 4 4-4 4"/>
+            <path d="M19 16H5"/>
+            <path d="m9 12-4 4 4 4"/>
+        </svg>
+        <span>Transações</span>
+    </a>
+    <a href="bills.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/>
+            <path d="M3 7h16a2 2 0 0 1 2 2v2h-4a2 2 0 0 0 0 4h4v2"/>
+            <circle cx="17.5" cy="13" r="0.8" fill="currentColor"/>
+        </svg>
+        <span>Contas</span>
+    </a>
     <div class="nav-center">
         <button type="button" class="nav-add-btn" onclick="openGoalModal()" aria-label="Nova Meta" title="Nova Meta">
-            <i class="fas fa-plus"></i>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+            </svg>
         </button>
     </div>
-    <a href="investments.html"><i class="fas fa-chart-line"></i><span>Investimentos</span></a>
-    <a href="goals.html" class="active"><i class="fas fa-bullseye"></i><span>Metas</span></a>
-    <a href="settings.html"><i class="fas fa-cog"></i><span>Configurações</span></a>
+    <a href="investments.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="13" width="3.5" height="7" rx="1"/>
+            <rect x="10.25" y="8.5" width="3.5" height="11.5" rx="1"/>
+            <rect x="16.5" y="4" width="3.5" height="16" rx="1"/>
+        </svg>
+        <span>Investimentos</span>
+    </a>
+    <a href="goals.html" class="active" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="5"/>
+            <circle cx="12" cy="12" r="1.5"/>
+            <path d="m19.5 4.5-6 6"/>
+        </svg>
+        <span>Metas</span>
+    </a>
+    <a href="settings.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Configurações</span>
+    </a>
 </nav>
 
 <!-- MODAL DE CELEBRAÇÃO EM TELA CHEIA (MOBILE) -->
@@ -1294,7 +1351,7 @@
 <script src="../../js/notifications.js"></script>
 <script src="../../js/sync.js"></script>
 <script src="../../js/sw-register.js"></script>
-<script src="../../js/mobile/ui.js?v=1.1.0"></script>
+<script src="../../js/mobile/ui.js?v=1.1.1"></script>
 <script>
 var formatCurrency = window.formatCurrency;
 var formatDate = window.formatDate;

@@ -931,42 +931,29 @@ body.dark-theme .month-btn {
     color: var(--mob-text-muted);
     font-size: 11.5px;
     font-weight: 600;
-    padding: 5px 11px 8px;
+    padding: 6px 11px;
     border-radius: var(--mob-radius-pill);
     cursor: pointer;
     min-height: 32px;
-    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .mobile-chart-btn.active {
-    background: radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.12) 0%, rgba(56, 189, 248, 0.06) 58%, rgba(255, 255, 255, 0.96) 100%) !important;
+    background: #FFFFFF !important;
     color: #2563EB !important;
-    border-color: rgba(37, 99, 235, 0.24) !important;
+    border-color: rgba(37, 99, 235, 0.16) !important;
     font-weight: 700;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.14);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 html[data-theme="dark"] .mobile-chart-btn.active,
 body.dark-theme .mobile-chart-btn.active {
-    background: radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.24) 0%, rgba(56, 189, 248, 0.10) 58%, rgba(19, 28, 49, 0.94) 100%) !important;
-    color: #DBEAFE !important;
-    border-color: rgba(59, 130, 246, 0.38) !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    background: #1E293B !important;
+    color: #60A5FA !important;
+    border-color: rgba(96, 165, 250, 0.28) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 .mobile-chart-btn.active::after {
-    content: "";
-    position: absolute;
-    bottom: 2.5px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 18px;
-    height: 2px;
-    border-radius: 99px;
-    background: linear-gradient(90deg, #3730A3 0%, #4338CA 35%, #2563EB 72%, #60A5FA 100%);
-    box-shadow: 0 0 5px rgba(37, 99, 235, 0.34), 0 0 3px rgba(56, 189, 248, 0.22);
-    animation: auroraTabBeamIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-html[data-theme="dark"] .mobile-chart-btn.active::after,
-body.dark-theme .mobile-chart-btn.active::after {
-    box-shadow: 0 0 6px rgba(59, 130, 246, 0.45), 0 0 4px rgba(56, 189, 248, 0.28);
+    display: none !important;
+    content: none !important;
 }
 
 .mobile-chart-wrapper {
@@ -1394,13 +1381,11 @@ body.dark-theme .mobile-chart-btn.active::after {
 .mobile-tab-btn.active,
 .mobile-tab-pill.active,
 .goal-tab-btn.active {
-    background: radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.11) 0%, rgba(219, 234, 254, 0.55) 58%, rgba(255, 255, 255, 0.98) 100%) !important;
-    color: #3730A3 !important;
-    border-color: rgba(37, 99, 235, 0.26) !important;
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+    border-color: #2563EB !important;
     font-weight: 700;
-    box-shadow:
-        0 3px 10px -2px rgba(37, 99, 235, 0.16),
-        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
 }
 
 html[data-theme="dark"] .ios-chip.active,
@@ -1413,19 +1398,17 @@ html[data-theme="dark"] .mobile-tab-pill.active,
 body.dark-theme .mobile-tab-pill.active,
 html[data-theme="dark"] .goal-tab-btn.active,
 body.dark-theme .goal-tab-btn.active {
-    background: radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.24) 0%, rgba(56, 189, 248, 0.09) 56%, rgba(19, 28, 49, 0.94) 100%) !important;
-    color: #DBEAFE !important;
-    border-color: rgba(59, 130, 246, 0.40) !important;
-    box-shadow:
-        0 4px 12px -2px rgba(0, 0, 0, 0.34),
-        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+    border-color: #3B82F6 !important;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.34);
 }
 
 .ios-chip.active i,
 .chip-btn.active i,
 .mobile-tab-btn.active i,
 .mobile-tab-pill.active i {
-    filter: drop-shadow(0 1px 4px rgba(37, 99, 235, 0.22));
+    filter: none;
 }
 
 button.ios-chip.active::after,
@@ -1433,40 +1416,8 @@ button.ios-chip.active::after,
 .mobile-tab-btn.active::after,
 .mobile-tab-pill.active::after,
 .goal-tab-btn.active::after {
-    content: "";
-    position: absolute;
-    bottom: 2.5px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 22px;
-    height: 2.5px;
-    border-radius: 99px;
-    background: linear-gradient(90deg, #3730A3 0%, #4338CA 35%, #2563EB 72%, #60A5FA 100%);
-    box-shadow: 0 0 5px rgba(37, 99, 235, 0.34), 0 0 3px rgba(56, 189, 248, 0.22);
-    animation: auroraTabBeamIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-html[data-theme="dark"] button.ios-chip.active::after,
-body.dark-theme button.ios-chip.active::after,
-html[data-theme="dark"] .chip-btn.active::after,
-body.dark-theme .chip-btn.active::after,
-html[data-theme="dark"] .mobile-tab-btn.active::after,
-body.dark-theme .mobile-tab-btn.active::after,
-html[data-theme="dark"] .mobile-tab-pill.active::after,
-body.dark-theme .mobile-tab-pill.active::after,
-html[data-theme="dark"] .goal-tab-btn.active::after,
-body.dark-theme .goal-tab-btn.active::after {
-    box-shadow: 0 0 7px rgba(59, 130, 246, 0.45), 0 0 4px rgba(56, 189, 248, 0.28);
-}
-
-@keyframes auroraTabBeamIn {
-    from {
-        width: 6px;
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
+    display: none !important;
+    content: none !important;
 }
 
 .ios-day-group {
@@ -1550,29 +1501,21 @@ body.dark-theme .goal-tab-btn.active::after {
 }
 
 .ios-seg-btn.active {
-    background: radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.10) 0%, rgba(219, 234, 254, 0.50) 58%, rgba(255, 255, 255, 0.98) 100%) !important;
-    color: #3730A3 !important;
-    border-color: rgba(37, 99, 235, 0.22) !important;
-    box-shadow: var(--mob-shadow-sm);
+    background: #FFFFFF !important;
+    color: #2563EB !important;
+    border-color: rgba(15, 23, 42, 0.06) !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 html[data-theme="dark"] .ios-seg-btn.active,
 body.dark-theme .ios-seg-btn.active {
-    background: radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.22) 0%, rgba(56, 189, 248, 0.08) 56%, rgba(19, 28, 49, 0.96) 100%) !important;
-    color: #DBEAFE !important;
-    border-color: rgba(59, 130, 246, 0.36) !important;
+    background: #1E293B !important;
+    color: #60A5FA !important;
+    border-color: rgba(96, 165, 250, 0.26) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 .ios-seg-btn.active::after {
-    content: "";
-    position: absolute;
-    bottom: 2.5px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: clamp(22px, 44%, 38px);
-    height: 2.5px;
-    border-radius: 99px;
-    background: linear-gradient(90deg, #3730A3 0%, #4338CA 35%, #2563EB 72%, #60A5FA 100%);
-    box-shadow: 0 0 5px rgba(37, 99, 235, 0.34), 0 0 3px rgba(56, 189, 248, 0.22);
-    animation: auroraTabBeamIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    display: none !important;
+    content: none !important;
 }
 
 .ios-bill-card,
@@ -2611,9 +2554,11 @@ body.dark-theme .mob-skeleton::after {
 }
 
 /* ==========================================================================
-   BOTTOM NAVIGATION BAR — CLEAN MOCKUP DOCK (SEM AURORA / SEM GLASS)
+   BOTTOM NAVIGATION BAR — MOCKUP CURVED NOTCH & UNIFIED ACTIVE STATE
    ========================================================================== */
 .bottom-nav {
+    --mob-nav-bg: #FFFFFF;
+    --mob-nav-border: #E2E8F0;
     position: fixed;
     left: 0;
     right: 0;
@@ -2621,24 +2566,23 @@ body.dark-theme .mob-skeleton::after {
     max-width: 520px;
     margin: 0 auto;
     height: calc(64px + env(safe-area-inset-bottom, 0px));
-    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
     border-radius: 0;
-    background: #FFFFFF !important;
+    background: transparent !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border: none !important;
-    border-top: 1px solid #E2E8F0 !important;
-    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06) !important;
+    box-shadow: none !important;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    overflow: visible;
     z-index: 900;
-    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .bottom-nav.is-scrolled {
-    background: #FFFFFF !important;
-    box-shadow: 0 -6px 22px rgba(15, 23, 42, 0.08) !important;
+    background: transparent !important;
+    box-shadow: none !important;
 }
 
 .bottom-nav::before,
@@ -2651,44 +2595,103 @@ html[data-theme="dark"] .bottom-nav,
 body.dark-theme .bottom-nav,
 html[data-theme="dark"] .bottom-nav.is-scrolled,
 body.dark-theme .bottom-nav.is-scrolled {
-    background: #0F172A !important;
+    --mob-nav-bg: #0F172A;
+    --mob-nav-border: rgba(148, 163, 184, 0.18);
+    background: transparent !important;
     border: none !important;
-    border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
-    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.42) !important;
+    box-shadow: none !important;
+}
+
+/* Fundo recortado com "curvinha/voltinha" central suave ao redor do botão (+) */
+.bottom-nav-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    filter: drop-shadow(0 -4px 12px rgba(15, 23, 42, 0.08));
+}
+
+html[data-theme="dark"] .bottom-nav-backdrop,
+body.dark-theme .bottom-nav-backdrop {
+    filter: drop-shadow(0 -6px 18px rgba(0, 0, 0, 0.48));
+}
+
+.bottom-nav-row {
+    height: 64px;
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    flex-shrink: 0;
+}
+
+.bottom-nav-wing {
+    flex: 1 1 0;
+    min-width: 0;
+    background: var(--mob-nav-bg);
+    border-top: 1px solid var(--mob-nav-border);
+}
+
+.bottom-nav-notch {
+    width: 112px;
+    height: 64px;
+    flex: 0 0 112px;
+    display: block;
+    overflow: visible;
+}
+
+.bottom-nav-notch-fill {
+    fill: var(--mob-nav-bg);
+}
+
+.bottom-nav-notch-stroke {
+    stroke: var(--mob-nav-border);
+}
+
+.bottom-nav-safe-fill {
+    flex: 1 1 auto;
+    width: 100%;
+    margin-top: -1px;
+    background: var(--mob-nav-bg);
 }
 
 /* Uso de combinador direto (>) isola os 6 atalhos do <a> central usado em Configurações */
 .bottom-nav > a {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
-    height: 54px;
+    height: 50px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    color: #334155 !important;
+    color: #64748B !important;
     background: transparent !important;
-    font-size: clamp(8.5px, 2.35vw, 10.5px);
+    font-size: clamp(8px, 2.15vw, 9.6px);
     font-weight: 500;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
     line-height: 1.15;
-    border-radius: 10px;
-    padding: 4px 1.5px 2px;
+    border-radius: 12px;
+    padding: 4px 0 2px;
+    margin: 0;
     position: relative;
-    z-index: 1;
+    z-index: 2;
     overflow: hidden;
-    transition: color 0.18s ease, transform 0.18s ease;
+    transition: color 0.16s ease, background 0.16s ease, transform 0.16s ease;
 }
+
+/* Proporções simétricas (3.00 à esquerda vs 3.00 à direita) evitam reticências mantendo (+) no centro exato */
+.bottom-nav > a:nth-of-type(1) { flex: 1.04 1 0; }
+.bottom-nav > a:nth-of-type(2) { flex: 1.12 1 0; }
+.bottom-nav > a:nth-of-type(3) { flex: 0.84 1 0; }
+.bottom-nav > a:nth-of-type(4) { flex: 1.18 1 0; }
+.bottom-nav > a:nth-of-type(5) { flex: 0.62 1 0; }
+.bottom-nav > a:nth-of-type(6) { flex: 1.20 1 0; }
 
 html[data-theme="dark"] .bottom-nav > a,
 body.dark-theme .bottom-nav > a {
     color: #94A3B8 !important;
-}
-
-/* Compensa o menor comprimento dos rótulos à esquerda para manter o botão (+) centralizado */
-.bottom-nav > a:nth-of-type(-n+3) {
-    flex: 1.45 1 auto;
 }
 
 .bottom-nav > a i,
@@ -2701,36 +2704,39 @@ body.dark-theme .bottom-nav > a {
     z-index: 2;
     opacity: 1;
     filter: none !important;
-    transition: transform 0.18s ease, color 0.18s ease;
+    transition: transform 0.16s ease, color 0.16s ease, stroke-width 0.16s ease;
 }
 
 .bottom-nav > a span {
     display: block;
     max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     position: relative;
     z-index: 2;
     opacity: 1;
-    transition: font-weight 0.18s ease, color 0.18s ease;
+    transition: font-weight 0.16s ease, color 0.16s ease;
 }
 
-/* Aba ativa — nítida e limpa como no mockup (sem feixe nem aura aurora) */
+/* Aba ativa — destaque nítido em Azul Royal sem efeito aurora */
 .bottom-nav > a.active {
-    color: #0F172A !important;
-    background: transparent !important;
+    color: #2563EB !important;
+    background: rgba(37, 99, 235, 0.09) !important;
 }
 
 html[data-theme="dark"] .bottom-nav > a.active,
 body.dark-theme .bottom-nav > a.active {
-    color: #F8FAFC !important;
-    background: transparent !important;
+    color: #60A5FA !important;
+    background: rgba(59, 130, 246, 0.16) !important;
 }
 
 .bottom-nav > a.active i,
 .bottom-nav > a.active svg {
     opacity: 1;
-    color: #0F172A !important;
-    transform: none;
+    color: #2563EB !important;
+    stroke-width: 2.1;
+    transform: translateY(-0.5px);
     filter: none !important;
 }
 
@@ -2744,7 +2750,13 @@ body.dark-theme .bottom-nav > a.active svg {
 
 .bottom-nav > a.active span {
     opacity: 1;
+    color: #2563EB !important;
     font-weight: 700;
+}
+
+html[data-theme="dark"] .bottom-nav > a.active span,
+body.dark-theme .bottom-nav > a.active span {
+    color: #60A5FA !important;
 }
 
 .bottom-nav > a.active::after {
@@ -2760,15 +2772,15 @@ body.dark-theme .bottom-nav > a.active svg {
     display: none !important;
 }
 
-/* Centro: Botão (+) Sólido Azul Royal do Mockup (SEM efeito glass / SEM halo) */
+/* Centro: Botão (+) Sólido Azul Royal encaixado na curvinha */
 .nav-center {
     flex: 0 0 56px;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 0 2px;
+    margin: 0;
     position: relative;
-    z-index: 2;
+    z-index: 3;
 }
 
 .nav-add-btn {
@@ -2782,12 +2794,13 @@ body.dark-theme .bottom-nav > a.active svg {
     -webkit-backdrop-filter: none !important;
     color: #FFFFFF !important;
     font-size: 21px;
+    text-decoration: none;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     position: relative;
-    transform: translateY(-18px);
+    transform: translateY(-20px);
     box-shadow:
         0 8px 20px rgba(37, 78, 219, 0.34),
         0 2px 6px rgba(15, 23, 42, 0.14) !important;
@@ -2839,7 +2852,7 @@ body.dark-theme .nav-add-btn {
 }
 
 .nav-add-btn:active {
-    transform: translateY(-15px) scale(0.94);
+    transform: translateY(-17px) scale(0.94);
 }
 
 .nav-add-btn:active i,
@@ -2849,7 +2862,7 @@ body.dark-theme .nav-add-btn {
 
 /* Modo Apenas Ícones (simetria uniforme 1:1 quando sem rótulos) */
 .nav-icons-only .bottom-nav > a,
-.nav-icons-only .bottom-nav > a:nth-of-type(-n+3) {
+.nav-icons-only .bottom-nav > a:nth-of-type(n) {
     flex: 1 1 0;
     height: 50px;
     padding: 4px 2px;
@@ -2867,19 +2880,32 @@ body.dark-theme .nav-add-btn {
 }
 
 .nav-icons-only .bottom-nav > a.active {
-    color: #254EDB !important;
+    color: #2563EB !important;
+    background: rgba(37, 99, 235, 0.10) !important;
+}
+
+html[data-theme="dark"] .nav-icons-only .bottom-nav > a.active,
+body.dark-theme .nav-icons-only .bottom-nav > a.active {
+    color: #60A5FA !important;
+    background: rgba(59, 130, 246, 0.18) !important;
 }
 
 @media (max-width: 380px) {
     .nav-center {
-        flex: 0 0 52px;
-        margin: 0 1px;
+        flex: 0 0 54px;
+        margin: 0;
     }
 
     .bottom-nav .nav-add-btn {
         flex: 0 0 52px !important;
         width: 52px !important;
         height: 52px !important;
+        transform: translateY(-19px);
+    }
+
+    .bottom-nav-notch {
+        width: 106px;
+        flex: 0 0 106px;
     }
 }
 
@@ -2888,36 +2914,43 @@ body.dark-theme .nav-add-btn {
         left: 0;
         right: 0;
         height: calc(60px + env(safe-area-inset-bottom, 0px));
-        padding: 0 4px env(safe-area-inset-bottom, 0px);
+        padding: 0 2px env(safe-area-inset-bottom, 0px);
+    }
+
+    .bottom-nav-row {
+        height: 60px;
+    }
+
+    .bottom-nav-notch {
+        width: 98px;
+        height: 60px;
+        flex: 0 0 98px;
     }
 
     .bottom-nav > a {
-        flex: 1 1 auto;
-        font-size: 7.6px;
+        font-size: 7.3px;
         letter-spacing: -0.03em;
-        padding: 4px 1px 2px;
-    }
-
-    .bottom-nav > a:nth-of-type(-n+3) {
-        flex: 1.35 1 auto;
+        padding: 4px 0 2px;
+        margin: 0;
     }
 
     .nav-icons-only .bottom-nav > a,
-    .nav-icons-only .bottom-nav > a:nth-of-type(-n+3) {
+    .nav-icons-only .bottom-nav > a:nth-of-type(n) {
         flex: 1 1 0;
-        height: 48px;
+        height: 46px;
         padding: 4px 2px;
     }
 
     .nav-center {
-        flex: 0 0 48px;
-        margin: 0 1px;
+        flex: 0 0 50px;
+        margin: 0;
     }
 
     .bottom-nav .nav-add-btn {
         flex: 0 0 48px !important;
         width: 48px !important;
         height: 48px !important;
+        transform: translateY(-17px);
     }
 }
 
@@ -4007,33 +4040,21 @@ body.dark-theme .nav-add-btn {
 }
 
 .ios-segment-button.active {
-    background: radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.10) 0%, rgba(219, 234, 254, 0.50) 58%, rgba(255, 255, 255, 0.98) 100%) !important;
-    color: #3730A3 !important;
-    border-color: rgba(37, 99, 235, 0.22) !important;
-    box-shadow: var(--mob-shadow-sm);
+    background: #FFFFFF !important;
+    color: #2563EB !important;
+    border-color: rgba(15, 23, 42, 0.06) !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 html[data-theme="dark"] .ios-segment-button.active,
 body.dark-theme .ios-segment-button.active {
-    background: radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.22) 0%, rgba(56, 189, 248, 0.08) 56%, rgba(19, 28, 49, 0.96) 100%) !important;
-    color: #DBEAFE !important;
-    border-color: rgba(59, 130, 246, 0.36) !important;
+    background: #1E293B !important;
+    color: #60A5FA !important;
+    border-color: rgba(96, 165, 250, 0.26) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 .ios-segment-button.active::after {
-    content: "";
-    position: absolute;
-    bottom: 2.5px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: clamp(22px, 44%, 38px);
-    height: 2.5px;
-    border-radius: 99px;
-    background: linear-gradient(90deg, #3730A3 0%, #4338CA 35%, #2563EB 72%, #60A5FA 100%);
-    box-shadow: 0 0 5px rgba(37, 99, 235, 0.34), 0 0 3px rgba(56, 189, 248, 0.22);
-    animation: auroraTabBeamIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-html[data-theme="dark"] .ios-segment-button.active::after,
-body.dark-theme .ios-segment-button.active::after {
-    box-shadow: 0 0 7px rgba(59, 130, 246, 0.45), 0 0 4px rgba(56, 189, 248, 0.28);
+    display: none !important;
+    content: none !important;
 }
 
 .ios-search-clear {
