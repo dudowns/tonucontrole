@@ -2611,134 +2611,97 @@ body.dark-theme .mob-skeleton::after {
 }
 
 /* ==========================================================================
-   FLOATING BOTTOM NAVIGATION BAR — TONUDOCK AURORA 2.0 (LIQUID GLASS)
+   BOTTOM NAVIGATION BAR — CLEAN MOCKUP DOCK (SEM AURORA / SEM GLASS)
    ========================================================================== */
 .bottom-nav {
     position: fixed;
-    left: 6px;
-    right: 6px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    max-width: 504px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: 520px;
     margin: 0 auto;
-    height: 66px;
-    padding: 0 5px;
-    border-radius: 30px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.93) 0%, rgba(244, 246, 255, 0.84) 100%) !important;
-    backdrop-filter: blur(26px) saturate(185%);
-    -webkit-backdrop-filter: blur(26px) saturate(185%);
-    border: 1px solid rgba(255, 255, 255, 0.90) !important;
-    box-shadow:
-        0 18px 40px -10px rgba(30, 27, 75, 0.16),
-        0 6px 16px -4px rgba(67, 56, 202, 0.09),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-        inset 0 -1px 0 rgba(67, 56, 202, 0.07);
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    border-radius: 0;
+    background: #FFFFFF !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    border-top: 1px solid #E2E8F0 !important;
+    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06) !important;
     display: flex;
     align-items: center;
     justify-content: space-between;
     z-index: 900;
-    transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .bottom-nav.is-scrolled {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(245, 247, 255, 0.91) 100%) !important;
-    box-shadow:
-        0 20px 44px -10px rgba(30, 27, 75, 0.20),
-        0 8px 18px -4px rgba(67, 56, 202, 0.11),
-        inset 0 1.5px 0 rgba(255, 255, 255, 1),
-        inset 0 -1px 0 rgba(67, 56, 202, 0.09);
+    background: #FFFFFF !important;
+    box-shadow: 0 -6px 22px rgba(15, 23, 42, 0.08) !important;
 }
 
-/* Brilho Aurora interno suave centralizado sob o orbe */
-.bottom-nav::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 0;
-    transform: translateX(-50%);
-    width: 164px;
-    height: 100%;
-    border-radius: inherit;
-    background: radial-gradient(ellipse 66% 92% at 50% 6%, rgba(37, 99, 235, 0.11) 0%, rgba(56, 189, 248, 0.06) 54%, transparent 100%);
-    pointer-events: none;
-    z-index: 0;
-}
-
-/* Filete especular luminoso no topo do vidro */
+.bottom-nav::before,
 .bottom-nav::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 22%;
-    right: 22%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent 0%, rgba(37, 99, 235, 0.30) 35%, rgba(56, 189, 248, 0.28) 65%, transparent 100%);
-    pointer-events: none;
-    z-index: 1;
+    display: none !important;
+    content: none !important;
 }
 
 html[data-theme="dark"] .bottom-nav,
-body.dark-theme .bottom-nav {
-    background: linear-gradient(180deg, rgba(22, 30, 52, 0.92) 0%, rgba(11, 18, 32, 0.89) 100%) !important;
-    border: 1px solid rgba(148, 163, 184, 0.20) !important;
-    box-shadow:
-        0 20px 44px -8px rgba(0, 0, 0, 0.60),
-        0 0 22px -6px rgba(99, 102, 241, 0.20),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
+body.dark-theme .bottom-nav,
 html[data-theme="dark"] .bottom-nav.is-scrolled,
 body.dark-theme .bottom-nav.is-scrolled {
-    background: linear-gradient(180deg, rgba(24, 33, 58, 0.96) 0%, rgba(11, 18, 32, 0.94) 100%) !important;
-}
-
-html[data-theme="dark"] .bottom-nav::before,
-body.dark-theme .bottom-nav::before {
-    background: radial-gradient(ellipse 66% 92% at 50% 6%, rgba(99, 102, 241, 0.19) 0%, rgba(56, 189, 248, 0.09) 56%, transparent 100%);
-}
-
-html[data-theme="dark"] .bottom-nav::after,
-body.dark-theme .bottom-nav::after {
-    background: linear-gradient(90deg, transparent 0%, rgba(129, 140, 248, 0.38) 35%, rgba(56, 189, 248, 0.32) 65%, transparent 100%);
+    background: #0F172A !important;
+    border: none !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.42) !important;
 }
 
 /* Uso de combinador direto (>) isola os 6 atalhos do <a> central usado em Configurações */
 .bottom-nav > a {
     flex: 1 1 auto;
     min-width: 0;
-    height: 52px;
+    height: 54px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2.5px;
-    color: var(--mob-text-muted) !important;
-    font-size: clamp(8.2px, 2.30vw, 10.2px);
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    gap: 3px;
+    color: #334155 !important;
+    background: transparent !important;
+    font-size: clamp(8.5px, 2.35vw, 10.5px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
     line-height: 1.15;
-    border-radius: 18px;
-    padding: 2px 1.5px 8px;
+    border-radius: 10px;
+    padding: 4px 1.5px 2px;
     position: relative;
     z-index: 1;
     overflow: hidden;
-    transition: color 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: color 0.18s ease, transform 0.18s ease;
+}
+
+html[data-theme="dark"] .bottom-nav > a,
+body.dark-theme .bottom-nav > a {
+    color: #94A3B8 !important;
 }
 
 /* Compensa o menor comprimento dos rótulos à esquerda para manter o botão (+) centralizado */
 .bottom-nav > a:nth-of-type(-n+3) {
-    flex: 1.55 1 auto;
+    flex: 1.45 1 auto;
 }
 
 .bottom-nav > a i,
 .bottom-nav > a svg {
-    font-size: 16px;
-    width: 17.5px;
-    height: 17.5px;
+    font-size: 17px;
+    width: 19px;
+    height: 19px;
     flex-shrink: 0;
     position: relative;
     z-index: 2;
-    opacity: 0.80;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, filter 0.22s ease;
+    opacity: 1;
+    filter: none !important;
+    transition: transform 0.18s ease, color 0.18s ease;
 }
 
 .bottom-nav > a span {
@@ -2747,36 +2710,36 @@ body.dark-theme .bottom-nav::after {
     white-space: nowrap;
     position: relative;
     z-index: 2;
-    opacity: 0.90;
-    transition: opacity 0.2s ease, font-weight 0.2s ease, color 0.2s ease;
+    opacity: 1;
+    transition: font-weight 0.18s ease, color 0.18s ease;
 }
 
-/* Aba ativa — Aura luminosa suave + contraste nítido + Feixe Aurora delicado */
+/* Aba ativa — nítida e limpa como no mockup (sem feixe nem aura aurora) */
 .bottom-nav > a.active {
-    color: #3730A3 !important;
-    background: radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.10) 0%, rgba(219, 234, 254, 0.45) 54%, transparent 76%);
+    color: #0F172A !important;
+    background: transparent !important;
 }
 
 html[data-theme="dark"] .bottom-nav > a.active,
 body.dark-theme .bottom-nav > a.active {
-    color: #DBEAFE !important;
-    background: radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.18) 0%, rgba(56, 189, 248, 0.07) 52%, transparent 74%);
+    color: #F8FAFC !important;
+    background: transparent !important;
 }
 
 .bottom-nav > a.active i,
 .bottom-nav > a.active svg {
     opacity: 1;
-    color: #2563EB;
-    transform: translateY(-2px) scale(1.07);
-    filter: drop-shadow(0 2px 4px rgba(37, 99, 235, 0.22));
+    color: #0F172A !important;
+    transform: none;
+    filter: none !important;
 }
 
 html[data-theme="dark"] .bottom-nav > a.active i,
 body.dark-theme .bottom-nav > a.active i,
 html[data-theme="dark"] .bottom-nav > a.active svg,
 body.dark-theme .bottom-nav > a.active svg {
-    color: #60A5FA;
-    filter: drop-shadow(0 2px 6px rgba(59, 130, 246, 0.36));
+    color: #60A5FA !important;
+    filter: none !important;
 }
 
 .bottom-nav > a.active span {
@@ -2785,65 +2748,21 @@ body.dark-theme .bottom-nav > a.active svg {
 }
 
 .bottom-nav > a.active::after {
-    content: "";
-    position: absolute;
-    bottom: 3px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 18px;
-    height: 2.5px;
-    border-radius: 99px;
-    background: linear-gradient(90deg, #3730A3 0%, #4338CA 35%, #2563EB 72%, #60A5FA 100%);
-    box-shadow: 0 0 5px rgba(37, 99, 235, 0.34), 0 0 3px rgba(56, 189, 248, 0.22);
-    animation: auroraBeamIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-html[data-theme="dark"] .bottom-nav > a.active::after,
-body.dark-theme .bottom-nav > a.active::after {
-    box-shadow: 0 0 6px rgba(59, 130, 246, 0.42), 0 0 4px rgba(56, 189, 248, 0.26);
-}
-
-@keyframes auroraBeamIn {
-    from {
-        width: 4px;
-        opacity: 0;
-    }
-    to {
-        width: 18px;
-        opacity: 1;
-    }
+    display: none !important;
+    content: none !important;
 }
 
 .bottom-nav > a:active {
-    transform: scale(0.92);
+    transform: scale(0.94);
 }
 
-/* Ondulação luminosa de toque */
 .mob-nav-ripple {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.24) 0%, rgba(34, 211, 238, 0.12) 55%, transparent 75%);
-    transform: translate(-50%, -50%) scale(0.35);
-    opacity: 0.85;
-    pointer-events: none;
-    z-index: 1;
-    animation: mobNavRippleOut 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    display: none !important;
 }
 
-@keyframes mobNavRippleOut {
-    to {
-        transform: translate(-50%, -50%) scale(1.65);
-        opacity: 0;
-    }
-}
-
-/* Centro: Orbe Cristalino Índigo/Violeta com Azul e Ciano (+) */
+/* Centro: Botão (+) Sólido Azul Royal do Mockup (SEM efeito glass / SEM halo) */
 .nav-center {
-    flex: 0 0 54px;
+    flex: 0 0 56px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2856,79 +2775,39 @@ body.dark-theme .bottom-nav > a.active::after {
     width: 54px;
     height: 54px;
     border-radius: 50%;
-    overflow: visible;
-    border: 1.5px solid rgba(255, 255, 255, 0.84);
-    background:
-        radial-gradient(circle at 28% 22%, rgba(191, 219, 254, 0.64) 0%, transparent 48%),
-        radial-gradient(circle at 76% 82%, rgba(56, 189, 248, 0.34) 0%, transparent 50%),
-        linear-gradient(145deg, rgba(55, 48, 163, 0.88) 0%, rgba(37, 99, 235, 0.86) 56%, rgba(59, 130, 246, 0.92) 100%) !important;
-    backdrop-filter: blur(12px) saturate(160%);
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    overflow: hidden;
+    border: none !important;
+    background: linear-gradient(180deg, #3B6AE0 0%, #254EDB 100%) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     color: #FFFFFF !important;
-    font-size: 20px;
+    font-size: 21px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     position: relative;
-    transform: translateY(-16px);
+    transform: translateY(-18px);
     box-shadow:
-        inset 0 2px 5px rgba(255, 255, 255, 0.72),
-        inset 0 -4px 10px rgba(30, 58, 138, 0.34),
-        inset 0 0 12px rgba(147, 197, 253, 0.28),
-        0 10px 26px -4px rgba(37, 99, 235, 0.44),
-        0 3px 10px -2px rgba(59, 130, 246, 0.26),
-        0 0 0 4px rgba(255, 255, 255, 0.56);
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+        0 8px 20px rgba(37, 78, 219, 0.34),
+        0 2px 6px rgba(15, 23, 42, 0.14) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 html[data-theme="dark"] .nav-add-btn,
 body.dark-theme .nav-add-btn {
-    border-color: rgba(191, 219, 254, 0.45) !important;
+    border: none !important;
+    background: linear-gradient(180deg, #4372EB 0%, #2552D6 100%) !important;
     box-shadow:
-        inset 0 2px 5px rgba(255, 255, 255, 0.52),
-        inset 0 -4px 12px rgba(15, 23, 42, 0.52),
-        inset 0 0 14px rgba(96, 165, 250, 0.30),
-        0 12px 28px -4px rgba(37, 99, 235, 0.52),
-        0 0 18px -2px rgba(56, 189, 248, 0.28),
-        0 0 0 4px rgba(15, 23, 42, 0.62);
+        0 10px 24px rgba(37, 82, 214, 0.44),
+        0 3px 8px rgba(0, 0, 0, 0.40) !important;
 }
 
-/* Reflexos internos de vidro lapidado */
-.nav-add-btn::before {
-    content: "";
-    position: absolute;
-    top: 3px;
-    left: 9px;
-    right: 9px;
-    height: 19px;
-    border-radius: 50%;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.54) 0%, rgba(224, 242, 254, 0.16) 54%, rgba(255, 255, 255, 0) 100%);
-    pointer-events: none;
-}
-
-/* Halo orbital elegante e suave ao redor do Orbe */
+.nav-add-btn::before,
 .nav-add-btn::after {
-    content: "";
-    position: absolute;
-    inset: -6px;
-    border-radius: 50%;
-    border: 1px solid rgba(129, 140, 248, 0.26);
-    box-shadow: 0 0 7px rgba(56, 189, 248, 0.12);
-    opacity: 0.46;
-    pointer-events: none;
-    animation: auroraOrbPulse 3.6s ease-in-out infinite;
-}
-
-@keyframes auroraOrbPulse {
-    0%, 100% {
-        transform: scale(0.98);
-        opacity: 0.36;
-    }
-    50% {
-        transform: scale(1.045);
-        opacity: 0.62;
-    }
+    display: none !important;
+    content: none !important;
+    animation: none !important;
 }
 
 .bottom-nav .nav-add-btn,
@@ -2950,17 +2829,17 @@ body.dark-theme .nav-add-btn {
 
 .bottom-nav .nav-add-btn i,
 .bottom-nav .nav-add-btn svg {
-    font-size: 20px !important;
-    width: 21px;
-    height: 21px;
+    font-size: 21px !important;
+    width: 24px;
+    height: 24px;
     position: relative;
     z-index: 1;
-    filter: drop-shadow(0 1px 3px rgba(15, 23, 42, 0.28));
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    filter: none !important;
+    transition: transform 0.2s ease;
 }
 
 .nav-add-btn:active {
-    transform: translateY(-13px) scale(0.92);
+    transform: translateY(-15px) scale(0.94);
 }
 
 .nav-add-btn:active i,
@@ -2982,19 +2861,13 @@ body.dark-theme .nav-add-btn {
 
 .nav-icons-only .bottom-nav > a i,
 .nav-icons-only .bottom-nav > a svg {
-    font-size: 18.5px;
-    width: 20px;
-    height: 20px;
+    font-size: 19px;
+    width: 21px;
+    height: 21px;
 }
 
-.nav-icons-only .bottom-nav > a.active i,
-.nav-icons-only .bottom-nav > a.active svg {
-    transform: translateY(-3px) scale(1.10);
-}
-
-.nav-icons-only .bottom-nav > a.active::after {
-    bottom: 5px;
-    width: 20px;
+.nav-icons-only .bottom-nav > a.active {
+    color: #254EDB !important;
 }
 
 @media (max-width: 380px) {
@@ -3012,21 +2885,21 @@ body.dark-theme .nav-add-btn {
 
 @media (max-width: 355px) {
     .bottom-nav {
-        left: 4px;
-        right: 4px;
-        height: 62px;
-        padding: 0 3px;
+        left: 0;
+        right: 0;
+        height: calc(60px + env(safe-area-inset-bottom, 0px));
+        padding: 0 4px env(safe-area-inset-bottom, 0px);
     }
 
     .bottom-nav > a {
         flex: 1 1 auto;
-        font-size: 7.4px;
+        font-size: 7.6px;
         letter-spacing: -0.03em;
-        padding: 2px 1px 8px;
+        padding: 4px 1px 2px;
     }
 
     .bottom-nav > a:nth-of-type(-n+3) {
-        flex: 1.4 1 auto;
+        flex: 1.35 1 auto;
     }
 
     .nav-icons-only .bottom-nav > a,
@@ -3042,17 +2915,9 @@ body.dark-theme .nav-add-btn {
     }
 
     .bottom-nav .nav-add-btn {
-        flex: 0 0 46px !important;
-        width: 46px !important;
-        height: 46px !important;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .nav-add-btn::after,
-    .bottom-nav > a.active::after,
-    .mob-nav-ripple {
-        animation: none !important;
+        flex: 0 0 48px !important;
+        width: 48px !important;
+        height: 48px !important;
     }
 }
 
