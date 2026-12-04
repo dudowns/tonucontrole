@@ -6787,6 +6787,317 @@ body.dark-theme.mobile-bills-page .mob-bills-installment-banner {
     box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.34);
 }
 
+/* ============================================================
+   METAS MOBILE - CLEAN MOCKUP REDESIGN (v4.3.9)
+   ============================================================ */
+.mobile-goals-page .temporal-control-mobile {
+    border-radius: 16px;
+    padding: 9px 11px;
+    margin-bottom: 11px;
+    border: 1px solid var(--mob-border);
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-goals-page .year-stepper {
+    background: var(--mob-surface-2);
+    border-color: var(--mob-border);
+}
+
+.mobile-goals-page .view-mode-toggle {
+    background: var(--mob-surface-2);
+    border-color: var(--mob-border);
+}
+
+.mobile-goals-page .view-mode-btn.active {
+    background: #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.34);
+}
+
+.mobile-goals-page .cycle-summary-mobile {
+    background: var(--mob-surface);
+    border: 1px solid var(--mob-border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-goals-page .cycle-summary-mobile::before {
+    display: none;
+    content: none;
+}
+
+.mobile-goals-page #goalsHeroCard.mobile-hero-card {
+    background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%) !important;
+    border: none !important;
+    border-radius: 20px !important;
+    box-shadow: 0 10px 26px -8px rgba(37, 99, 235, 0.38) !important;
+}
+
+.mobile-goals-page .cdi-yield-card-mobile {
+    border-radius: 18px;
+    padding: 14px;
+    border: 1px solid var(--mob-border) !important;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-goals-page .cdi-card-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563EB;
+}
+
+.mobile-goals-page .cdi-card-pill {
+    background: rgba(37, 99, 235, 0.10);
+    color: #2563EB;
+}
+
+.mobile-goals-page .chip-filters {
+    gap: 7px;
+    margin-bottom: 12px;
+}
+
+.mobile-goals-page .chip-filters .chip-btn {
+    min-height: 35px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.mobile-goals-page .chip-filters .chip-btn.active {
+    background: #2563EB !important;
+    border-color: #2563EB !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.34);
+}
+
+.mobile-goals-page .chip-filters .chip-btn.active::after {
+    display: none !important;
+}
+
+.mobile-goals-page .tab-action-bar h2 {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.mobile-goals-page .btn-add-primary {
+    background: linear-gradient(135deg, #254EDB 0%, #2563EB 100%);
+    border-radius: 12px;
+    min-height: 36px;
+    padding: 0 14px;
+    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.34);
+}
+
+.mobile-goals-page .goal-card {
+    border-left: 1px solid var(--mob-border) !important;
+    border-radius: 18px !important;
+    padding: 14px !important;
+    margin-bottom: 10px !important;
+    box-shadow: var(--mob-shadow-sm) !important;
+}
+
+.mobile-goals-page .goal-card .mobile-icon-squircle {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    font-size: 15px !important;
+}
+
+.mobile-goals-page .goal-badge {
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.mobile-goals-page .goal-progress-bar {
+    height: 6px !important;
+    border-radius: 999px !important;
+    margin: 7px 0 5px !important;
+}
+
+.mobile-goals-page .goal-progress-fill {
+    border-radius: 999px !important;
+}
+
+.mobile-goals-page .btn-goal-act {
+    min-height: 34px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.mobile-goals-page .btn-goal-act.deposit {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.mobile-goals-page .btn-goal-act.withdraw {
+    background: rgba(239, 68, 68, 0.12);
+    color: #DC2626;
+}
+
+.mobile-goals-page .btn-goal-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+}
+
+body.dark-theme.mobile-goals-page .cycle-summary-mobile {
+    background: var(--bg-surface, #131C31);
+    border-color: var(--border-hairline, #223254);
+}
+
+body.dark-theme.mobile-goals-page .cycle-summary-mobile .cycle-info h3 {
+    color: var(--text-primary, #F1F5F9);
+}
+
+body.dark-theme.mobile-goals-page .cdi-card-icon,
+body.dark-theme.mobile-goals-page .cdi-card-pill {
+    background: rgba(59, 130, 246, 0.16);
+    color: #93C5FD;
+}
+
+body.dark-theme.mobile-goals-page .btn-goal-act.deposit {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6EE7B7;
+}
+
+body.dark-theme.mobile-goals-page .btn-goal-act.withdraw {
+    background: rgba(239, 68, 68, 0.16);
+    color: #FCA5A5;
+}
+
+/* ============================================================
+   CONFIGURAÇÕES MOBILE - HERO PERFIL & GRUPOS CLEAN (v4.3.9)
+   ============================================================ */
+.mobile-settings-page .mob-settings-profile-card {
+    background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%) !important;
+    border: none !important;
+    border-radius: 20px !important;
+    padding: 18px !important;
+    margin-bottom: 18px !important;
+    box-shadow: 0 10px 26px -8px rgba(37, 99, 235, 0.38) !important;
+}
+
+.mobile-settings-page .mob-settings-avatar {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: rgba(167, 139, 250, 0.34);
+    border: 2px solid rgba(255, 255, 255, 0.38);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+    font-size: 22px;
+}
+
+.mobile-settings-page .mob-settings-avatar-badge {
+    width: 24px;
+    height: 24px;
+    bottom: -1px;
+    right: -1px;
+    background: #FFFFFF;
+    color: #2563EB;
+    border: 2px solid #2563EB;
+}
+
+.mobile-settings-page .mob-settings-user-name {
+    color: #FFFFFF;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.mobile-settings-page .mob-settings-user-email {
+    color: rgba(224, 231, 255, 0.90);
+    font-size: 12.5px;
+}
+
+.mobile-settings-page .mob-settings-sync-line {
+    background: rgba(16, 185, 129, 0.24);
+    border: 1px solid rgba(110, 231, 183, 0.36);
+    color: #ECFDF5;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 7px;
+}
+
+.mobile-settings-page .mob-settings-sync-line i {
+    color: #6EE7B7;
+}
+
+.mobile-settings-page .settings-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--mob-text-muted);
+    padding: 0 4px 8px;
+}
+
+.mobile-settings-page .settings-list-card {
+    border-radius: 18px;
+    border: 1px solid var(--mob-border);
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-settings-page .settings-row {
+    min-height: 58px;
+    padding: 12px 15px;
+    transition: background 0.15s ease;
+}
+
+.mobile-settings-page .settings-row:active {
+    background: var(--mob-surface-2);
+}
+
+.mobile-settings-page .settings-row-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    font-size: 15px;
+}
+
+.mobile-settings-page .mobile-toggle-switch input:checked + .mobile-toggle-slider {
+    background: #2563EB;
+}
+
+.mobile-settings-page .settings-tab-badge {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mobile-settings-page .settings-tab-badge.hidden {
+    display: none !important;
+}
+
+body.dark-theme.mobile-settings-page .settings-list-card {
+    background: var(--bg-surface, #131C31) !important;
+    border-color: var(--border-hairline, #223254) !important;
+}
+
+body.dark-theme.mobile-settings-page .settings-row {
+    border-bottom-color: var(--border-hairline, #223254);
+}
+
+body.dark-theme.mobile-settings-page .mob-settings-avatar-badge {
+    background: #0F172A;
+    color: #60A5FA;
+    border-color: #3B82F6;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;

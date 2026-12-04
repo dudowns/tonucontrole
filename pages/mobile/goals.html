@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.1">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.1">
-    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.7">
+    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.9">
     <link rel="stylesheet" href="../../css/notifications.css?v=3.2.1">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <style>
@@ -148,15 +148,14 @@
             color: var(--text-primary, #F1F5F9) !important;
         }
 
-        /* CARD DA META (COMPACTO) */
+        /* CARD DA META (CLEAN MOCKUP) */
         .goal-card {
             background: var(--mob-surface, #ffffff) !important;
-            border-radius: 14px !important;
-            padding: 10px 12px !important;
-            border: 1px solid var(--mob-border, #e2e8f0);
-            margin: 0 0 8px 0 !important;
+            border-radius: 18px !important;
+            padding: 14px !important;
+            border: 1px solid var(--mob-border, #e2e8f0) !important;
+            margin: 0 0 10px 0 !important;
             box-shadow: var(--mob-shadow-sm, 0 2px 8px rgba(15, 23, 42, 0.04)) !important;
-            border-left: 3px solid #4338CA !important;
             transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
             box-sizing: border-box !important;
             display: flex !important;
@@ -166,8 +165,6 @@
             transform: scale(0.985);
         }
         .goal-card.completed {
-            border-left-color: #00B894 !important;
-            border-left-width: 3px !important;
             opacity: 0.98;
         }
         .goal-card-top {
@@ -428,8 +425,8 @@
 
         /* BANNER DO CICLO MOBILE */
         .cycle-summary-mobile {
-            background: linear-gradient(135deg, rgba(55, 48, 163, 0.08) 0%, rgba(37, 99, 235, 0.12) 100%);
-            border: 1px solid rgba(37, 99, 235, 0.22);
+            background: var(--mob-surface, #ffffff);
+            border: 1px solid var(--mob-border, #e2e8f0);
             border-radius: 16px;
             padding: 12px 14px;
             margin-bottom: 12px;
@@ -439,15 +436,11 @@
             gap: 10px;
             position: relative;
             overflow: hidden;
+            box-shadow: var(--mob-shadow-sm, 0 2px 8px rgba(15, 23, 42, 0.03));
         }
         .cycle-summary-mobile::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 4px;
-            background: linear-gradient(180deg, #3730A3, #2563EB);
+            display: none;
+            content: none;
         }
         .cycle-summary-mobile .cycle-info h3 {
             font-size: 13px;
@@ -846,7 +839,7 @@
         }
     </script>
 </head>
-<body class="has-bottom-nav">
+<body class="has-bottom-nav mobile-goals-page">
 
 <!-- TOPBAR -->
 <header class="mobile-topbar">
@@ -2742,7 +2735,7 @@ function _renderProjectCard(g, idx) {
     const postponedYear = g.postponed_to || g.target_year || (currentCycleYear + 1);
 
     return `
-        <div class="goal-card stagger-card ${isCompleted ? 'completed' : ''}" style="border-left-color:${isCompleted ? '#00B894' : '#38BDF8'}; animation-delay: ${delay}s;">
+        <div class="goal-card stagger-card ${isCompleted ? 'completed' : ''}" style="animation-delay: ${delay}s;">
             <div class="goal-card-top">
                 <div class="goal-title-group">
                     <button type="button" class="project-toggle-mobile ${isCompleted ? 'checked' : ''}" onclick="toggleMobileHabitStatus('${g.id}')" title="Marcar como Concluído">
@@ -2806,7 +2799,7 @@ function _renderDividendsCard(g, idx) {
     }
 
     return `
-        <div class="goal-card stagger-card ${isCompleted || isMonthlyTargetMet ? 'completed' : ''}" style="border-left-color:#10B981; animation-delay: ${delay}s;">
+        <div class="goal-card stagger-card ${isCompleted || isMonthlyTargetMet ? 'completed' : ''}" style="animation-delay: ${delay}s;">
             <div class="goal-card-top">
                 <div class="goal-title-group">
                     <div class="mobile-icon-squircle" style="background:rgba(16,185,129,0.15); color:#10B981; width:38px; height:38px;">
@@ -2885,7 +2878,7 @@ function _renderWealthCard(g, idx) {
     }
 
     return `
-        <div class="goal-card stagger-card ${isCompleted ? 'completed' : ''}" style="border-left-color:#4338CA; animation-delay: ${delay}s;">
+        <div class="goal-card stagger-card ${isCompleted ? 'completed' : ''}" style="animation-delay: ${delay}s;">
             <div class="goal-card-top">
                 <div class="goal-title-group">
                     <div class="mobile-icon-squircle" style="background:rgba(67,56,202,0.14); color:#4338CA; width:38px; height:38px;">
@@ -2973,7 +2966,7 @@ function _renderFinancialCard(g, idx) {
     }
 
     return `
-        <div class="goal-card stagger-card ${isCompleted ? 'completed' : ''}" style="border-left-color:${color}; animation-delay: ${delay}s;">
+        <div class="goal-card stagger-card ${isCompleted ? 'completed' : ''}" style="animation-delay: ${delay}s;">
             <div class="goal-card-top">
                 <div class="goal-title-group">
                     <div class="mobile-icon-squircle" style="background:${squircleBg}; color:${color}; width:38px; height:38px;">
