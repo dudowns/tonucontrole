@@ -4325,7 +4325,6 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
     var STORAGE_PREFIX = 'tonu_reserve_cash_v1_';
-    var CLOUD_PROBE_KEY = 'tonu_reserve_cloud_supported_v1';
     var MAX_HISTORY_ITEMS = 120;
     var _cloudSupported = null;
     var _cloudSyncInFlight = false;
@@ -4335,12 +4334,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     var _hydratedUsers = {};
     var _hydratePromises = {};
     var _lastCloudFetchTs = {};
-
-    try {
-        var cachedProbe = sessionStorage.getItem(CLOUD_PROBE_KEY);
-        if (cachedProbe === 'true') _cloudSupported = true;
-        else if (cachedProbe === 'false') _cloudSupported = false;
-    } catch (_) {}
+    var _lastResolvedUid = null;
 
     function round2(n) {
         return Math.round((Number(n) || 0) * 100) / 100;
@@ -4381,14 +4375,24 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     }
 
     function resolveUserId(explicitUid) {
+        if (explicitUid && explicitUid !== 'demo') {
+            _lastResolvedUid = String(explicitUid);
+            return _lastResolvedUid;
+        }
         if (explicitUid) return String(explicitUid);
-        if (window.currentUser && window.currentUser.id) return String(window.currentUser.id);
+        if (window.currentUser && window.currentUser.id) {
+            _lastResolvedUid = String(window.currentUser.id);
+            return _lastResolvedUid;
+        }
         try {
             var su = sessionStorage.getItem('tonu_user');
             if (su) {
                 var ps = JSON.parse(su);
                 var u1 = ps.user || ps;
-                if (u1 && u1.id) return String(u1.id);
+                if (u1 && u1.id) {
+                    _lastResolvedUid = String(u1.id);
+                    return _lastResolvedUid;
+                }
             }
         } catch (_) {}
         try {
@@ -4396,9 +4400,13 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             if (off) {
                 var po = JSON.parse(off);
                 var u2 = po.user || po;
-                if (u2 && u2.id) return String(u2.id);
+                if (u2 && u2.id) {
+                    _lastResolvedUid = String(u2.id);
+                    return _lastResolvedUid;
+                }
             }
         } catch (_) {}
+        if (_lastResolvedUid) return _lastResolvedUid;
         return 'demo';
     }
 
@@ -4579,11 +4587,12 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         _cloudSyncInFlight = true;
 
         var runSync = async function () {
-            try {
-                if (_cloudSupported !== false) {
+            var profileOk = false;
+            if (_cloudSupported !== false) {
+                try {
                     var res = await window.supabaseClient
                         .from('profiles')
-                        .update({ reserve_data: state, updated_at: new Date().toISOString() })
+                        .update({ reserve_data: state })
                         .eq('id', uid)
                         .select('id');
 
@@ -4592,22 +4601,37 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                         var code = String(res.error.code || '');
                         if (code === '42703' || code === 'PGRST204' || msg.indexOf('reserve_data') !== -1) {
                             _cloudSupported = false;
-                            try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'false'); } catch (_) {}
-                            return await syncReserveToAuthMetadata(state, uid);
                         }
                     } else if (res && Array.isArray(res.data) && res.data.length > 0) {
                         _cloudSupported = true;
-                        try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'true'); } catch (_) {}
-                        return true;
+                        profileOk = true;
                     } else {
-                        // Perfil ainda não existe ou update retornou 0 linhas: garante sincronização via user_metadata
-                        return await syncReserveToAuthMetadata(state, uid);
+                        // Caso o registro em profiles ainda não exista para este usuário, tenta criar com reserve_data
+                        var fallbackName = 'Usuário';
+                        try {
+                            var su = sessionStorage.getItem('tonu_user');
+                            if (su) {
+                                var pUser = JSON.parse(su);
+                                var uObj = pUser.user || pUser;
+                                fallbackName = (uObj && uObj.user_metadata && uObj.user_metadata.full_name) ||
+                                    (uObj && uObj.email && uObj.email.split('@')[0]) || fallbackName;
+                            }
+                        } catch (_) {}
+                        var insRes = await window.supabaseClient
+                            .from('profiles')
+                            .insert([{ id: uid, full_name: fallbackName, currency: 'BRL', reserve_data: state }])
+                            .select('id');
+                        if (insRes && !insRes.error && Array.isArray(insRes.data) && insRes.data.length > 0) {
+                            _cloudSupported = true;
+                            profileOk = true;
+                        }
                     }
-                }
-                return await syncReserveToAuthMetadata(state, uid);
-            } catch (_) {
-                return await syncReserveToAuthMetadata(state, uid);
+                } catch (_) {}
             }
+
+            // Espelha também nos metadados da conta autenticada para garantir convergência entre dispositivos/versões
+            var authOk = await syncReserveToAuthMetadata(state, uid);
+            return profileOk || authOk;
         };
 
         return runSync().finally(function () {
@@ -4662,11 +4686,23 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                 if (authU && authU.id) id = String(authU.id);
             } catch (_) {}
         }
+        if ((!id || id === 'demo') && window.supabaseClient && window.supabaseClient.auth && typeof window.supabaseClient.auth.getSession === 'function') {
+            try {
+                var sRes = await window.supabaseClient.auth.getSession();
+                var sU = sRes && sRes.data && sRes.data.session && sRes.data.session.user;
+                if (sU && sU.id) id = String(sU.id);
+            } catch (_) {}
+        }
 
         if (!id || id === 'demo') return getState(id);
+        _lastResolvedUid = id;
 
         if (opts.minIntervalMs && _lastCloudFetchTs[id] && (Date.now() - _lastCloudFetchTs[id]) < Number(opts.minIntervalMs)) {
             return getState(id);
+        }
+
+        if (opts.force && _cloudSupported === false) {
+            _cloudSupported = null;
         }
 
         if (_hydratePromises[id] && !opts.force) {
@@ -4690,44 +4726,49 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                 _lastCloudFetchTs[id] = Date.now();
                 var profileRemote = null;
 
-                if (_cloudSupported !== false) {
-                    try {
-                        var res = await window.supabaseClient
-                            .from('profiles')
-                            .select('reserve_data')
-                            .eq('id', id)
-                            .maybeSingle();
-
-                        if (res && res.error) {
-                            var msg = String(res.error.message || '');
-                            var code = String(res.error.code || '');
-                            if (code === '42703' || code === 'PGRST204' || msg.indexOf('reserve_data') !== -1) {
-                                _cloudSupported = false;
-                                try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'false'); } catch (_) {}
+                var profileJob = (_cloudSupported !== false)
+                    ? window.supabaseClient
+                        .from('profiles')
+                        .select('reserve_data')
+                        .eq('id', id)
+                        .maybeSingle()
+                        .then(function (res) {
+                            if (res && res.error) {
+                                var msg = String(res.error.message || '');
+                                var code = String(res.error.code || '');
+                                if (code === '42703' || code === 'PGRST204' || msg.indexOf('reserve_data') !== -1) {
+                                    _cloudSupported = false;
+                                }
+                            } else if (res && res.data) {
+                                _cloudSupported = true;
+                                if (res.data.reserve_data && typeof res.data.reserve_data === 'object') {
+                                    profileRemote = normalizeState(res.data.reserve_data);
+                                }
                             }
-                        } else if (res && res.data) {
-                            _cloudSupported = true;
-                            try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'true'); } catch (_) {}
-                            if (res.data.reserve_data && typeof res.data.reserve_data === 'object') {
-                                profileRemote = normalizeState(res.data.reserve_data);
-                            }
-                        }
-                    } catch (_) {}
-                }
+                        })
+                        .catch(function () {})
+                    : Promise.resolve();
 
                 var authRemote = null;
-                if (_cloudSupported === false || !profileRemote || !profileRemote.updatedAt) {
-                    authRemote = await fetchReserveFromAuthMetadata(id);
-                }
+                var authJob = fetchReserveFromAuthMetadata(id)
+                    .then(function (st) { authRemote = st; })
+                    .catch(function () {});
+
+                await Promise.all([profileJob, authJob]);
 
                 var remote = null;
                 var pTs = (profileRemote && profileRemote.updatedAt) ? Date.parse(profileRemote.updatedAt) : 0;
                 var aTs = (authRemote && authRemote.updatedAt) ? Date.parse(authRemote.updatedAt) : 0;
-                if (Number.isFinite(aTs) && aTs > (Number.isFinite(pTs) ? pTs : 0)) {
-                    remote = authRemote;
-                } else if (profileRemote && (profileRemote.updatedAt || profileRemote.balance > 0 || profileRemote.history.length > 0)) {
+                var validPTs = Number.isFinite(pTs) && pTs > 0;
+                var validATs = Number.isFinite(aTs) && aTs > 0;
+
+                if (validPTs && (!validATs || pTs >= aTs)) {
                     remote = profileRemote;
-                } else if (authRemote && (authRemote.updatedAt || authRemote.balance > 0 || authRemote.history.length > 0)) {
+                } else if (validATs) {
+                    remote = authRemote;
+                } else if (profileRemote && (profileRemote.balance > 0 || profileRemote.history.length > 0)) {
+                    remote = profileRemote;
+                } else if (authRemote && (authRemote.balance > 0 || authRemote.history.length > 0)) {
                     remote = authRemote;
                 }
 
@@ -4738,12 +4779,20 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
                 if (remote && validRemoteTs && (!validLocalTs || remoteTs > localTs)) {
                     local = saveState(remote, id, { skipCloud: true });
+                    // Se um dos espelhos na nuvem estiver desatualizado, alinha ambos
+                    if ((validATs && !validPTs && _cloudSupported !== false) || (validPTs && !validATs) || (validPTs && validATs && pTs !== aTs)) {
+                        await syncReserveToCloud(local, id);
+                    }
                 } else if (!validRemoteTs && remote && !validLocalTs && (remote.balance > 0 || remote.history.length > 0)) {
                     local = saveState(remote, id, { skipCloud: true });
                 } else if (validLocalTs && (!validRemoteTs || localTs > remoteTs)) {
-                    syncReserveToCloud(local, id);
+                    await syncReserveToCloud(local, id);
                 } else if (!validRemoteTs && !validLocalTs && (local.balance > 0 || local.history.length > 0)) {
-                    syncReserveToCloud(local, id);
+                    await syncReserveToCloud(local, id);
+                } else if (remote && validRemoteTs && validLocalTs && remoteTs === localTs) {
+                    if ((validATs && !validPTs && _cloudSupported !== false) || (validPTs && !validATs) || (validPTs && validATs && pTs !== aTs)) {
+                        await syncReserveToCloud(remote, id);
+                    }
                 }
             }
 
@@ -5200,9 +5249,14 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                                 '<p id="tonuReserveModalMonthStats">Reserva para cobrir meses negativos e guardar sobras</p>' +
                             '</div>' +
                         '</div>' +
-                        '<button type="button" class="tonu-reserve-modal-close" id="tonuReserveCloseBtn" aria-label="Fechar">' +
-                            '<i class="fas fa-times" aria-hidden="true"></i>' +
-                        '</button>' +
+                        '<div class="tonu-reserve-modal-actions">' +
+                            '<button type="button" class="tonu-reserve-modal-sync" id="tonuReserveSyncBtn" title="Sincronizar com a nuvem" aria-label="Sincronizar Caixa Reserva">' +
+                                '<i class="fas fa-sync-alt" aria-hidden="true"></i>' +
+                            '</button>' +
+                            '<button type="button" class="tonu-reserve-modal-close" id="tonuReserveCloseBtn" aria-label="Fechar">' +
+                                '<i class="fas fa-times" aria-hidden="true"></i>' +
+                            '</button>' +
+                        '</div>' +
                     '</div>' +
                     '<div class="tonu-reserve-balance-banner">' +
                         '<span>Saldo disponível na reserva</span>' +
@@ -5244,6 +5298,20 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             });
             var closeBtn = modal.querySelector('#tonuReserveCloseBtn');
             if (closeBtn) closeBtn.addEventListener('click', closeModal);
+            var syncBtn = modal.querySelector('#tonuReserveSyncBtn');
+            if (syncBtn) {
+                syncBtn.addEventListener('click', function () {
+                    syncBtn.classList.add('is-spinning');
+                    syncNow().then(function () {
+                        renderModalBody();
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('Caixa Reserva sincronizado com a nuvem!', 'success');
+                        }
+                    }).catch(function () {}).finally(function () {
+                        syncBtn.classList.remove('is-spinning');
+                    });
+                });
+            }
 
             modal.querySelectorAll('[data-reserve-tab]').forEach(function (tabBtn) {
                 tabBtn.addEventListener('click', function () {
@@ -5318,6 +5386,13 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         }
     }
 
+    async function syncNow(uid) {
+        _cloudSupported = null;
+        var st = await hydrateFromCacheOrCloud(uid, { force: true });
+        refreshUI();
+        return st;
+    }
+
     function init() {
         mountWidgets();
         hydrateFromCacheOrCloud().then(function () { refreshUI(); }).catch(function () {});
@@ -5336,6 +5411,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         refreshUI: refreshUI,
         mountWidgets: mountWidgets,
         hydrateFromCacheOrCloud: hydrateFromCacheOrCloud,
+        syncNow: syncNow,
         setOperationalContext: setOperationalContext,
         getSummaryForAI: getSummaryForAI
     };

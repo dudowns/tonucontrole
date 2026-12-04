@@ -387,7 +387,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         // Inicia carregamento progressivo sem bloquear em loadCategories remoto
         loadCategories({ cacheOnly: true }).catch(() => {});
-        window.TonuReserve?.hydrateFromCacheOrCloud?.(currentUser.id).catch(() => {});
+        window.TonuReserve?.hydrateFromCacheOrCloud?.(currentUser.id, { force: true }).catch(() => {});
         await loadMobileData();
     } catch (e) {
         console.error("❌ Erro na autenticação mobile:", e);

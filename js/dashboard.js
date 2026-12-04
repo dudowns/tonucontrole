@@ -1085,7 +1085,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         await Promise.allSettled([
             loadUserProfile(),
-            window.TonuReserve?.hydrateFromCacheOrCloud?.(currentUser.id)
+            window.TonuReserve?.hydrateFromCacheOrCloud?.(currentUser.id, { force: true })
         ]);
         await loadCategories();
         updateMonthDisplay('selectedMonth', currentMonthOffset);

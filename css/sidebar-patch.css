@@ -832,6 +832,14 @@ body.dark-theme .tonu-sidebar-reserve-val,
     color: var(--text-muted, #64748B);
 }
 
+.tonu-reserve-modal-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.tonu-reserve-modal-sync,
 .tonu-reserve-modal-close {
     width: 34px;
     height: 34px;
@@ -844,6 +852,21 @@ body.dark-theme .tonu-sidebar-reserve-val,
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
+}
+
+.tonu-reserve-modal-sync:hover,
+.tonu-reserve-modal-close:hover {
+    color: var(--accent-royal, #2563EB);
+    border-color: var(--accent-royal, #2563EB);
+}
+
+.tonu-reserve-modal-sync.is-spinning i {
+    animation: tonuReserveSpin 0.8s linear infinite;
+}
+
+@keyframes tonuReserveSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
 }
 
 .tonu-reserve-balance-banner {
@@ -1138,6 +1161,7 @@ html.dark-theme .tonu-reserve-balance-banner,
 body.dark-theme .tonu-reserve-balance-banner,
 body.dark-theme .tonu-reserve-tabs,
 body.dark-theme .tonu-reserve-hist-item,
+body.dark-theme .tonu-reserve-modal-sync,
 body.dark-theme .tonu-reserve-modal-close {
     background: var(--bg-subtle, #1A2744) !important;
     border-color: var(--border-hairline, #223254) !important;
