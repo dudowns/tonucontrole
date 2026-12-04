@@ -1909,6 +1909,16 @@ app.get('/__mobile-configuracoes-mockup.jpg', (req, res) => {
     return res.sendFile(mockupPath);
 });
 
+// Preview temporário do mockup unificado de todos os Modais Mobile juntos
+app.get('/__mobile-modais-mockup.jpg', (req, res) => {
+    const mockupPath = path.join(ROOT_DIR, 'src', 'assets', 'images', 'mobile_modais_mockup_grid_1796375738582.jpg');
+    if (!fs.existsSync(mockupPath)) {
+        return res.status(404).send('Mockup não encontrado');
+    }
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.sendFile(mockupPath);
+});
+
 // ============================================
 // 6. RENDERIZAÇÃO SEGURA DE PÁGINAS E INJEÇÃO DE CONFIGURAÇÃO COM NONCE
 // ============================================

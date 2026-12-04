@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.1">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.1">
-    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.8">
+    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.11">
     <link rel="stylesheet" href="../../css/notifications.css?v=3.2.1">
     <style>
         body { background: var(--bg-app, #F4F7FC); }
@@ -47,43 +47,47 @@
             box-shadow: 0 0 0 2px rgba(67, 56, 202, 0.22);
         }
 
-        /* MODAL BOTTOM SHEET (GAVETA NATIVA iOS) */
+        /* MODAL BOTTOM SHEET UNIFICADO */
         .bottom-sheet {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.45);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: rgba(15, 23, 42, 0.52);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             z-index: 10000;
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .bottom-sheet.show {
             opacity: 1;
             pointer-events: auto;
         }
         .bottom-sheet-card {
-            background: var(--color-surface, #ffffff);
+            background: var(--mob-surface, #ffffff);
+            color: var(--mob-text, #0f172a);
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
+            margin: 0 auto;
             width: 100%;
-            border-radius: 24px 24px 0 0;
-            padding: 14px 20px calc(24px + env(safe-area-inset-bottom, 0px));
-            max-height: 85vh;
+            max-width: 540px;
+            border-radius: 26px 26px 0 0;
+            border-top: 1px solid var(--mob-border, #e2e8f0);
+            padding: 10px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+            max-height: 88vh;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
             touch-action: pan-y;
             transform: translateY(100%);
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
             box-sizing: border-box;
-            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 -14px 40px rgba(15, 23, 42, 0.22);
         }
         .bottom-sheet.show .bottom-sheet-card {
             transform: translateY(0);
@@ -95,15 +99,24 @@
             margin-bottom: 16px;
         }
         .sheet-header h3 {
-            font-size: 16px;
-            font-weight: 700;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
             margin: 0;
+            color: var(--mob-text, #0f172a);
         }
         .sheet-close {
-            background: none;
-            border: none;
-            font-size: 18px;
-            color: var(--color-text-muted, #94a3b8);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--mob-border, #e2e8f0);
+            background: var(--mob-surface-2, #f8fafc);
+            color: var(--mob-text-secondary, #475569);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            cursor: pointer;
         }
     </style>
     <script>
@@ -439,10 +452,9 @@
         </button>
     </div>
     <a href="investments.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="13" width="3.5" height="7" rx="1"/>
-            <rect x="10.25" y="8.5" width="3.5" height="11.5" rx="1"/>
-            <rect x="16.5" y="4" width="3.5" height="16" rx="1"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l6-6 4 4 8-8"/>
+            <path d="M17 7h4v4"/>
         </svg>
         <span>Investimentos</span>
     </a>

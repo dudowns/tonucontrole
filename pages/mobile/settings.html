@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.33">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.33">
-    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.9">
+    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.11">
     <link rel="stylesheet" href="../../css/notifications.css?v=3.2.33">
     <link rel="stylesheet" href="../../css/post-login-transition.css?v=3.2.33">
 </head>
@@ -402,10 +402,9 @@
         </a>
     </div>
     <a href="investments.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="13" width="3.5" height="7" rx="1"/>
-            <rect x="10.25" y="8.5" width="3.5" height="11.5" rx="1"/>
-            <rect x="16.5" y="4" width="3.5" height="16" rx="1"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17l6-6 4 4 8-8"/>
+            <path d="M17 7h4v4"/>
         </svg>
         <span>Investimentos</span>
     </a>
@@ -430,6 +429,7 @@
 <!-- SHEET 1: TETO MENSAL GERAL -->
 <div class="mobile-modal-overlay" id="mobileBudgetSheet" onclick="if(event.target===this) closeMobileSheet('mobileBudgetSheet')">
     <div class="mobile-modal-sheet">
+        <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div class="sheet-title"><i class="fas fa-wallet" style="color:var(--mob-primary);"></i> Teto Mensal Geral</div>
             <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileBudgetSheet')"><i class="fas fa-times"></i></button>
@@ -465,6 +465,7 @@
 <!-- SHEET 2: TETOS POR CATEGORIA -->
 <div class="mobile-modal-overlay" id="mobileCategoryBudgetsSheet" onclick="if(event.target===this) closeMobileSheet('mobileCategoryBudgetsSheet')">
     <div class="mobile-modal-sheet">
+        <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div class="sheet-title"><i class="fas fa-chart-pie" style="color:var(--mob-primary);"></i> Tetos por Categoria</div>
             <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileCategoryBudgetsSheet')"><i class="fas fa-times"></i></button>
@@ -478,6 +479,7 @@
 <!-- SHEET 3: NOTIFICAÇÕES & HISTÓRICO -->
 <div class="mobile-modal-overlay" id="mobileNotifSheet" onclick="if(event.target===this) closeMobileSheet('mobileNotifSheet')">
     <div class="mobile-modal-sheet">
+        <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div class="sheet-title"><i class="fas fa-bell" style="color:var(--mob-primary);"></i> Notificações & Histórico</div>
             <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileNotifSheet')"><i class="fas fa-times"></i></button>
@@ -605,6 +607,7 @@
 <!-- SHEET 4: BACKUP, PWA & VERSÃO PC -->
 <div class="mobile-modal-overlay" id="mobileBackupPwaSheet" onclick="if(event.target===this) closeMobileSheet('mobileBackupPwaSheet')">
     <div class="mobile-modal-sheet">
+        <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div class="sheet-title"><i class="fas fa-database" style="color:var(--mob-primary);"></i> Backup, PWA & Sistema</div>
             <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileBackupPwaSheet')"><i class="fas fa-times"></i></button>
@@ -679,6 +682,7 @@
 <!-- MODAL DE CONFIRMAÇÃO DUPLA: LIMPEZA LOCAL -->
 <div class="mobile-modal-overlay" id="riskZoneModal" onclick="if(event.target===this) closeRiskZoneModal()">
     <div class="mobile-modal-sheet">
+        <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div class="sheet-title" style="color:var(--mob-danger); display:flex; align-items:center; gap:8px;">
                 <i class="fas fa-shield-alt"></i> Limpeza de Dados Locais

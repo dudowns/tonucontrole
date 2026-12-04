@@ -2961,7 +2961,7 @@ body.dark-theme .nav-icons-only .bottom-nav > a.active {
     position: fixed;
     inset: 0;
     z-index: 9500;
-    background: rgba(11, 18, 32, 0.56);
+    background: rgba(15, 23, 42, 0.52);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     display: none;
@@ -2980,10 +2980,10 @@ body.dark-theme .nav-icons-only .bottom-nav > a.active {
     overflow-y: auto;
     background: var(--mob-surface) !important;
     color: var(--mob-text) !important;
-    border-radius: var(--mob-radius-sheet) var(--mob-radius-sheet) 0 0;
+    border-radius: 26px 26px 0 0;
     border-top: 1px solid var(--mob-border);
-    padding: 10px 18px calc(22px + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.25);
+    padding: 10px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -14px 40px rgba(15, 23, 42, 0.22);
     animation: mobSheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -2993,9 +2993,9 @@ body.dark-theme .nav-icons-only .bottom-nav > a.active {
 }
 
 .sheet-drag-handle {
-    width: 40px;
+    width: 38px;
     height: 4px;
-    border-radius: var(--mob-radius-pill);
+    border-radius: 999px;
     background: var(--mob-border-strong);
     margin: 2px auto 14px;
 }
@@ -3007,16 +3007,21 @@ body.dark-theme .nav-icons-only .bottom-nav > a.active {
     gap: 10px;
     margin-bottom: 16px;
 }
-.sheet-header h3 {
+.sheet-header h3,
+.sheet-header .sheet-title {
     margin: 0;
     font-size: 18px;
     font-weight: 800;
+    letter-spacing: -0.02em;
     color: var(--mob-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .sheet-close-btn {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     border: 1px solid var(--mob-border);
     background: var(--mob-surface-2) !important;
@@ -3025,22 +3030,28 @@ body.dark-theme .nav-icons-only .bottom-nav > a.active {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    font-size: 15px;
+    font-size: 14px;
+    flex-shrink: 0;
+    transition: transform 0.14s ease, background 0.14s ease;
+}
+.sheet-close-btn:active {
+    transform: scale(0.92);
 }
 
 .type-toggle-group {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
     padding: 4px;
-    border-radius: 14px;
+    border-radius: 999px;
     background: var(--mob-surface-2);
-    margin-bottom: 14px;
+    border: 1px solid var(--mob-border);
+    margin-bottom: 15px;
 }
 
 .type-toggle-btn {
-    min-height: 42px;
-    border-radius: 11px;
+    min-height: 40px;
+    border-radius: 999px;
     border: none;
     background: transparent;
     color: var(--mob-text-muted);
@@ -3051,18 +3062,24 @@ body.dark-theme .nav-icons-only .bottom-nav > a.active {
     align-items: center;
     justify-content: center;
     gap: 6px;
+    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.type-toggle-btn.active.expense {
-    background: var(--mob-danger);
+.type-toggle-btn.active.expense,
+.type-toggle-btn.active.sell {
+    background: #EF4444;
     color: #FFFFFF;
+    box-shadow: 0 3px 10px -2px rgba(239, 68, 68, 0.36);
 }
-.type-toggle-btn.active.income {
-    background: var(--mob-accent);
+.type-toggle-btn.active.income,
+.type-toggle-btn.active.buy {
+    background: #10B981;
     color: #FFFFFF;
+    box-shadow: 0 3px 10px -2px rgba(16, 185, 129, 0.34);
 }
-.type-toggle-btn.active:not(.expense):not(.income) {
-    background: var(--mob-gradient);
+.type-toggle-btn.active:not(.expense):not(.income):not(.buy):not(.sell) {
+    background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%);
     color: #FFFFFF;
+    box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.34);
 }
 
 .sheet-form-group {
@@ -3092,17 +3109,19 @@ body.dark-theme .nav-icons-only .bottom-nav > a.active {
 .sheet-input,
 .mobile-modal-sheet input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 .mobile-modal-sheet select,
-.mobile-modal-sheet textarea {
+.mobile-modal-sheet textarea,
+.bottom-sheet-card .form-control {
     width: 100%;
     min-height: 46px;
     padding: 11px 14px;
-    border-radius: var(--mob-radius-sm);
-    border: 1.5px solid var(--mob-border-strong) !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--mob-border-strong) !important;
     background: var(--mob-surface-2) !important;
     color: var(--mob-text) !important;
     font-size: 16px !important;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-sizing: border-box;
 }
 
 .sheet-input-wrapper .sheet-input,
@@ -3115,23 +3134,30 @@ body.dark-theme .nav-icons-only .bottom-nav > a.active {
 .sheet-input:focus,
 .mobile-modal-sheet input:focus,
 .mobile-modal-sheet select:focus,
-.mobile-modal-sheet textarea:focus {
-    border-color: var(--mob-primary) !important;
-    box-shadow: 0 0 0 3px var(--mob-primary-soft);
+.mobile-modal-sheet textarea:focus,
+.bottom-sheet-card .form-control:focus {
+    border-color: #2563EB !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
 }
 
-.sheet-submit-btn {
+.sheet-submit-btn,
+.bottom-sheet-card #btnSaveMobile.btn-primary {
     width: 100%;
     min-height: 50px;
     margin-top: 8px;
-    border-radius: 14px;
-    border: none;
-    background: var(--mob-gradient) !important;
+    border-radius: 14px !important;
+    border: none !important;
+    background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%) !important;
     color: #FFFFFF !important;
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 15px !important;
+    font-weight: 700 !important;
     cursor: pointer;
-    box-shadow: var(--mob-shadow-hero);
+    box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.42) !important;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.sheet-submit-btn:active,
+.bottom-sheet-card #btnSaveMobile.btn-primary:active {
+    transform: scale(0.985);
 }
 .sheet-submit-btn:disabled {
     opacity: 0.65;
@@ -7096,6 +7122,260 @@ body.dark-theme.mobile-settings-page .mob-settings-avatar-badge {
     background: #0F172A;
     color: #60A5FA;
     border-color: #3B82F6;
+}
+
+/* ============================================================
+   MODAIS & BOTTOM SHEETS UNIFICADOS (v4.3.10)
+   ============================================================ */
+.mobile-modal-sheet .mob-sheet-body {
+    padding: 4px 0 8px;
+}
+
+.mobile-modal-sheet .mob-budget-input {
+    border-radius: 14px;
+    min-height: 46px;
+}
+
+.mobile-modal-sheet .mob-sheet-primary-btn {
+    min-height: 46px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%);
+    box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.36);
+}
+
+.bottom-sheet-card #btnDeleteMobile.btn-danger {
+    min-height: 50px;
+    margin-top: 8px;
+    border-radius: 14px !important;
+    font-weight: 700;
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    background: var(--mob-danger-soft);
+    color: var(--mob-danger);
+}
+
+body.dark-theme .mobile-modal-sheet,
+body.dark-theme .bottom-sheet-card,
+body.dark-theme .mob-cmd-dialog,
+body.dark-theme .tonu-confirm-dialog,
+body.dark-theme .celebration-modal {
+    background: var(--bg-surface, #131C31) !important;
+    color: var(--text-primary, #F1F5F9) !important;
+    border-color: var(--border-hairline, #223254) !important;
+}
+
+body.dark-theme .sheet-close-btn,
+body.dark-theme .sheet-close {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: var(--border-hairline, #223254) !important;
+    color: var(--text-muted, #94A3B8) !important;
+}
+
+body.dark-theme .sheet-input,
+body.dark-theme .mobile-modal-sheet input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+body.dark-theme .mobile-modal-sheet select,
+body.dark-theme .mobile-modal-sheet textarea,
+body.dark-theme .bottom-sheet-card .form-control {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: var(--border-hairline, #223254) !important;
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+body.dark-theme .type-toggle-group {
+    background: var(--bg-subtle, #1A2744);
+    border-color: var(--border-hairline, #223254);
+}
+
+body.dark-theme .type-card-mobile-opt {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: var(--border-hairline, #223254) !important;
+}
+
+body.dark-theme .type-card-mobile-opt.selected {
+    border-color: #3B82F6 !important;
+    background: rgba(59, 130, 246, 0.16) !important;
+}
+
+body.dark-theme .type-card-mobile-opt .type-title {
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+/* ============================================================
+   MODAIS COMPARTILHADOS (PIN & IRPF) E TRANSIÇÃO PÓS-LOGIN MOBILE (v4.3.11)
+   ============================================================ */
+#tonuPostLoginOverlay {
+    background: #F4F7FC !important;
+}
+
+body.dark-theme #tonuPostLoginOverlay,
+html.dark-theme #tonuPostLoginOverlay,
+html[data-theme="dark"] #tonuPostLoginOverlay {
+    background: #0B1120 !important;
+}
+
+#tonuPostLoginOverlay .tonu-pl-orb {
+    display: none !important;
+}
+
+#tonuPinLockModal {
+    background: rgba(15, 23, 42, 0.56) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 18px;
+}
+
+#tonuPinLockModal .tonu-pin-card {
+    background: var(--mob-surface, #ffffff) !important;
+    color: var(--mob-text, #0f172a) !important;
+    border-radius: 26px !important;
+    border: 1px solid var(--mob-border, #e2e8f0) !important;
+    padding: 28px 22px 24px !important;
+    box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.28) !important;
+}
+
+#tonuPinLockModal .tonu-ui-center-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3730A3 0%, #4338CA 52%, #2563EB 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.36);
+}
+
+#tonuPinLockModal .tonu-pin-dots .pin-dot.filled {
+    background: #2563EB !important;
+    border-color: #2563EB !important;
+}
+
+#tonuPinLockModal .tonu-pin-key {
+    height: 54px;
+    border-radius: 16px !important;
+    background: var(--mob-surface-2, #f8fafc) !important;
+    border: 1px solid var(--mob-border, #e2e8f0) !important;
+    color: var(--mob-text, #0f172a) !important;
+}
+
+#tonuPinLockModal .tonu-pin-key--bio {
+    background: rgba(37, 99, 235, 0.10) !important;
+    border-color: rgba(37, 99, 235, 0.25) !important;
+    color: #2563EB !important;
+}
+
+#tonuPinLockModal .tonu-pin-key:active {
+    transform: scale(0.94);
+    background: rgba(37, 99, 235, 0.12) !important;
+}
+
+body.dark-theme #tonuPinLockModal .tonu-pin-card {
+    background: var(--bg-surface, #131C31) !important;
+    color: var(--text-primary, #F1F5F9) !important;
+    border-color: var(--border-hairline, #223254) !important;
+}
+
+body.dark-theme #tonuPinLockModal .tonu-pin-key {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: var(--border-hairline, #223254) !important;
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+body.dark-theme #tonuPinLockModal .tonu-pin-key--bio {
+    background: rgba(59, 130, 246, 0.16) !important;
+    border-color: rgba(59, 130, 246, 0.34) !important;
+    color: #60A5FA !important;
+}
+
+/* Modal Relatório IRPF no Mobile */
+#tonuIRReportModal {
+    padding: 12px 10px !important;
+}
+
+#tonuIRReportModal .tonu-ui-modal {
+    border-radius: 24px !important;
+    border: 1px solid var(--mob-border, #e2e8f0) !important;
+    background: var(--mob-surface, #ffffff) !important;
+    max-height: 90vh !important;
+    overflow: hidden;
+    box-shadow: 0 22px 48px -12px rgba(15, 23, 42, 0.34) !important;
+}
+
+#tonuIRReportModal .tonu-ui-modal-header {
+    padding: 16px 16px 14px !important;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+#tonuIRReportModal .tonu-ui-modal-badge-icon {
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #3730A3 0%, #2563EB 100%) !important;
+}
+
+#tonuIRReportModal .tonu-ui-modal-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50% !important;
+    border: 1px solid var(--mob-border, #e2e8f0) !important;
+    background: var(--mob-surface-2, #f8fafc) !important;
+}
+
+#tonuIRReportModal .tonu-ir-controls {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+#tonuIRReportModal .tonu-ir-year-select,
+#tonuIRReportModal .tonu-ir-btn-print {
+    border-radius: 11px !important;
+    min-height: 36px;
+}
+
+#tonuIRReportModal .tonu-ir-tabs {
+    padding: 8px 12px !important;
+    gap: 6px !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+#tonuIRReportModal .ir-tab-btn {
+    border-radius: 999px !important;
+    padding: 7px 12px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap;
+}
+
+#tonuIRReportModal .ir-tab-btn.active {
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+    border-color: #2563EB !important;
+}
+
+#tonuIRReportModal .tonu-ir-asset-card {
+    border-radius: 16px !important;
+    border: 1px solid var(--mob-border, #e2e8f0) !important;
+}
+
+#tonuIRReportModal .tonu-ir-btn-copy,
+#tonuIRReportModal .tonu-ir-btn-copy-summary,
+#tonuIRReportModal .tonu-ir-btn-close-footer {
+    border-radius: 11px !important;
+    min-height: 36px;
+}
+
+#tonuIRReportModal .tonu-ir-btn-copy-summary {
+    background: linear-gradient(135deg, #3730A3 0%, #2563EB 100%) !important;
+}
+
+body.dark-theme #tonuIRReportModal .tonu-ui-modal,
+body.dark-theme #tonuIRReportModal .tonu-ir-asset-card {
+    background: var(--bg-surface, #131C31) !important;
+    border-color: var(--border-hairline, #223254) !important;
+}
+
+body.dark-theme #tonuIRReportModal .tonu-ui-modal-close {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: var(--border-hairline, #223254) !important;
+    color: var(--text-muted, #94A3B8) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
