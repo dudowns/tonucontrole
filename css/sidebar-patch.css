@@ -1014,6 +1014,278 @@ body.dark-theme .tonu-sidebar-reserve-val,
     color: var(--text-primary, #0F172A);
     font-size: 13.5px;
     box-sizing: border-box;
+    min-height: 40px;
+}
+
+.tonu-reserve-date-trigger {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border-hairline, #CBD5E1);
+    background: var(--bg-surface, #FFFFFF);
+    color: var(--text-primary, #0F172A);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: border-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tonu-reserve-date-trigger:hover,
+.tonu-reserve-date-trigger[aria-expanded="true"] {
+    border-color: var(--accent-royal, #2563EB);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.tonu-reserve-date-trigger-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.tonu-reserve-date-trigger-left i {
+    color: var(--accent-royal, #2563EB);
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+#tonuReserveDateLabel {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+
+.tonu-reserve-date-caret {
+    font-size: 10.5px;
+    color: var(--text-muted, #64748B);
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    flex-shrink: 0;
+}
+
+.tonu-reserve-date-trigger[aria-expanded="true"] .tonu-reserve-date-caret {
+    transform: rotate(180deg);
+    color: var(--accent-royal, #2563EB);
+}
+
+.tonu-reserve-cal-panel {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--bg-subtle, #F8FAFC);
+    border: 1px solid var(--border-hairline, #DCE6F7);
+    animation: tonuReserveCalEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tonu-reserve-cal-panel.is-open {
+    display: flex;
+}
+
+@keyframes tonuReserveCalEnter {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.tonu-reserve-cal-quick {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.tonu-reserve-cal-quick-btn {
+    border: 1px solid var(--border-hairline, #E2E8F0);
+    background: var(--bg-surface, #FFFFFF);
+    color: var(--text-muted, #475569);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tonu-reserve-cal-quick-btn:hover {
+    border-color: var(--accent-royal, #2563EB);
+    color: var(--accent-royal, #2563EB);
+}
+
+.tonu-reserve-cal-quick-btn.is-active {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+}
+
+.tonu-reserve-cal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.tonu-reserve-cal-nav-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border-hairline, #E2E8F0);
+    background: var(--bg-surface, #FFFFFF);
+    color: var(--text-primary, #334155);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.tonu-reserve-cal-nav-btn:hover {
+    border-color: var(--accent-royal, #2563EB);
+    color: var(--accent-royal, #2563EB);
+}
+
+.tonu-reserve-cal-month-title {
+    border: none;
+    background: transparent;
+    color: var(--text-primary, #0F172A);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 8px;
+}
+
+.tonu-reserve-cal-month-title:hover {
+    background: rgba(37, 99, 235, 0.08);
+    color: var(--accent-royal, #2563EB);
+}
+
+.tonu-reserve-cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    text-align: center;
+}
+
+.tonu-reserve-cal-weekday {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted, #64748B);
+    padding: 2px 0;
+}
+
+.tonu-reserve-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+}
+
+.tonu-reserve-cal-day {
+    position: relative;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-primary, #0F172A);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.tonu-reserve-cal-day:hover {
+    background: rgba(37, 99, 235, 0.09);
+    border-color: rgba(37, 99, 235, 0.22);
+}
+
+.tonu-reserve-cal-day.is-outside {
+    color: var(--text-muted, #94A3B8);
+    opacity: 0.52;
+}
+
+.tonu-reserve-cal-day.is-today:not(.is-selected) {
+    border-color: rgba(37, 99, 235, 0.55);
+    background: rgba(37, 99, 235, 0.08);
+    color: #2563EB;
+    font-weight: 800;
+}
+
+.tonu-reserve-cal-day.is-selected {
+    background: linear-gradient(135deg, #1E40AF 0%, #2563EB 100%);
+    border-color: #1E40AF;
+    color: #FFFFFF;
+    font-weight: 800;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+}
+
+.tonu-reserve-cal-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 4px;
+}
+
+.tonu-reserve-cal-dot {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+}
+
+.tonu-reserve-cal-dot.is-deposit { background: #10B981; }
+.tonu-reserve-cal-dot.is-withdraw { background: #EF4444; }
+.tonu-reserve-cal-dot.is-adjust { background: #2563EB; }
+
+.tonu-reserve-cal-day.is-selected .tonu-reserve-cal-dot {
+    background: #FFFFFF;
+    opacity: 0.9;
+}
+
+.tonu-reserve-cal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-hairline, #E2E8F0);
+    font-size: 11px;
+    color: var(--text-muted, #64748B);
+}
+
+.tonu-reserve-cal-info {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tonu-reserve-cal-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    font-size: 10.5px;
+}
+
+.tonu-reserve-cal-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .tonu-reserve-submit-btn {
@@ -1152,7 +1424,9 @@ html.dark .tonu-reserve-modal-title-wrap h3,
 html.dark-theme .tonu-reserve-modal-title-wrap h3,
 body.dark-theme .tonu-reserve-modal-title-wrap h3,
 body.dark-theme .tonu-reserve-ctx-text strong,
-body.dark-theme .tonu-reserve-hist-meta strong {
+body.dark-theme .tonu-reserve-hist-meta strong,
+body.dark-theme .tonu-reserve-cal-month-title,
+body.dark-theme .tonu-reserve-cal-day {
     color: var(--text-primary, #F1F5F9) !important;
 }
 
@@ -1162,7 +1436,8 @@ body.dark-theme .tonu-reserve-balance-banner,
 body.dark-theme .tonu-reserve-tabs,
 body.dark-theme .tonu-reserve-hist-item,
 body.dark-theme .tonu-reserve-modal-sync,
-body.dark-theme .tonu-reserve-modal-close {
+body.dark-theme .tonu-reserve-modal-close,
+body.dark-theme .tonu-reserve-cal-panel {
     background: var(--bg-subtle, #1A2744) !important;
     border-color: var(--border-hairline, #223254) !important;
 }
@@ -1176,8 +1451,40 @@ body.dark-theme .tonu-reserve-balance-banner strong {
     color: #60A5FA !important;
 }
 
-body.dark-theme .tonu-reserve-field input {
+body.dark-theme .tonu-reserve-field input,
+body.dark-theme .tonu-reserve-date-trigger,
+body.dark-theme .tonu-reserve-cal-quick-btn,
+body.dark-theme .tonu-reserve-cal-nav-btn {
     background: var(--bg-subtle, #1A2744) !important;
     border-color: var(--border-hairline, #223254) !important;
     color: var(--text-primary, #F1F5F9) !important;
+}
+
+body.dark-theme .tonu-reserve-cal-quick-btn.is-active {
+    background: #2563EB !important;
+    border-color: #2563EB !important;
+    color: #FFFFFF !important;
+}
+
+body.dark-theme .tonu-reserve-cal-day.is-today:not(.is-selected) {
+    color: #60A5FA !important;
+    border-color: rgba(96, 165, 250, 0.55) !important;
+    background: rgba(59, 130, 246, 0.14) !important;
+}
+
+body.dark-theme .tonu-reserve-cal-day.is-outside {
+    color: #64748B !important;
+}
+
+body.dark-theme .tonu-reserve-cal-footer {
+    border-top-color: var(--border-hairline, #223254) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tonu-reserve-cal-panel,
+    .tonu-reserve-date-caret,
+    .tonu-reserve-cal-day {
+        animation: none !important;
+        transition: none !important;
+    }
 }

@@ -3621,11 +3621,20 @@ function closeAnyActiveModal() {
         closed = true;
     }
 
-    // Fecha Caixa Reserva se aberto
-    const reserveModal = document.getElementById('tonuReserveModal');
-    if (reserveModal && reserveModal.classList.contains('active') && window.TonuReserve && typeof window.TonuReserve.closeModal === 'function') {
-        window.TonuReserve.closeModal();
+    // Fecha Caixa Reserva (calendário interno primeiro, depois o modal)
+    const reserveCal = document.getElementById('tonuReserveCalPanel');
+    if (reserveCal && reserveCal.classList.contains('is-open')) {
+        const trigger = document.getElementById('tonuReserveDateTrigger');
+        reserveCal.classList.remove('is-open');
+        reserveCal.setAttribute('aria-hidden', 'true');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
         closed = true;
+    } else {
+        const reserveModal = document.getElementById('tonuReserveModal');
+        if (reserveModal && reserveModal.classList.contains('active') && window.TonuReserve && typeof window.TonuReserve.closeModal === 'function') {
+            window.TonuReserve.closeModal();
+            closed = true;
+        }
     }
 
     // Procura modais visíveis
@@ -4335,6 +4344,19 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     var _hydratePromises = {};
     var _lastCloudFetchTs = {};
     var _lastResolvedUid = null;
+    var _calViewYear = null;
+    var _calViewMonth = null;
+    var _calOpen = false;
+
+    var CAL_MONTH_NAMES = [
+        'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+        'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    ];
+    var CAL_MONTH_SHORT = [
+        'jan', 'fev', 'mar', 'abr', 'mai', 'jun',
+        'jul', 'ago', 'set', 'out', 'nov', 'dez'
+    ];
+    var CAL_WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
     function round2(n) {
         return Math.round((Number(n) || 0) * 100) / 100;
@@ -4372,6 +4394,42 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         } catch (_) {
             return new Date().toISOString().slice(0, 10);
         }
+    }
+
+    function parseIsoYmd(iso) {
+        var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return null;
+        return {
+            year: parseInt(m[1], 10),
+            month: parseInt(m[2], 10) - 1,
+            day: parseInt(m[3], 10)
+        };
+    }
+
+    function makeIsoYmd(year, monthIdx, day) {
+        var d = new Date(year, monthIdx, day);
+        return d.getFullYear() + '-' +
+            String(d.getMonth() + 1).padStart(2, '0') + '-' +
+            String(d.getDate()).padStart(2, '0');
+    }
+
+    function shiftIsoDate(iso, deltaDays) {
+        var p = parseIsoYmd(iso || todayISO());
+        if (!p) return todayISO();
+        return makeIsoYmd(p.year, p.month, p.day + deltaDays);
+    }
+
+    function formatReserveDateLabel(iso) {
+        var clean = String(iso || todayISO()).slice(0, 10);
+        var p = parseIsoYmd(clean);
+        if (!p) return clean;
+        var today = todayISO();
+        var yesterday = shiftIsoDate(today, -1);
+        var dd = String(p.day).padStart(2, '0');
+        var mon = CAL_MONTH_SHORT[p.month] || '';
+        if (clean === today) return 'Hoje · ' + dd + ' ' + mon;
+        if (clean === yesterday) return 'Ontem · ' + dd + ' ' + mon;
+        return dd + ' ' + mon + ' ' + p.year;
     }
 
     function resolveUserId(explicitUid) {
@@ -5208,6 +5266,195 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                 });
             }
         }
+
+        if (_calOpen) {
+            renderCalendar();
+        }
+    }
+
+    function setSelectedReserveDate(iso, options) {
+        var modal = document.getElementById('tonuReserveModal');
+        var clean = String(iso || todayISO()).slice(0, 10);
+        var parsed = parseIsoYmd(clean);
+        if (!parsed) {
+            clean = todayISO();
+            parsed = parseIsoYmd(clean);
+        }
+        if (parsed && (!options || options.syncView !== false)) {
+            _calViewYear = parsed.year;
+            _calViewMonth = parsed.month;
+        }
+        if (modal) {
+            var hiddenInp = modal.querySelector('#tonuReserveDateInput');
+            var labelEl = modal.querySelector('#tonuReserveDateLabel');
+            if (hiddenInp) hiddenInp.value = clean;
+            if (labelEl) labelEl.textContent = formatReserveDateLabel(clean);
+        }
+        renderCalendar();
+    }
+
+    function toggleCalendar(forceState) {
+        var modal = document.getElementById('tonuReserveModal');
+        if (!modal) return;
+        var panel = modal.querySelector('#tonuReserveCalPanel');
+        var trigger = modal.querySelector('#tonuReserveDateTrigger');
+        if (!panel) return;
+        var next = typeof forceState === 'boolean' ? forceState : !_calOpen;
+        _calOpen = next;
+        panel.classList.toggle('is-open', next);
+        panel.setAttribute('aria-hidden', next ? 'false' : 'true');
+        if (trigger) trigger.setAttribute('aria-expanded', next ? 'true' : 'false');
+        if (next) {
+            var curVal = (modal.querySelector('#tonuReserveDateInput') || {}).value || todayISO();
+            var p = parseIsoYmd(curVal);
+            if (p && (_calViewYear === null || _calViewMonth === null)) {
+                _calViewYear = p.year;
+                _calViewMonth = p.month;
+            }
+            renderCalendar();
+        }
+    }
+
+    function buildHistoryDateMap(uid) {
+        var st = getState(uid);
+        var map = {};
+        if (!st || !Array.isArray(st.history)) return map;
+        for (var i = 0; i < st.history.length; i++) {
+            var h = st.history[i];
+            var dk = String(h.date || '').slice(0, 10);
+            if (!dk) continue;
+            if (!map[dk]) {
+                map[dk] = { deposit: 0, withdraw: 0, adjust: 0, count: 0 };
+            }
+            map[dk].count += 1;
+            if (h.type === 'deposit') map[dk].deposit = round2(map[dk].deposit + Number(h.amount || 0));
+            else if (h.type === 'withdraw') map[dk].withdraw = round2(map[dk].withdraw + Number(h.amount || 0));
+            else map[dk].adjust += 1;
+        }
+        return map;
+    }
+
+    function renderCalendar() {
+        var modal = document.getElementById('tonuReserveModal');
+        if (!modal) return;
+        var panel = modal.querySelector('#tonuReserveCalPanel');
+        if (!panel) return;
+
+        var today = todayISO();
+        var yesterday = shiftIsoDate(today, -1);
+        var todayParsed = parseIsoYmd(today) || { year: new Date().getFullYear(), month: new Date().getMonth(), day: new Date().getDate() };
+        var monthStart = makeIsoYmd(todayParsed.year, todayParsed.month, 1);
+
+        var selectedIso = ((modal.querySelector('#tonuReserveDateInput') || {}).value || today).slice(0, 10);
+        var selParsed = parseIsoYmd(selectedIso) || todayParsed;
+
+        if (_calViewYear === null || _calViewMonth === null) {
+            _calViewYear = selParsed.year;
+            _calViewMonth = selParsed.month;
+        }
+
+        // Atualiza destaque dos atalhos rápidos
+        panel.querySelectorAll('[data-cal-quick]').forEach(function (qBtn) {
+            var key = qBtn.getAttribute('data-cal-quick');
+            var target = key === 'today' ? today : (key === 'yesterday' ? yesterday : monthStart);
+            qBtn.classList.toggle('is-active', selectedIso === target);
+        });
+
+        var titleBtn = panel.querySelector('#tonuReserveCalMonthTitle');
+        if (titleBtn) {
+            titleBtn.textContent = (CAL_MONTH_NAMES[_calViewMonth] || '') + ' ' + _calViewYear;
+        }
+
+        var grid = panel.querySelector('#tonuReserveCalGrid');
+        if (!grid) return;
+
+        var id = resolveUserId();
+        var histMap = buildHistoryDateMap(id);
+
+        var firstDayOfMonth = new Date(_calViewYear, _calViewMonth, 1);
+        var startWeekday = firstDayOfMonth.getDay(); // 0 = Dom
+        var daysInMonth = new Date(_calViewYear, _calViewMonth + 1, 0).getDate();
+        var daysInPrevMonth = new Date(_calViewYear, _calViewMonth, 0).getDate();
+
+        var html = '';
+        for (var i = 0; i < 42; i++) {
+            var dayNum;
+            var cellYear = _calViewYear;
+            var cellMonth = _calViewMonth;
+            var isOutside = false;
+
+            if (i < startWeekday) {
+                isOutside = true;
+                dayNum = daysInPrevMonth - startWeekday + 1 + i;
+                cellMonth = _calViewMonth - 1;
+                if (cellMonth < 0) {
+                    cellMonth = 11;
+                    cellYear -= 1;
+                }
+            } else if (i >= startWeekday + daysInMonth) {
+                isOutside = true;
+                dayNum = i - (startWeekday + daysInMonth) + 1;
+                cellMonth = _calViewMonth + 1;
+                if (cellMonth > 11) {
+                    cellMonth = 0;
+                    cellYear += 1;
+                }
+            } else {
+                dayNum = i - startWeekday + 1;
+            }
+
+            var cellIso = makeIsoYmd(cellYear, cellMonth, dayNum);
+            var isToday = cellIso === today;
+            var isSelected = cellIso === selectedIso;
+            var dayActivity = histMap[cellIso];
+
+            var classes = ['tonu-reserve-cal-day'];
+            if (isOutside) classes.push('is-outside');
+            if (isToday) classes.push('is-today');
+            if (isSelected) classes.push('is-selected');
+            if (dayActivity) classes.push('has-activity');
+
+            var dotsHtml = '';
+            if (dayActivity) {
+                var dots = [];
+                if (dayActivity.deposit > 0) dots.push('<span class="tonu-reserve-cal-dot is-deposit"></span>');
+                if (dayActivity.withdraw > 0) dots.push('<span class="tonu-reserve-cal-dot is-withdraw"></span>');
+                if (dayActivity.adjust > 0 && dots.length < 2) dots.push('<span class="tonu-reserve-cal-dot is-adjust"></span>');
+                if (dots.length > 0) {
+                    dotsHtml = '<span class="tonu-reserve-cal-dots" aria-hidden="true">' + dots.join('') + '</span>';
+                }
+            }
+
+            html += '<button type="button" class="' + classes.join(' ') + '" data-cal-date="' + escHtml(cellIso) + '" aria-label="' + escHtml(String(dayNum) + ' ' + (CAL_MONTH_NAMES[cellMonth] || '') + ' ' + cellYear) + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
+                '<span class="tonu-reserve-cal-num">' + dayNum + '</span>' +
+                dotsHtml +
+            '</button>';
+        }
+        grid.innerHTML = html;
+
+        grid.querySelectorAll('[data-cal-date]').forEach(function (dayBtn) {
+            dayBtn.addEventListener('click', function () {
+                var chosen = dayBtn.getAttribute('data-cal-date');
+                if (!chosen) return;
+                setSelectedReserveDate(chosen);
+                toggleCalendar(false);
+            });
+        });
+
+        var daySummaryEl = panel.querySelector('#tonuReserveCalSelectedInfo');
+        if (daySummaryEl) {
+            var info = histMap[selectedIso];
+            var formattedSel = String(selParsed.day).padStart(2, '0') + ' ' + (CAL_MONTH_SHORT[selParsed.month] || '') + ' ' + selParsed.year;
+            if (info) {
+                var sumParts = [];
+                if (info.deposit > 0) sumParts.push('+' + fmtCur(info.deposit));
+                if (info.withdraw > 0) sumParts.push('-' + fmtCur(info.withdraw));
+                if (sumParts.length === 0 && info.adjust > 0) sumParts.push(info.adjust + ' ajuste');
+                daySummaryEl.textContent = formattedSel + ' · ' + sumParts.join(' / ');
+            } else {
+                daySummaryEl.textContent = formattedSel + ' · Sem movimentação';
+            }
+        }
     }
 
     function setModalTab(tab) {
@@ -5239,6 +5486,9 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             modal.setAttribute('role', 'dialog');
             modal.setAttribute('aria-modal', 'true');
             modal.setAttribute('aria-labelledby', 'tonuReserveModalTitle');
+            var weekdayHeadersHtml = CAL_WEEKDAYS.map(function (w) {
+                return '<span class="tonu-reserve-cal-weekday">' + w + '</span>';
+            }).join('');
             modal.innerHTML =
                 '<div class="tonu-reserve-modal-card">' +
                     '<div class="tonu-reserve-modal-header">' +
@@ -5275,8 +5525,40 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                                 '<input type="number" step="0.01" min="0" id="tonuReserveAmountInput" placeholder="0,00" required>' +
                             '</div>' +
                             '<div class="tonu-reserve-field">' +
-                                '<label for="tonuReserveDateInput">Data</label>' +
-                                '<input type="date" id="tonuReserveDateInput" required>' +
+                                '<label for="tonuReserveDateTrigger">Data</label>' +
+                                '<input type="hidden" id="tonuReserveDateInput" value="">' +
+                                '<button type="button" class="tonu-reserve-date-trigger" id="tonuReserveDateTrigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="tonuReserveCalPanel">' +
+                                    '<span class="tonu-reserve-date-trigger-left">' +
+                                        '<i class="far fa-calendar-alt" aria-hidden="true"></i>' +
+                                        '<span id="tonuReserveDateLabel">Hoje</span>' +
+                                    '</span>' +
+                                    '<i class="fas fa-chevron-down tonu-reserve-date-caret" aria-hidden="true"></i>' +
+                                '</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div id="tonuReserveCalPanel" class="tonu-reserve-cal-panel" role="dialog" aria-label="Selecionar data da reserva" aria-hidden="true">' +
+                            '<div class="tonu-reserve-cal-quick">' +
+                                '<button type="button" class="tonu-reserve-cal-quick-btn" data-cal-quick="today">Hoje</button>' +
+                                '<button type="button" class="tonu-reserve-cal-quick-btn" data-cal-quick="yesterday">Ontem</button>' +
+                                '<button type="button" class="tonu-reserve-cal-quick-btn" data-cal-quick="monthStart">Dia 1º</button>' +
+                            '</div>' +
+                            '<div class="tonu-reserve-cal-nav">' +
+                                '<button type="button" class="tonu-reserve-cal-nav-btn" id="tonuReserveCalPrev" aria-label="Mês anterior">' +
+                                    '<i class="fas fa-chevron-left" aria-hidden="true"></i>' +
+                                '</button>' +
+                                '<button type="button" class="tonu-reserve-cal-month-title" id="tonuReserveCalMonthTitle" title="Voltar ao mês atual"></button>' +
+                                '<button type="button" class="tonu-reserve-cal-nav-btn" id="tonuReserveCalNext" aria-label="Próximo mês">' +
+                                    '<i class="fas fa-chevron-right" aria-hidden="true"></i>' +
+                                '</button>' +
+                            '</div>' +
+                            '<div class="tonu-reserve-cal-weekdays" aria-hidden="true">' + weekdayHeadersHtml + '</div>' +
+                            '<div id="tonuReserveCalGrid" class="tonu-reserve-cal-grid"></div>' +
+                            '<div class="tonu-reserve-cal-footer">' +
+                                '<span id="tonuReserveCalSelectedInfo" class="tonu-reserve-cal-info"></span>' +
+                                '<span class="tonu-reserve-cal-legend">' +
+                                    '<span><i class="tonu-reserve-cal-dot is-deposit"></i>Guardado</span>' +
+                                    '<span><i class="tonu-reserve-cal-dot is-withdraw"></i>Utilizado</span>' +
+                                '</span>' +
                             '</div>' +
                         '</div>' +
                         '<div class="tonu-reserve-field">' +
@@ -5294,7 +5576,15 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             document.body.appendChild(modal);
 
             modal.addEventListener('click', function (e) {
-                if (e.target === modal) closeModal();
+                if (e.target === modal) {
+                    closeModal();
+                    return;
+                }
+                if (_calOpen && e.target && typeof e.target.closest === 'function') {
+                    if (!e.target.closest('#tonuReserveCalPanel') && !e.target.closest('#tonuReserveDateTrigger')) {
+                        toggleCalendar(false);
+                    }
+                }
             });
             var closeBtn = modal.querySelector('#tonuReserveCloseBtn');
             if (closeBtn) closeBtn.addEventListener('click', closeModal);
@@ -5312,6 +5602,75 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                     });
                 });
             }
+
+            var dateTrigger = modal.querySelector('#tonuReserveDateTrigger');
+            if (dateTrigger) {
+                dateTrigger.addEventListener('click', function () {
+                    toggleCalendar();
+                });
+            }
+
+            var prevBtn = modal.querySelector('#tonuReserveCalPrev');
+            if (prevBtn) {
+                prevBtn.addEventListener('click', function () {
+                    if (_calViewMonth === null || _calViewYear === null) {
+                        var tp = parseIsoYmd(todayISO());
+                        _calViewYear = tp.year;
+                        _calViewMonth = tp.month;
+                    }
+                    _calViewMonth -= 1;
+                    if (_calViewMonth < 0) {
+                        _calViewMonth = 11;
+                        _calViewYear -= 1;
+                    }
+                    renderCalendar();
+                });
+            }
+
+            var nextBtn = modal.querySelector('#tonuReserveCalNext');
+            if (nextBtn) {
+                nextBtn.addEventListener('click', function () {
+                    if (_calViewMonth === null || _calViewYear === null) {
+                        var tp = parseIsoYmd(todayISO());
+                        _calViewYear = tp.year;
+                        _calViewMonth = tp.month;
+                    }
+                    _calViewMonth += 1;
+                    if (_calViewMonth > 11) {
+                        _calViewMonth = 0;
+                        _calViewYear += 1;
+                    }
+                    renderCalendar();
+                });
+            }
+
+            var monthTitleBtn = modal.querySelector('#tonuReserveCalMonthTitle');
+            if (monthTitleBtn) {
+                monthTitleBtn.addEventListener('click', function () {
+                    var tp = parseIsoYmd(todayISO());
+                    if (tp) {
+                        _calViewYear = tp.year;
+                        _calViewMonth = tp.month;
+                        renderCalendar();
+                    }
+                });
+            }
+
+            modal.querySelectorAll('[data-cal-quick]').forEach(function (qBtn) {
+                qBtn.addEventListener('click', function () {
+                    var key = qBtn.getAttribute('data-cal-quick');
+                    var today = todayISO();
+                    var target = today;
+                    if (key === 'yesterday') {
+                        target = shiftIsoDate(today, -1);
+                    } else if (key === 'monthStart') {
+                        var tp = parseIsoYmd(today);
+                        if (tp) target = makeIsoYmd(tp.year, tp.month, 1);
+                    }
+                    setSelectedReserveDate(target);
+                    toggleCalendar(false);
+                });
+            });
 
             modal.querySelectorAll('[data-reserve-tab]').forEach(function (tabBtn) {
                 tabBtn.addEventListener('click', function () {
@@ -5347,15 +5706,16 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                         window.showToast(msg, 'success');
                     }
                     form.reset();
-                    var dInp = modal.querySelector('#tonuReserveDateInput');
-                    if (dInp) dInp.value = todayISO();
+                    setSelectedReserveDate(todayISO());
+                    toggleCalendar(false);
                     renderModalBody();
                 });
             }
         }
 
-        var dateInput = modal.querySelector('#tonuReserveDateInput');
-        if (dateInput && !dateInput.value) dateInput.value = todayISO();
+        var currentDateVal = (modal.querySelector('#tonuReserveDateInput') || {}).value || todayISO();
+        setSelectedReserveDate(currentDateVal);
+        toggleCalendar(false);
         var amtInput = modal.querySelector('#tonuReserveAmountInput');
         if (amtInput) amtInput.value = '';
         var noteInput = modal.querySelector('#tonuReserveNoteInput');
@@ -5379,6 +5739,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     }
 
     function closeModal() {
+        toggleCalendar(false);
         var modal = document.getElementById('tonuReserveModal');
         if (modal) {
             modal.classList.remove('active');
