@@ -1488,3 +1488,234 @@ body.dark-theme .tonu-reserve-cal-footer {
         transition: none !important;
     }
 }
+
+/* ============================================
+   10B. APP BAR DESKTOP UNIFICADA (OLHO, RESERVA E AVATAR)
+   ============================================ */
+header.topbar .topbar-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn,
+header.topbar .topbar-actions #notifBellBtn.notif-bell-btn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: var(--bg-surface, #FFFFFF) !important;
+    border: 1px solid var(--border-hairline, #DCE6F7) !important;
+    color: var(--text-secondary, #475569) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 14px !important;
+    cursor: pointer !important;
+    position: relative !important;
+    box-shadow: var(--shadow-card, 0 2px 10px rgba(24, 34, 68, 0.035)) !important;
+    flex-shrink: 0 !important;
+    transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease !important;
+}
+
+header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn:hover,
+header.topbar .topbar-actions #notifBellBtn.notif-bell-btn:hover {
+    border-color: var(--accent-royal, #2563EB) !important;
+    color: var(--accent-royal, #2563EB) !important;
+    background: var(--bg-subtle, #EFF6FF) !important;
+    transform: translateY(-1px) !important;
+}
+
+header.topbar .topbar-actions .tonu-topbar-reserve-chip {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    background: rgba(37, 99, 235, 0.09) !important;
+    border: 1px solid rgba(37, 99, 235, 0.24) !important;
+    color: #1E3A8A !important;
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif) !important;
+    font-size: 12.5px !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08) !important;
+    transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+header.topbar .topbar-actions .tonu-topbar-reserve-chip:hover {
+    background: rgba(37, 99, 235, 0.14) !important;
+    border-color: rgba(37, 99, 235, 0.42) !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.14) !important;
+    transform: translateY(-1px) !important;
+}
+
+header.topbar .topbar-actions .tonu-topbar-reserve-chip i {
+    color: #2563EB !important;
+    font-size: 12.5px !important;
+    flex-shrink: 0 !important;
+}
+
+header.topbar .topbar-actions .tonu-topbar-reserve-chip.is-empty i {
+    color: var(--text-muted, #64748B) !important;
+}
+
+.tonu-topbar-reserve-label {
+    font-weight: 600 !important;
+    font-size: 11.5px !important;
+    color: #1E40AF !important;
+}
+
+.tonu-topbar-reserve-val {
+    font-weight: 800 !important;
+    font-size: 12.5px !important;
+    font-variant-numeric: tabular-nums !important;
+    color: #172554 !important;
+}
+
+header.topbar .topbar-actions .desktop-topbar-avatar {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    max-width: 36px !important;
+    max-height: 36px !important;
+    border-radius: 50% !important;
+    background: var(--gradient-primary, linear-gradient(135deg, #1E40AF 0%, #2563EB 100%)) !important;
+    border: 2px solid rgba(37, 99, 235, 0.22) !important;
+    color: #FFFFFF !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    flex-shrink: 0 !important;
+    text-decoration: none !important;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2) !important;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+header.topbar .topbar-actions .desktop-topbar-avatar:hover {
+    transform: translateY(-1px) scale(1.03) !important;
+    border-color: #2563EB !important;
+    box-shadow: 0 5px 14px rgba(37, 99, 235, 0.28) !important;
+}
+
+#desktopTopAvatarInner {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#desktopTopAvatarInner img,
+.desktop-topbar-avatar .avatar-img-element {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 50% !important;
+    display: block !important;
+}
+
+/* Dark Theme Topbar Controls */
+html.dark header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn,
+html.dark-theme header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn,
+body.dark-theme header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn,
+[data-theme="dark"] header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn,
+html.dark header.topbar .topbar-actions #notifBellBtn.notif-bell-btn,
+html.dark-theme header.topbar .topbar-actions #notifBellBtn.notif-bell-btn,
+body.dark-theme header.topbar .topbar-actions #notifBellBtn.notif-bell-btn,
+[data-theme="dark"] header.topbar .topbar-actions #notifBellBtn.notif-bell-btn {
+    background: var(--bg-surface, #131C31) !important;
+    border-color: var(--border-hairline, #223254) !important;
+    color: var(--text-secondary, #CBD5E1) !important;
+}
+
+html.dark header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn:hover,
+html.dark-theme header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn:hover,
+body.dark-theme header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn:hover,
+[data-theme="dark"] header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn:hover,
+html.dark header.topbar .topbar-actions #notifBellBtn.notif-bell-btn:hover,
+html.dark-theme header.topbar .topbar-actions #notifBellBtn.notif-bell-btn:hover,
+body.dark-theme header.topbar .topbar-actions #notifBellBtn.notif-bell-btn:hover,
+[data-theme="dark"] header.topbar .topbar-actions #notifBellBtn.notif-bell-btn:hover {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: #60A5FA !important;
+    color: #93C5FD !important;
+}
+
+html.dark header.topbar .topbar-actions .tonu-topbar-reserve-chip,
+html.dark-theme header.topbar .topbar-actions .tonu-topbar-reserve-chip,
+body.dark-theme header.topbar .topbar-actions .tonu-topbar-reserve-chip,
+[data-theme="dark"] header.topbar .topbar-actions .tonu-topbar-reserve-chip {
+    background: rgba(59, 130, 246, 0.16) !important;
+    border-color: rgba(96, 165, 250, 0.34) !important;
+    color: #EFF6FF !important;
+}
+
+html.dark header.topbar .topbar-actions .tonu-topbar-reserve-chip i,
+html.dark-theme header.topbar .topbar-actions .tonu-topbar-reserve-chip i,
+body.dark-theme header.topbar .topbar-actions .tonu-topbar-reserve-chip i,
+[data-theme="dark"] header.topbar .topbar-actions .tonu-topbar-reserve-chip i {
+    color: #60A5FA !important;
+}
+
+html.dark .tonu-topbar-reserve-label,
+html.dark-theme .tonu-topbar-reserve-label,
+body.dark-theme .tonu-topbar-reserve-label,
+[data-theme="dark"] .tonu-topbar-reserve-label {
+    color: #93C5FD !important;
+}
+
+html.dark .tonu-topbar-reserve-val,
+html.dark-theme .tonu-topbar-reserve-val,
+body.dark-theme .tonu-topbar-reserve-val,
+[data-theme="dark"] .tonu-topbar-reserve-val {
+    color: #F8FAFC !important;
+}
+
+html.dark header.topbar .topbar-actions .desktop-topbar-avatar,
+html.dark-theme header.topbar .topbar-actions .desktop-topbar-avatar,
+body.dark-theme header.topbar .topbar-actions .desktop-topbar-avatar,
+[data-theme="dark"] header.topbar .topbar-actions .desktop-topbar-avatar {
+    border-color: rgba(96, 165, 250, 0.38) !important;
+}
+
+@media (max-width: 1180px) {
+    .tonu-topbar-reserve-label {
+        display: none !important;
+    }
+    header.topbar .topbar-actions .tonu-topbar-reserve-chip {
+        padding: 0 10px !important;
+    }
+}
+
+/* Modo Privacidade Desktop Global em todas as telas */
+.tonu-privacy-hidden [data-sensitive],
+.tonu-privacy-hidden .stat-value,
+.tonu-privacy-hidden .kpi-value,
+.tonu-privacy-hidden .hero-stat-value,
+.tonu-privacy-hidden .tx-amount,
+.tonu-privacy-hidden .bill-amount,
+.tonu-privacy-hidden .amount-col,
+.tonu-privacy-hidden .inv-kpi-value,
+.tonu-privacy-hidden .portfolio-value,
+.tonu-privacy-hidden .goal-amounts,
+.tonu-privacy-hidden .goal-progress-values,
+.tonu-privacy-hidden .cat-limit-vals,
+.tonu-privacy-hidden .budget-stat-value {
+    filter: blur(7px) !important;
+    user-select: none !important;
+    transition: filter 0.16s ease !important;
+}
+

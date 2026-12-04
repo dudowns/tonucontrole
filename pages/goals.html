@@ -26,7 +26,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/theme.css?v=3.3.1">
-    <link rel="stylesheet" href="../css/sidebar-patch.css?v=3.3.2">
+    <link rel="stylesheet" href="../css/sidebar-patch.css?v=3.3.3">
     <link rel="stylesheet" href="../css/goals.css?v=3.2.37">
     <link rel="stylesheet" href="../css/notifications.css?v=3.2.37">
     <link rel="stylesheet" href="../css/sync.css?v=3.2.1">
@@ -157,9 +157,11 @@
                             </div>
                         </div>
                     </div>
-                    <button type="button" class="theme-toggle-btn" title="Alternar Modo Escuro / Claro"
-                        aria-label="Alternar tema">
-                        <i class="fas fa-moon" aria-hidden="true"></i>
+                    <button type="button" class="btn btn-primary" id="btnNewGoalTopbar" data-action="open-new-goal" aria-label="Nova meta">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Nova Meta
+                    </button>
+                    <button type="button" class="balance-toggle-btn" id="toggleBalanceBtn" title="Ocultar ou mostrar valores" aria-label="Alternar visibilidade dos valores">
+                        <i class="fas fa-eye" id="toggleBalanceIcon" aria-hidden="true"></i>
                     </button>
                     <button id="notifBellBtn" class="notif-bell-btn" type="button"
                         title="Lembretes e Notificações de Contas"
@@ -167,9 +169,9 @@
                         <i class="fas fa-bell" aria-hidden="true"></i>
                         <span class="notif-badge hidden" id="notifBadgeCount">0</span>
                     </button>
-                    <button type="button" class="btn btn-primary" id="btnNewGoalTopbar" data-action="open-new-goal" aria-label="Nova meta">
-                        <i class="fas fa-plus" aria-hidden="true"></i> Nova Meta
-                    </button>
+                    <a href="settings.html" id="desktopTopAvatar" class="desktop-topbar-avatar" title="Perfil e Configurações" aria-label="Perfil do usuário">
+                        <span id="desktopTopAvatarInner">U</span>
+                    </a>
                 </div>
             </header>
 
@@ -943,7 +945,7 @@
     ========================================== -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../js/supabase.js"></script>
-    <script src="../js/core.js?v=3.3.3"></script>
+    <script src="../js/core.js?v=3.3.4"></script>
     <script src="../js/security.js"></script>
     <script src="../js/financial-tools.js"></script>
     <script src="../js/sync.js"></script>

@@ -1704,10 +1704,94 @@ async function loadGlobalUserProfile() {
         var topbarAvatarEl = document.getElementById('topbarAvatar');
         if (topbarAvatarEl) renderAvatarElement(topbarAvatarEl, avatarUrl, initial);
 
+        var desktopTopAvatarEl = document.getElementById('desktopTopAvatarInner');
+        if (desktopTopAvatarEl) renderAvatarElement(desktopTopAvatarEl, avatarUrl, initial);
+
         console.log('✅ Perfil carregado com sucesso!');
 
     } catch (e) {
         console.warn('⚠️ Erro ao carregar perfil global:', e);
+    }
+}
+
+// ============================================
+// MODO PRIVACIDADE GLOBAL NA APP BAR DESKTOP
+// ============================================
+function applyGlobalPrivacyState(hidden) {
+    if (typeof document === 'undefined') return;
+    if (typeof hidden === 'undefined') {
+        try {
+            hidden = localStorage.getItem('tonu_hide_balance') === 'true';
+        } catch (_) {
+            hidden = false;
+        }
+    }
+    hidden = !!hidden;
+    if (document.documentElement && document.documentElement.classList) {
+        document.documentElement.classList.toggle('tonu-privacy-hidden', hidden);
+    }
+    if (document.body && document.body.classList) {
+        document.body.classList.toggle('tonu-privacy-hidden', hidden);
+    }
+
+    var topbarBtn = document.getElementById('toggleBalanceBtn');
+    var topbarIcon = document.getElementById('toggleBalanceIcon');
+    if (topbarIcon) {
+        topbarIcon.className = hidden ? 'fas fa-eye-slash' : 'fas fa-eye';
+    }
+    if (topbarBtn) {
+        topbarBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+        topbarBtn.setAttribute('title', hidden ? 'Mostrar valores' : 'Ocultar valores');
+    }
+}
+
+function initGlobalPrivacyToggle() {
+    if (typeof document === 'undefined') return;
+    applyGlobalPrivacyState();
+
+    var topbarBtn = document.getElementById('toggleBalanceBtn');
+    if (topbarBtn && !topbarBtn.dataset.cspBound && !topbarBtn.dataset.tonuPrivacyBound && typeof topbarBtn.addEventListener === 'function') {
+        topbarBtn.dataset.tonuPrivacyBound = 'true';
+        topbarBtn.addEventListener('click', function () {
+            if (typeof window.toggleBalanceVisibility === 'function') {
+                window.toggleBalanceVisibility();
+                return;
+            }
+            var cur = false;
+            try {
+                cur = localStorage.getItem('tonu_hide_balance') === 'true';
+                localStorage.setItem('tonu_hide_balance', cur ? 'false' : 'true');
+            } catch (_) {}
+            var next = !cur;
+            applyGlobalPrivacyState(next);
+            try {
+                window.dispatchEvent(new CustomEvent('tonu:privacyChanged', { detail: { hidden: next } }));
+            } catch (_) {}
+        });
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.applyGlobalPrivacyState = applyGlobalPrivacyState;
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('tonu:privacyChanged', function (e) {
+            var hidden = e && e.detail && typeof e.detail.hidden === 'boolean' ? e.detail.hidden : undefined;
+            applyGlobalPrivacyState(hidden);
+        });
+        window.addEventListener('storage', function (e) {
+            if (e && e.key === 'tonu_hide_balance') {
+                applyGlobalPrivacyState(e.newValue === 'true');
+            }
+        });
+    }
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(initGlobalPrivacyToggle, 0);
+        });
+    } else {
+        setTimeout(initGlobalPrivacyToggle, 0);
     }
 }
 
@@ -5068,36 +5152,33 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     function mountWidgets() {
         if (typeof document === 'undefined') return;
 
-        // 1. Desktop Sidebar Footer (logo acima do perfil da pessoa logada)
-        var sidebarFooter = typeof document.querySelector === 'function' ? document.querySelector('.sidebar-footer') : null;
-        if (sidebarFooter && !document.getElementById('tonuDesktopReserveBtn') && typeof document.createElement === 'function') {
-            var userProfileEl = document.getElementById('sidebarUserProfile');
+        // 1. Desktop App Bar (.topbar .topbar-actions, imediatamente ao lado do Avatar)
+        var desktopTopActions = typeof document.querySelector === 'function' ? document.querySelector('.topbar .topbar-actions') : null;
+        if (desktopTopActions && !document.getElementById('tonuDesktopReserveBtn') && typeof document.createElement === 'function') {
+            var desktopAvatarEl = document.getElementById('desktopTopAvatar');
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.id = 'tonuDesktopReserveBtn';
-            btn.className = 'tonu-sidebar-reserve-btn';
+            btn.className = 'tonu-topbar-reserve-chip';
             btn.setAttribute('title', 'Abrir e gerenciar Caixa Reserva');
             btn.setAttribute('aria-label', 'Caixa Reserva');
             btn.innerHTML =
-                '<span class="tonu-sidebar-reserve-icon" aria-hidden="true"><i class="fas fa-wallet"></i></span>' +
-                '<span class="tonu-sidebar-reserve-info">' +
-                    '<span class="tonu-sidebar-reserve-label">Caixa Reserva</span>' +
-                    '<span class="tonu-sidebar-reserve-val" id="tonuDesktopReserveVal" data-sensitive>R$ 0,00</span>' +
-                '</span>' +
-                '<i class="fas fa-chevron-right tonu-sidebar-reserve-caret" aria-hidden="true"></i>';
+                '<i class="fas fa-wallet" aria-hidden="true"></i>' +
+                '<span class="tonu-topbar-reserve-label">Reserva</span>' +
+                '<strong class="tonu-topbar-reserve-val" id="tonuDesktopReserveVal" data-sensitive>R$ 0,00</strong>';
             btn.addEventListener('click', function () { openModal(); });
 
-            if (userProfileEl && userProfileEl.parentNode === sidebarFooter && typeof sidebarFooter.insertBefore === 'function') {
-                sidebarFooter.insertBefore(btn, userProfileEl);
-            } else if (typeof sidebarFooter.appendChild === 'function') {
-                sidebarFooter.appendChild(btn);
+            if (desktopAvatarEl && desktopAvatarEl.parentNode === desktopTopActions && typeof desktopTopActions.insertBefore === 'function') {
+                desktopTopActions.insertBefore(btn, desktopAvatarEl);
+            } else if (typeof desktopTopActions.appendChild === 'function') {
+                desktopTopActions.appendChild(btn);
             }
         }
 
-        // 2. Mobile Topbar (ao lado da saudação / logo abaixo da foto da pessoa logada)
-        var mobileTopbar = typeof document.querySelector === 'function' ? document.querySelector('.mobile-topbar') : null;
-        if (mobileTopbar && !document.getElementById('tonuMobileReserveChip') && typeof document.createElement === 'function') {
-            var greetingEl = mobileTopbar.querySelector('.greeting');
+        // 2. Mobile App Bar (.mobile-topbar .topbar-actions, imediatamente ao lado do Avatar)
+        var mobileTopActions = typeof document.querySelector === 'function' ? document.querySelector('.mobile-topbar .topbar-actions') : null;
+        if (mobileTopActions && !document.getElementById('tonuMobileReserveChip') && typeof document.createElement === 'function') {
+            var mobileAvatarEl = document.getElementById('mobileTopAvatar');
             var chip = document.createElement('button');
             chip.type = 'button';
             chip.id = 'tonuMobileReserveChip';
@@ -5106,18 +5187,13 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             chip.setAttribute('aria-label', 'Caixa Reserva');
             chip.innerHTML =
                 '<i class="fas fa-wallet" aria-hidden="true"></i>' +
-                '<span class="tonu-mobile-reserve-title">Reserva</span>' +
                 '<strong id="tonuMobileReserveVal" data-sensitive>R$ 0,00</strong>';
             chip.addEventListener('click', function () { openModal(); });
 
-            if (greetingEl && greetingEl.parentNode === mobileTopbar && typeof mobileTopbar.insertBefore === 'function') {
-                var rowWrap = document.createElement('div');
-                rowWrap.className = 'tonu-mobile-subbar';
-                mobileTopbar.insertBefore(rowWrap, greetingEl);
-                rowWrap.appendChild(greetingEl);
-                rowWrap.appendChild(chip);
-            } else if (typeof mobileTopbar.appendChild === 'function') {
-                mobileTopbar.appendChild(chip);
+            if (mobileAvatarEl && mobileAvatarEl.parentNode === mobileTopActions && typeof mobileTopActions.insertBefore === 'function') {
+                mobileTopActions.insertBefore(chip, mobileAvatarEl);
+            } else if (typeof mobileTopActions.appendChild === 'function') {
+                mobileTopActions.appendChild(chip);
             }
         }
 

@@ -358,6 +358,11 @@ async function loadUserProfile() {
             if (window.renderAvatarElement) window.renderAvatarElement(sidebarAvatarEl, avatarUrl, initial);
             else sidebarAvatarEl.textContent = initial;
         }
+        const desktopTopAvatarEl = document.getElementById('desktopTopAvatarInner');
+        if (desktopTopAvatarEl) {
+            if (window.renderAvatarElement) window.renderAvatarElement(desktopTopAvatarEl, avatarUrl, initial);
+            else desktopTopAvatarEl.textContent = initial;
+        }
         if (sidebarEmailEl) sidebarEmailEl.textContent = currentUser.email || 'Configuracoes';
 
     } catch (e) {
@@ -774,13 +779,19 @@ function updatePatrimonyUI(valor) {
 // ============================================
 function updateBalanceVisibilityUI() {
     const isHidden = localStorage.getItem('tonu_hide_balance') === 'true';
+    document.documentElement.classList.toggle('tonu-privacy-hidden', isHidden);
+    document.body.classList.toggle('tonu-privacy-hidden', isHidden);
+
     const topbarIcon = document.getElementById('toggleBalanceIcon');
     const cardIcon = document.getElementById('cardBalanceIcon');
     if (topbarIcon) topbarIcon.className = isHidden ? 'fas fa-eye-slash' : 'fas fa-eye';
     if (cardIcon) cardIcon.className = isHidden ? 'fas fa-eye-slash' : 'fas fa-eye';
 
     const topbarBtn = document.getElementById('toggleBalanceBtn');
-    if (topbarBtn) topbarBtn.title = isHidden ? 'Mostrar valores' : 'Ocultar valores';
+    if (topbarBtn) {
+        topbarBtn.title = isHidden ? 'Mostrar valores' : 'Ocultar valores';
+        topbarBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+    }
 
     const cardBtn = document.querySelector('.eye-toggle-btn');
     if (cardBtn) cardBtn.title = isHidden ? 'Mostrar valores' : 'Ocultar valores';
@@ -821,9 +832,13 @@ function updateBalanceVisibilityUI() {
 }
 
 function toggleBalanceVisibility() {
-    const isHidden = localStorage.getItem('tonu_hide_balance') === 'true';
-    localStorage.setItem('tonu_hide_balance', isHidden ? 'false' : 'true');
+    const wasHidden = localStorage.getItem('tonu_hide_balance') === 'true';
+    const nextHidden = !wasHidden;
+    localStorage.setItem('tonu_hide_balance', nextHidden ? 'true' : 'false');
     updateBalanceVisibilityUI();
+    try {
+        window.dispatchEvent(new CustomEvent('tonu:privacyChanged', { detail: { hidden: nextHidden } }));
+    } catch (_) {}
 }
 window.toggleBalanceVisibility = toggleBalanceVisibility;
 window.updateBalanceVisibilityUI = updateBalanceVisibilityUI;
