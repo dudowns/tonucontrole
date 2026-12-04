@@ -645,3 +645,515 @@ body.dark-theme .sidebar-footer .btn-sair:hover,
         min-width: 0 !important;
     }
 }
+
+/* ============================================
+   10. CAIXA RESERVA (SIDEBAR DESKTOP + MODAL)
+   ============================================ */
+.tonu-sidebar-reserve-btn {
+    display: flex !important;
+    align-items: center !important;
+    gap: 9px !important;
+    width: 100% !important;
+    padding: 8px 10px !important;
+    background: var(--bg-surface, #FFFFFF) !important;
+    border: 1px solid var(--border-hairline, #DCE6F7) !important;
+    border-radius: var(--radius-md, 14px) !important;
+    box-shadow: var(--shadow-card, 0 2px 12px rgba(23, 37, 84, 0.045)) !important;
+    color: var(--text-primary, #0F172A) !important;
+    cursor: pointer !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+    transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.2s ease !important;
+}
+
+.tonu-sidebar-reserve-btn:hover {
+    background: var(--bg-subtle, #EFF6FF) !important;
+    border-color: var(--accent-royal, #2563EB) !important;
+    transform: translateY(-1px) !important;
+}
+
+.tonu-sidebar-reserve-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563EB;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13.5px;
+    flex-shrink: 0;
+}
+
+.tonu-sidebar-reserve-btn.is-empty .tonu-sidebar-reserve-icon {
+    background: rgba(100, 116, 139, 0.12);
+    color: var(--text-muted, #64748B);
+}
+
+.tonu-sidebar-reserve-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    line-height: 1.25;
+}
+
+.tonu-sidebar-reserve-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted, #64748B);
+    white-space: nowrap;
+}
+
+.tonu-sidebar-reserve-val {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text-primary, #0F172A);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tonu-sidebar-reserve-caret {
+    font-size: 11px;
+    color: var(--text-muted, #94A3B8);
+    flex-shrink: 0;
+}
+
+html.dark .tonu-sidebar-reserve-btn,
+html.dark-theme .tonu-sidebar-reserve-btn,
+body.dark-theme .tonu-sidebar-reserve-btn,
+[data-theme="dark"] .tonu-sidebar-reserve-btn {
+    background: var(--bg-surface, #131C31) !important;
+    border-color: var(--border-hairline, #223254) !important;
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+html.dark .tonu-sidebar-reserve-btn:hover,
+html.dark-theme .tonu-sidebar-reserve-btn:hover,
+body.dark-theme .tonu-sidebar-reserve-btn:hover,
+[data-theme="dark"] .tonu-sidebar-reserve-btn:hover {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: var(--accent-royal, #3B82F6) !important;
+}
+
+html.dark .tonu-sidebar-reserve-icon,
+html.dark-theme .tonu-sidebar-reserve-icon,
+body.dark-theme .tonu-sidebar-reserve-icon,
+[data-theme="dark"] .tonu-sidebar-reserve-icon {
+    background: rgba(59, 130, 246, 0.18);
+    color: #60A5FA;
+}
+
+html.dark .tonu-sidebar-reserve-val,
+html.dark-theme .tonu-sidebar-reserve-val,
+body.dark-theme .tonu-sidebar-reserve-val,
+[data-theme="dark"] .tonu-sidebar-reserve-val {
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+/* Modal Caixa Reserva (Desktop & Compartilhado) */
+.tonu-reserve-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.tonu-reserve-modal-overlay.active {
+    display: flex;
+}
+
+.tonu-reserve-modal-overlay.hidden {
+    display: none !important;
+}
+
+.tonu-reserve-modal-card {
+    width: 100%;
+    max-width: 470px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--bg-surface, #FFFFFF);
+    color: var(--text-primary, #0F172A);
+    border: 1px solid var(--border-hairline, #E2E8F0);
+    border-radius: 20px;
+    box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.3);
+    padding: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tonu-reserve-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tonu-reserve-modal-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.tonu-reserve-modal-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #1E40AF 0%, #2563EB 100%);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.tonu-reserve-modal-title-wrap h3 {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: var(--text-primary, #0F172A);
+}
+
+.tonu-reserve-modal-title-wrap p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-muted, #64748B);
+}
+
+.tonu-reserve-modal-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border-hairline, #E2E8F0);
+    background: var(--bg-subtle, #F8FAFC);
+    color: var(--text-muted, #64748B);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.tonu-reserve-balance-banner {
+    background: var(--bg-subtle, #F8FAFC);
+    border: 1px solid var(--border-hairline, #DCE6F7);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.tonu-reserve-balance-banner span {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted, #64748B);
+}
+
+.tonu-reserve-balance-banner strong {
+    font-size: 20px;
+    font-weight: 800;
+    color: #2563EB;
+    font-variant-numeric: tabular-nums;
+}
+
+.tonu-reserve-ctx {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+}
+
+.tonu-reserve-ctx.is-deficit {
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.tonu-reserve-ctx.is-surplus {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.tonu-reserve-ctx-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.tonu-reserve-ctx-text strong {
+    font-size: 12.5px;
+    color: var(--text-primary, #0F172A);
+}
+
+.tonu-reserve-ctx-text span {
+    font-size: 11.5px;
+    color: var(--text-muted, #64748B);
+}
+
+.tonu-reserve-quick-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.tonu-reserve-quick-btn.is-withdraw {
+    background: #EF4444;
+    color: #FFFFFF;
+}
+
+.tonu-reserve-quick-btn.is-deposit {
+    background: #10B981;
+    color: #FFFFFF;
+}
+
+.tonu-reserve-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--bg-subtle, #F1F5F9);
+    padding: 4px;
+    border-radius: 12px;
+}
+
+.tonu-reserve-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-muted, #64748B);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.tonu-reserve-tab.active {
+    background: var(--bg-surface, #FFFFFF);
+    color: #2563EB;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.tonu-reserve-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tonu-reserve-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.tonu-reserve-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tonu-reserve-field label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted, #64748B);
+}
+
+.tonu-reserve-field input {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border-hairline, #CBD5E1);
+    background: var(--bg-surface, #FFFFFF);
+    color: var(--text-primary, #0F172A);
+    font-size: 13.5px;
+    box-sizing: border-box;
+}
+
+.tonu-reserve-submit-btn {
+    border: none;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: linear-gradient(135deg, #1E40AF 0%, #2563EB 100%);
+    cursor: pointer;
+}
+
+.tonu-reserve-history-wrap h4 {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-muted, #64748B);
+}
+
+.tonu-reserve-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 185px;
+    overflow-y: auto;
+}
+
+.tonu-reserve-empty {
+    font-size: 12px;
+    color: var(--text-muted, #94A3B8);
+    text-align: center;
+    padding: 12px;
+}
+
+.tonu-reserve-hist-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--bg-subtle, #F8FAFC);
+    border: 1px solid var(--border-hairline, #E2E8F0);
+}
+
+.tonu-reserve-hist-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.tonu-reserve-hist-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.tonu-reserve-hist-badge.is-deposit {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.tonu-reserve-hist-badge.is-withdraw {
+    background: rgba(239, 68, 68, 0.14);
+    color: #DC2626;
+}
+
+.tonu-reserve-hist-badge.is-adjust {
+    background: rgba(37, 99, 235, 0.14);
+    color: #2563EB;
+}
+
+.tonu-reserve-hist-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.tonu-reserve-hist-meta strong {
+    font-size: 12px;
+    color: var(--text-primary, #0F172A);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tonu-reserve-hist-meta small {
+    font-size: 10.5px;
+    color: var(--text-muted, #64748B);
+}
+
+.tonu-reserve-hist-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.tonu-reserve-hist-amt {
+    font-size: 12.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.tonu-reserve-hist-amt.is-deposit { color: #059669; }
+.tonu-reserve-hist-amt.is-withdraw { color: #DC2626; }
+.tonu-reserve-hist-amt.is-adjust { color: #2563EB; }
+
+.tonu-reserve-hist-del {
+    border: none;
+    background: transparent;
+    color: var(--text-muted, #94A3B8);
+    cursor: pointer;
+    padding: 4px;
+    font-size: 12px;
+}
+
+.tonu-reserve-hist-del:hover {
+    color: #EF4444;
+}
+
+html.dark .tonu-reserve-modal-card,
+html.dark-theme .tonu-reserve-modal-card,
+body.dark-theme .tonu-reserve-modal-card,
+[data-theme="dark"] .tonu-reserve-modal-card {
+    background: var(--bg-surface, #131C31) !important;
+    border-color: var(--border-hairline, #223254) !important;
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+html.dark .tonu-reserve-modal-title-wrap h3,
+html.dark-theme .tonu-reserve-modal-title-wrap h3,
+body.dark-theme .tonu-reserve-modal-title-wrap h3,
+body.dark-theme .tonu-reserve-ctx-text strong,
+body.dark-theme .tonu-reserve-hist-meta strong {
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+html.dark .tonu-reserve-balance-banner,
+html.dark-theme .tonu-reserve-balance-banner,
+body.dark-theme .tonu-reserve-balance-banner,
+body.dark-theme .tonu-reserve-tabs,
+body.dark-theme .tonu-reserve-hist-item,
+body.dark-theme .tonu-reserve-modal-close {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: var(--border-hairline, #223254) !important;
+}
+
+body.dark-theme .tonu-reserve-tab.active {
+    background: var(--bg-surface, #131C31) !important;
+    color: #60A5FA !important;
+}
+
+body.dark-theme .tonu-reserve-balance-banner strong {
+    color: #60A5FA !important;
+}
+
+body.dark-theme .tonu-reserve-field input {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: var(--border-hairline, #223254) !important;
+    color: var(--text-primary, #F1F5F9) !important;
+}

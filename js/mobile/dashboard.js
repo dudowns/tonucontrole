@@ -32,6 +32,8 @@ const _cache = { key: null, ts: 0, payload: null };
 const CACHE_TTL_MS = 45 * 1000;
 const MOBILE_REMOTE_SYNC_TIMEOUT_MS = 5000;
 let _mobileLoadSeq = 0;
+let _mobileMultiMonthTxs = [];
+let _mobileConsecutiveNegMonths = 0;
 
 const DEFAULT_MOBILE_CATEGORIES = [
     { id: 'cat_contas', name: '⚡ Contas Básicas', type: 'expense', icon: 'fa-bolt', color: '#0984E3' },
@@ -863,6 +865,17 @@ async function fetchRemoteMobileBundle(year, month, firstDay, lastDay) {
         }
     })();
 
+    const d6 = new Date(Date.UTC(Number(year), Number(month) - 6, 1));
+    const sixMonthsFirstDay = d6.toISOString().slice(0, 10);
+    const negTxPromise = supabaseClient
+        .from("transactions")
+        .select("amount,type,date,paid,is_bill")
+        .eq("user_id", currentUser.id)
+        .gte("date", sixMonthsFirstDay)
+        .lte("date", lastDay)
+        .then(r => (r && !r.error && Array.isArray(r.data)) ? r.data : [])
+        .catch(() => []);
+
     const divPromise = loadDividends();
     const goalsPromise = supabaseClient
         .from("goals")
@@ -870,13 +883,14 @@ async function fetchRemoteMobileBundle(year, month, firstDay, lastDay) {
         .eq("user_id", currentUser.id);
     const invPromise = loadInvestments();
 
-    const [, txRes, billsRes, divData, goalsRes, invData] = await Promise.all([
+    const [, txRes, billsRes, divData, goalsRes, invData, recentNegTxs] = await Promise.all([
         catPromise,
         txPromise,
         billsPromise,
         divPromise,
         goalsPromise,
-        invPromise
+        invPromise,
+        negTxPromise
     ]);
 
     return {
@@ -884,14 +898,15 @@ async function fetchRemoteMobileBundle(year, month, firstDay, lastDay) {
         billsRes: billsRes || { data: [] },
         divData: Array.isArray(divData) ? divData : [],
         goalsRes: goalsRes || { data: [] },
-        invData: Array.isArray(invData) ? invData : []
+        invData: Array.isArray(invData) ? invData : [],
+        recentNegTxs: Array.isArray(recentNegTxs) ? recentNegTxs : []
     };
 }
 
 async function applyRemoteBundle(remote, seq, cacheKey, renderedFingerprint) {
     if (seq !== _mobileLoadSeq || !remote) return;
 
-    const { txRes, billsRes, divData, goalsRes, invData } = remote;
+    const { txRes, billsRes, divData, goalsRes, invData, recentNegTxs } = remote;
     const hadRemoteError = Boolean(txRes?.error && billsRes?.error && goalsRes?.error);
 
     let nextTx = Array.isArray(txRes?.data) ? txRes.data : allTransactions;
@@ -906,6 +921,9 @@ async function applyRemoteBundle(remote, seq, cacheKey, renderedFingerprint) {
     let nextGoals = Array.isArray(goalsRes?.data) ? goalsRes.data : allGoals;
     const nextDivs = Array.isArray(divData) ? divData : allDividends;
     const nextInv = Array.isArray(invData) ? invData : allInvestments;
+    if (Array.isArray(recentNegTxs) && recentNegTxs.length > 0) {
+        _mobileMultiMonthTxs = recentNegTxs;
+    }
 
     // Se metas vieram vazias por erro/offline parcial, preserva metas cacheadas
     if ((!nextGoals || nextGoals.length === 0) && currentUser?.id && window.tonuSync) {
@@ -1619,9 +1637,50 @@ function renderMobileInsights() {
         topCatName = found ? found.name : "Outros";
     }
 
-    // Contas do Mês
+    // Mês selecionado no Dashboard Mobile
     const today = new Date();
-    const currentMonthPrefix = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    const selDate = getSelectedMonthDate();
+    const selYear = selDate.getFullYear();
+    const selMonthNum = selDate.getMonth();
+    const currentMonthPrefix = `${selYear}-${String(selMonthNum + 1).padStart(2, "0")}`;
+    const lastDayNumMob = new Date(selYear, selMonthNum + 1, 0).getDate();
+    const selFirstDayMob = `${currentMonthPrefix}-01`;
+    const selLastDayMob = `${currentMonthPrefix}-${String(lastDayNumMob).padStart(2, "0")}`;
+    const monthsPtMob = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const selMonthLabelMob = `${monthsPtMob[selMonthNum]} de ${selYear}`;
+
+    // Contexto operacional & sequência negativa para Caixa Reserva
+    const mobUid = currentUser?.id || 'demo';
+    let consecutiveNegMob = savings < 0 ? 1 : 0;
+    try {
+        if (window.TonuInvestmentsAnalytics && typeof window.TonuInvestmentsAnalytics.computeConsecutiveNegativeMonths === 'function') {
+            const sourceTxs = _mobileMultiMonthTxs.length > 0 ? _mobileMultiMonthTxs : allTransactions;
+            const negResMob = window.TonuInvestmentsAnalytics.computeConsecutiveNegativeMonths(sourceTxs, currentMonthPrefix, 6);
+            if (negResMob && typeof negResMob.consecutiveNegativeMonths === 'number') {
+                consecutiveNegMob = negResMob.consecutiveNegativeMonths;
+            }
+        }
+    } catch (_) {}
+    _mobileConsecutiveNegMonths = consecutiveNegMob;
+
+    if (window.TonuReserve && typeof window.TonuReserve.setOperationalContext === 'function') {
+        window.TonuReserve.setOperationalContext({
+            userId: mobUid,
+            monthKey: currentMonthPrefix,
+            monthLabel: selMonthLabelMob,
+            income,
+            expense,
+            operationalBalance: savings,
+            consecutiveNegativeMonths: consecutiveNegMob
+        });
+    }
+
+    const mobReserveStats = (window.TonuReserve && typeof window.TonuReserve.getMonthStats === 'function')
+        ? window.TonuReserve.getMonthStats(currentMonthPrefix, mobUid)
+        : { balance: 0, monthDeposited: 0, monthUsed: 0, netMonthFlow: 0 };
+    const mobReserveBal = Number(mobReserveStats.balance || 0);
+    const mobReserveDep = Number(mobReserveStats.monthDeposited || 0);
+    const mobReserveUsed = Number(mobReserveStats.monthUsed || 0);
 
     // 1) Transações com flag is_bill
     let monthBills = allTransactions.filter(t => 
@@ -1643,14 +1702,17 @@ function renderMobileInsights() {
     const pendingBills = monthBills.filter(b => !isTxPaid(b));
     const pendingBillsAmount = pendingBills.reduce((a, b) => a + (Number(b.amount) || 0), 0);
 
-    // Aportes & Investimentos (Custo de Custódia Atual - Opção A)
+    // Aportes & Investimentos (Custódia total + Lançamentos reais do mês selecionado)
     let totalAportes = calculateCurrentCustodyCost(window.allInvestments || allInvestments);
-    const mobUid = currentUser?.id || 'demo';
     const mobSavedInvested = parseFloat(localStorage.getItem('tonu_total_invested_' + mobUid) || '0');
     if (totalAportes === 0 && mobSavedInvested > 0) {
         totalAportes = mobSavedInvested;
     }
     window.totalAportes = totalAportes;
+
+    const mobInvMonth = (window.TonuInvestmentsAnalytics && typeof window.TonuInvestmentsAnalytics.getMonthInvestmentSummary === 'function')
+        ? window.TonuInvestmentsAnalytics.getMonthInvestmentSummary(window.allInvestments || allInvestments, selFirstDayMob, selLastDayMob, mobUid === 'demo')
+        : { compras: 0, vendas: 0, net: 0, comprasCount: 0, vendasCount: 0, opsCount: 0 };
 
     // Proventos Recebidos no Mês
     const monthDivs = (window.allDividends || allDividends || []).filter(d => (d.payment_date || d.date || '').substring(0, 7) === currentMonthPrefix);
@@ -1737,7 +1799,7 @@ function renderMobileInsights() {
     // Pilar 4: Futuros & Metas / Proventos (20%)
     let futScoreMobile = 0;
     let futActiveMobile = false;
-    if (totalDividends > 0 || totalAportes > 0) { futScoreMobile += 50; futActiveMobile = true; }
+    if (totalDividends > 0 || totalAportes > 0 || mobInvMonth.compras > 0) { futScoreMobile += 50; futActiveMobile = true; }
     if (nearestGoalMob && nearestGoalMob.pct > 0) { futScoreMobile += 50; futActiveMobile = true; }
     if (futActiveMobile) mobilePillars.push({ weight: 20, score: Math.min(100, futScoreMobile) });
 
@@ -1848,19 +1910,41 @@ function renderMobileInsights() {
                 </div>
             </div>
 
-            <!-- 1. Taxa de Poupança -->
+            <!-- 1. Taxa de Poupança / Saldo Operacional -->
             <div class="mobile-insight-row">
                 <div class="mobile-insight-left">
                     <div class="mobile-insight-icon ${rateClass}">
                         <i class="fas fa-piggy-bank"></i>
                     </div>
                     <div class="mobile-insight-text">
-                        <span class="title">Taxa de Poupança</span>
-                        <span class="detail"><span id="mobInsightSavingsVal" data-sensitive>${formatCurrency(Math.max(0, savings))}</span> poupados</span>
+                        <span class="title">Saldo Operacional</span>
+                        <span class="detail"><span id="mobInsightSavingsVal" data-sensitive>${formatCurrency(savings)}</span> no mês</span>
                     </div>
                 </div>
                 <span class="mobile-insight-badge tone-${rateTone}">
                     ${rateLabel}
+                </span>
+            </div>
+
+            <!-- 1B. Caixa Reserva -->
+            <div class="mobile-insight-row is-clickable-reserve" role="button" tabindex="0" title="Gerenciar Caixa Reserva">
+                <div class="mobile-insight-left">
+                    <div class="mobile-insight-icon ${mobReserveUsed > 0 ? 'warning' : (mobReserveDep > 0 ? 'success' : 'info')}">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <div class="mobile-insight-text">
+                        <span class="title">Caixa Reserva</span>
+                        <span class="detail">${mobReserveUsed > 0 && mobReserveDep > 0
+                            ? `Guardou ${formatCurrency(mobReserveDep)} · Usou ${formatCurrency(mobReserveUsed)} da reserva`
+                            : (mobReserveUsed > 0
+                                ? `Você precisou utilizar ${formatCurrency(mobReserveUsed)} da reserva`
+                                : (mobReserveDep > 0
+                                    ? `Você guardou ${formatCurrency(mobReserveDep)} na reserva`
+                                    : `Saldo atual na reserva: ${formatCurrency(mobReserveBal)}`))}</span>
+                    </div>
+                </div>
+                <span class="mobile-insight-badge ${mobReserveUsed > 0 ? 'tone-warning' : (mobReserveDep > 0 ? 'tone-success' : 'tone-info')}" data-sensitive>
+                    Saldo ${formatCurrency(mobReserveBal)}
                 </span>
             </div>
 
@@ -1904,11 +1988,15 @@ function renderMobileInsights() {
                     </div>
                     <div class="mobile-insight-text">
                         <span class="title">Investimentos & Proventos</span>
-                        <span class="detail">${formatCurrency(totalDividends)} proventos · ${formatCurrency(totalAportes)} aportes</span>
+                        <span class="detail">${mobInvMonth.opsCount > 0
+                            ? (mobInvMonth.vendas > 0
+                                ? `Investido no mês: ${formatCurrency(mobInvMonth.net)} (C: ${formatCurrency(mobInvMonth.compras)} · V: ${formatCurrency(mobInvMonth.vendas)})`
+                                : `Neste mês você investiu ${formatCurrency(mobInvMonth.compras)} · ${formatCurrency(totalDividends)} proventos`)
+                            : `${formatCurrency(totalDividends)} proventos · R$ 0,00 no mês (Custódia ${formatCurrency(totalAportes)})`}</span>
                     </div>
                 </div>
                 <span class="mobile-insight-badge tone-purple" id="mobInsightInvestTotalVal" data-sensitive>
-                    ${formatCurrency(totalAportes + totalDividends)}
+                    ${formatCurrency(mobInvMonth.opsCount > 0 ? mobInvMonth.net : (totalAportes + totalDividends))}
                 </span>
             </div>
 
@@ -1933,25 +2021,34 @@ function renderMobileInsights() {
                 <i class="fas fa-lightbulb"></i>
                 <div>
                     <strong>Dica Estratégica:</strong> 
-                    ${extraIncome > 0 
-                        ? `Você recebeu <strong>${formatCurrency(extraIncome)}</strong> em bicos e extras! Sugestão 40/30/30: adiantar <strong>${formatCurrency(extraIncome * 0.4)}</strong> em empréstimos ou dívidas, reservar <strong>${formatCurrency(extraIncome * 0.3)}</strong> para fazer algo importante/lazer consciente, e guardar/investir <strong>${formatCurrency(extraIncome * 0.3)}</strong> para sua liberdade financeira.`
-                        : (topCatPercent > 35 
-                            ? `A categoria <strong>${typeof sanitizeString === 'function' ? sanitizeString(topCatName || '') : (topCatName || '')}</strong> consome ${topCatPercent}% do seu orçamento. Reduzir 15% nela liberará cerca de <strong>${formatCurrency(topCatAmount * 0.15)}</strong> para seus aportes!`
-                            : `Mantenha suas reservas e invista continuamente os proventos recebidos para acelerar a bola de neve da liberdade financeira!`)}
+                    ${mobReserveUsed > 0
+                        ? `Neste mês você precisou utilizar <strong>${formatCurrency(mobReserveUsed)}</strong> do Caixa Reserva (saldo atual: <strong>${formatCurrency(mobReserveBal)}</strong>). Quando houver sobra operacional, priorize recompor sua reserva.`
+                        : (mobReserveDep > 0
+                            ? `Você guardou <strong>${formatCurrency(mobReserveDep)}</strong> no Caixa Reserva neste mês, somando <strong>${formatCurrency(mobReserveBal)}</strong> para cobrir eventuais meses negativos.`
+                            : (consecutiveNegMob >= 2
+                                ? `Atenção: <strong>${consecutiveNegMob} meses seguidos no negativo</strong>. ${mobReserveBal > 0 ? `Você tem <strong>${formatCurrency(mobReserveBal)}</strong> no Caixa Reserva para cobrir parte desse déficit.` : `Nos meses positivos, separe uma sobra para formar seu Caixa Reserva.`}`
+                                : (extraIncome > 0 
+                                    ? `Você recebeu <strong>${formatCurrency(extraIncome)}</strong> em bicos e extras! Sugestão 40/30/30: adiantar <strong>${formatCurrency(extraIncome * 0.4)}</strong> em empréstimos ou dívidas, reservar <strong>${formatCurrency(extraIncome * 0.3)}</strong> para fazer algo importante/lazer consciente, e guardar/investir <strong>${formatCurrency(extraIncome * 0.3)}</strong> para sua liberdade financeira.`
+                                    : (topCatPercent > 35 
+                                        ? `A categoria <strong>${typeof sanitizeString === 'function' ? sanitizeString(topCatName || '') : (topCatName || '')}</strong> consome ${topCatPercent}% do seu orçamento. Reduzir 15% nela liberará cerca de <strong>${formatCurrency(topCatAmount * 0.15)}</strong> para seus aportes!`
+                                        : (savings > 0
+                                            ? `Este mês tem sobra operacional de <strong>${formatCurrency(savings)}</strong>. Guarde parte no Caixa Reserva (atual: <strong>${formatCurrency(mobReserveBal)}</strong>) ou reforce seus aportes!`
+                                            : `Mantenha seu Caixa Reserva (<strong>${formatCurrency(mobReserveBal)}</strong>) e invista continuamente os proventos recebidos para acelerar sua liberdade financeira!`)))))}
                 </div>
             </div>
         </div>
     `;
 
+    const mobInvestBadgeTarget = mobInvMonth.opsCount > 0 ? mobInvMonth.net : (totalAportes + totalDividends);
     if (window.TonuMobileUI && typeof window.TonuMobileUI.animateValue === 'function') {
         window.TonuMobileUI.animateValue(document.getElementById('mobHealthScoreVal'), finalScoreMob, v => String(Math.round(v)));
         if (!isBalanceHidden) {
-            window.TonuMobileUI.animateValue(document.getElementById('mobInsightSavingsVal'), Math.max(0, savings), formatCurrency);
+            window.TonuMobileUI.animateValue(document.getElementById('mobInsightSavingsVal'), savings, formatCurrency);
             window.TonuMobileUI.animateValue(document.getElementById('mobInsightTopCatVal'), topCatAmount, formatCurrency);
             if (pendingBillsAmount > 0) {
                 window.TonuMobileUI.animateValue(document.getElementById('mobInsightPendingBillsVal'), pendingBillsAmount, formatCurrency);
             }
-            window.TonuMobileUI.animateValue(document.getElementById('mobInsightInvestTotalVal'), totalAportes + totalDividends, formatCurrency);
+            window.TonuMobileUI.animateValue(document.getElementById('mobInsightInvestTotalVal'), mobInvestBadgeTarget, formatCurrency);
             window.TonuMobileUI.animateValue(document.getElementById('mobInsightExtraVal'), extraIncome, formatCurrency);
         }
     }
@@ -2901,7 +2998,40 @@ function _buildMobileClientSummary() {
             };
         });
 
+        const selDate = getSelectedMonthDate();
+        const selYear = selDate.getFullYear();
+        const selMo = selDate.getMonth();
+        const selMonthPrefix = `${selYear}-${String(selMo + 1).padStart(2, '0')}`;
+        const selLastDayNum = new Date(selYear, selMo + 1, 0).getDate();
+        const selFirstDay = `${selMonthPrefix}-01`;
+        const selLastDay = `${selMonthPrefix}-${String(selLastDayNum).padStart(2, '0')}`;
+        const uid = currentUser?.id || 'demo';
+
+        const reserveSummary = (window.TonuReserve && typeof window.TonuReserve.getSummaryForAI === 'function')
+            ? window.TonuReserve.getSummaryForAI(selMonthPrefix, uid)
+            : null;
+
+        let invLaunchesSummary = null;
+        if (window.TonuInvestmentsAnalytics && typeof window.TonuInvestmentsAnalytics.getMonthInvestmentSummary === 'function') {
+            const invList = window.allInvestments || allInvestments || [];
+            const mInv = window.TonuInvestmentsAnalytics.getMonthInvestmentSummary(invList, selFirstDay, selLastDay, uid === 'demo');
+            const d90 = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+            const inv90 = window.TonuInvestmentsAnalytics.getMonthInvestmentSummary(invList, d90, selLastDay, uid === 'demo');
+            invLaunchesSummary = {
+                month_key: selMonthPrefix,
+                month_buys: mInv.compras,
+                month_sells: mInv.vendas,
+                month_net_invested: mInv.net,
+                month_operations_count: mInv.opsCount,
+                last_90d_buys: inv90.compras,
+                last_90d_sells: inv90.vendas,
+                last_90d_net_invested: inv90.net,
+                custody_total: Math.round((Number(window.totalAportes || 0)) * 100) / 100
+            };
+        }
+
         return {
+            reference_month: selMonthPrefix,
             total_income: Math.round(totalIncome * 100) / 100,
             total_expense: Math.round(totalExpense * 100) / 100,
             transactions_count: txs.length,
@@ -2909,7 +3039,9 @@ function _buildMobileClientSummary() {
             pending_bills_total: Math.round(pendingBillsTotal * 100) / 100,
             top_categories: topCategories,
             goals_count: goalsList.length,
-            goals_progress: goalsProgress
+            goals_progress: goalsProgress,
+            ...(reserveSummary ? { reserve_cash: reserveSummary } : {}),
+            ...(invLaunchesSummary ? { investment_launches: invLaunchesSummary } : {})
         };
     } catch {
         return null;
@@ -3225,11 +3357,20 @@ function _bindMobileInsightsInteractions() {
     if (!document.body?.dataset?.mobInsightsDelegated) {
         if (document.body) document.body.dataset.mobInsightsDelegated = '1';
         document.addEventListener('click', (e) => {
+            const reserveRow = e.target.closest?.('.is-clickable-reserve');
+            if (reserveRow && window.TonuReserve && typeof window.TonuReserve.openModal === 'function') {
+                window.TonuReserve.openModal();
+                return;
+            }
             const card = e.target.closest?.('.mob-action-card[data-href]');
             if (card) {
                 const href = card.getAttribute('data-href');
                 if (href) window.location.href = href;
             }
+        });
+        window.addEventListener('tonu:reserveChanged', () => {
+            renderMobileInsights();
+            loadAIInsights(false).catch(() => {});
         });
     }
 }

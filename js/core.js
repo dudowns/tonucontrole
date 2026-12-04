@@ -948,6 +948,10 @@ function toggleSidebar() {
     if (!isDrawerViewport) {
         try {
             localStorage.setItem(TONU_SIDEBAR_STORAGE_KEY, willOpen ? '0' : '1');
+            if (uid && uid !== 'demo' && !_hydratedUsers[uid]) {
+                _hydratedUsers[uid] = true;
+                hydrateFromCacheOrCloud(uid).then(function () { refreshUI(); }).catch(function () {});
+            }
         } catch (_) {}
     }
 
@@ -3613,6 +3617,13 @@ function closeAnyActiveModal() {
         closed = true;
     }
 
+    // Fecha Caixa Reserva se aberto
+    const reserveModal = document.getElementById('tonuReserveModal');
+    if (reserveModal && reserveModal.classList.contains('active') && window.TonuReserve && typeof window.TonuReserve.closeModal === 'function') {
+        window.TonuReserve.closeModal();
+        closed = true;
+    }
+
     // Procura modais visíveis
     const modalOverlays = document.querySelectorAll('.modal-overlay:not(.hidden), .modal-overlay.active, .modal-overlay.show, .mobile-modal-overlay.active');
     modalOverlays.forEach(overlay => {
@@ -4093,13 +4104,1073 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     }
 })();
 
+// ============================================
+// ANÁLISE MENSAL DE INVESTIMENTOS (TELA DE INVESTIMENTOS)
+// ============================================
+(function () {
+    function round2(n) {
+        return Math.round((Number(n) || 0) * 100) / 100;
+    }
+
+    function parseInvestmentAmount(val) {
+        if (val === null || val === undefined || val === '') return 0;
+        if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+        var s = String(val).replace(/[R$\s]/gi, '').trim();
+        if (s.indexOf(',') !== -1 && s.indexOf('.') !== -1) {
+            s = s.replace(/\./g, '').replace(',', '.');
+        } else if (s.indexOf(',') !== -1) {
+            s = s.replace(',', '.');
+        }
+        var n = parseFloat(s);
+        return Number.isFinite(n) ? n : 0;
+    }
+
+    function normDate(raw) {
+        if (!raw) return '';
+        var s = String(raw).trim();
+        var m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (m) return m[1];
+        return s.slice(0, 10);
+    }
+
+    function getMonthInvestmentSummary(investments, firstDayStr, lastDayStr, isDemoUser) {
+        var list = Array.isArray(investments) ? investments : [];
+        var fDay = normDate(firstDayStr);
+        var lDay = normDate(lastDayStr);
+        var compras = 0;
+        var vendas = 0;
+        var comprasCount = 0;
+        var vendasCount = 0;
+        var tickersSet = new Set();
+
+        for (var i = 0; i < list.length; i++) {
+            var item = list[i];
+            if (!item) continue;
+            if (!isDemoUser && (item.is_demo === true || String(item.id || '').indexOf('demo-') === 0)) {
+                continue;
+            }
+            var dStr = normDate(item.date || item.created_at);
+            if (!dStr) continue;
+            if (fDay && dStr < fDay) continue;
+            if (lDay && dStr > lDay) continue;
+
+            var qty = parseInvestmentAmount(item.quantity);
+            var unit = parseInvestmentAmount(item.unit_price !== undefined ? item.unit_price : item.price);
+            var total = parseInvestmentAmount(item.total_value !== undefined ? item.total_value : item.amount);
+            if (total <= 0 && qty > 0 && unit > 0) {
+                total = qty * unit;
+            }
+            if (total <= 0) continue;
+
+            var tType = String(item.type || '').toLowerCase();
+            var ticker = String(item.ticker || '').toUpperCase().trim();
+            if (ticker) tickersSet.add(ticker);
+
+            if (tType.indexOf('compra') !== -1 || tType.indexOf('buy') !== -1) {
+                compras += total;
+                comprasCount += 1;
+            } else if (tType.indexOf('venda') !== -1 || tType.indexOf('sell') !== -1) {
+                vendas += total;
+                vendasCount += 1;
+            }
+        }
+
+        compras = round2(compras);
+        vendas = round2(vendas);
+        return {
+            compras: compras,
+            vendas: vendas,
+            net: round2(compras - vendas),
+            comprasCount: comprasCount,
+            vendasCount: vendasCount,
+            opsCount: comprasCount + vendasCount,
+            tickers: Array.from(tickersSet)
+        };
+    }
+
+    function isStatementInvestmentTx(tx, categoriesList) {
+        if (!tx || tx.type !== 'expense') return false;
+        var desc = String(tx.description || '').toLowerCase();
+        var catName = '';
+        if (tx.categories && tx.categories.name) {
+            catName = String(tx.categories.name);
+        } else if (tx.category) {
+            catName = String(tx.category);
+        } else if (tx.category_id && Array.isArray(categoriesList)) {
+            for (var i = 0; i < categoriesList.length; i++) {
+                if (String(categoriesList[i].id) === String(tx.category_id)) {
+                    catName = String(categoriesList[i].name || '');
+                    break;
+                }
+            }
+        }
+        var c = catName.toLowerCase();
+        return (
+            c.indexOf('investiment') !== -1 ||
+            c.indexOf('aporte') !== -1 ||
+            c.indexOf('reserva') !== -1 ||
+            c.indexOf('poupan') !== -1 ||
+            desc.indexOf('guardar') !== -1 ||
+            desc.indexOf('aporte') !== -1 ||
+            desc.indexOf('tesouro') !== -1 ||
+            desc.indexOf('cdb') !== -1
+        );
+    }
+
+    function parseTxMonthAndAmount(tx) {
+        if (!tx) return null;
+        if (tx.paid === false || tx.paid === 'false' || tx.paid === 0) return null;
+        if (tx.is_bill && tx.paid !== true && tx.paid !== 'true' && tx.paid !== 1) return null;
+        var amt = Math.abs(parseInvestmentAmount(tx.amount));
+        if (!Number.isFinite(amt) || amt <= 0) return null;
+        var dStr = normDate(tx.date || tx.due_date || tx.created_at);
+        if (!dStr || dStr.length < 7) return null;
+        return {
+            monthKey: dStr.slice(0, 7),
+            type: tx.type,
+            amount: amt
+        };
+    }
+
+    function shiftMonthKey(monthKey, deltaMonths) {
+        var parts = String(monthKey || '').split('-');
+        var yr = parseInt(parts[0], 10);
+        var mo = parseInt(parts[1], 10);
+        if (!Number.isFinite(yr) || !Number.isFinite(mo)) return '';
+        var d = new Date(Date.UTC(yr, mo - 1 + deltaMonths, 1));
+        return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+    }
+
+    function computeConsecutiveNegativeMonths(transactions, targetMonthKey, maxLookback) {
+        var list = Array.isArray(transactions) ? transactions : [];
+        var lookback = Math.max(2, Math.min(12, Number(maxLookback) || 6));
+        var target = String(targetMonthKey || '').slice(0, 7);
+        if (!target) {
+            var now = new Date();
+            target = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        }
+
+        var byMonth = {};
+        for (var i = 0; i < list.length; i++) {
+            var parsed = parseTxMonthAndAmount(list[i]);
+            if (!parsed) continue;
+            if (!byMonth[parsed.monthKey]) {
+                byMonth[parsed.monthKey] = { income: 0, expense: 0, hasActivity: false };
+            }
+            if (parsed.type === 'income') {
+                byMonth[parsed.monthKey].income += parsed.amount;
+                byMonth[parsed.monthKey].hasActivity = true;
+            } else if (parsed.type === 'expense') {
+                byMonth[parsed.monthKey].expense += parsed.amount;
+                byMonth[parsed.monthKey].hasActivity = true;
+            }
+        }
+
+        var currentIncludingStreak = 0;
+        for (var offset = 0; offset < lookback; offset++) {
+            var mk = shiftMonthKey(target, -offset);
+            var mData = byMonth[mk];
+            if (!mData || !mData.hasActivity) break;
+            if (round2(mData.income - mData.expense) < 0) {
+                currentIncludingStreak += 1;
+            } else {
+                break;
+            }
+        }
+
+        var closedStreak = 0;
+        for (var offsetPrev = 1; offsetPrev <= lookback; offsetPrev++) {
+            var mkPrev = shiftMonthKey(target, -offsetPrev);
+            var mDataPrev = byMonth[mkPrev];
+            if (!mDataPrev || !mDataPrev.hasActivity) break;
+            if (round2(mDataPrev.income - mDataPrev.expense) < 0) {
+                closedStreak += 1;
+            } else {
+                break;
+            }
+        }
+
+        var curEntry = byMonth[target];
+        var prevKey = shiftMonthKey(target, -1);
+        var prevEntry = byMonth[prevKey];
+        return {
+            targetMonthKey: target,
+            consecutiveNegativeMonths: Math.max(currentIncludingStreak, closedStreak),
+            currentIncludingNegativeStreak: currentIncludingStreak,
+            closedNegativeStreak: closedStreak,
+            currentMonthOperationalBalance: curEntry ? round2(curEntry.income - curEntry.expense) : null,
+            prevMonthOperationalBalance: prevEntry ? round2(prevEntry.income - prevEntry.expense) : null
+        };
+    }
+
+    var api = {
+        parseInvestmentAmount: parseInvestmentAmount,
+        getMonthInvestmentSummary: getMonthInvestmentSummary,
+        isStatementInvestmentTx: isStatementInvestmentTx,
+        computeConsecutiveNegativeMonths: computeConsecutiveNegativeMonths
+    };
+
+    if (typeof window !== 'undefined') window.TonuInvestmentsAnalytics = api;
+    if (typeof globalThis !== 'undefined') globalThis.TonuInvestmentsAnalytics = api;
+})();
+
+// ============================================
+// CAIXA RESERVA COMPARTILHADO (DESKTOP & MOBILE)
+// ============================================
+(function () {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    var STORAGE_PREFIX = 'tonu_reserve_cash_v1_';
+    var CLOUD_PROBE_KEY = 'tonu_reserve_cloud_supported_v1';
+    var MAX_HISTORY_ITEMS = 120;
+    var _cloudSupported = null;
+    var _cloudSyncInFlight = false;
+    var _operationalCtx = null;
+    var _activeTab = 'deposit';
+    var _hydratedUsers = {};
+
+    try {
+        var cachedProbe = sessionStorage.getItem(CLOUD_PROBE_KEY);
+        if (cachedProbe === 'true') _cloudSupported = true;
+        else if (cachedProbe === 'false') _cloudSupported = false;
+    } catch (_) {}
+
+    function round2(n) {
+        return Math.round((Number(n) || 0) * 100) / 100;
+    }
+
+    function fmtCur(v) {
+        if (typeof window.formatCurrency === 'function') return window.formatCurrency(v);
+        var num = Number(v) || 0;
+        try {
+            return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        } catch (_) {
+            return 'R$ ' + num.toFixed(2).replace('.', ',');
+        }
+    }
+
+    function escHtml(str) {
+        if (typeof window.sanitizeString === 'function') return window.sanitizeString(String(str || ''));
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function todayISO() {
+        if (typeof window.getToday === 'function') return window.getToday();
+        try {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/Sao_Paulo',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(new Date());
+        } catch (_) {
+            return new Date().toISOString().slice(0, 10);
+        }
+    }
+
+    function resolveUserId(explicitUid) {
+        if (explicitUid) return String(explicitUid);
+        if (window.currentUser && window.currentUser.id) return String(window.currentUser.id);
+        try {
+            var su = sessionStorage.getItem('tonu_user');
+            if (su) {
+                var ps = JSON.parse(su);
+                var u1 = ps.user || ps;
+                if (u1 && u1.id) return String(u1.id);
+            }
+        } catch (_) {}
+        try {
+            var off = localStorage.getItem('tonu_offline_session');
+            if (off) {
+                var po = JSON.parse(off);
+                var u2 = po.user || po;
+                if (u2 && u2.id) return String(u2.id);
+            }
+        } catch (_) {}
+        return 'demo';
+    }
+
+    function normalizeState(raw) {
+        var obj = raw && typeof raw === 'object' ? raw : {};
+        var bal = Number(obj.balance);
+        if (!Number.isFinite(bal) || bal < 0) bal = 0;
+        var hist = Array.isArray(obj.history) ? obj.history : [];
+        var cleanHist = [];
+        for (var i = 0; i < hist.length && cleanHist.length < MAX_HISTORY_ITEMS; i++) {
+            var h = hist[i];
+            if (!h || typeof h !== 'object') continue;
+            var hType = (h.type === 'deposit' || h.type === 'withdraw' || h.type === 'adjust') ? h.type : 'adjust';
+            var hAmt = Number(h.amount);
+            if (!Number.isFinite(hAmt) || hAmt < 0) continue;
+            var hDate = String(h.date || '').slice(0, 10) || todayISO();
+            var mKey = String(h.monthKey || hDate.slice(0, 7)).slice(0, 7);
+            cleanHist.push({
+                id: String(h.id || ('res-' + i + '-' + Date.now())),
+                type: hType,
+                amount: round2(hAmt),
+                previousBalance: round2(Math.max(0, Number(h.previousBalance) || 0)),
+                newBalance: round2(Math.max(0, Number(h.newBalance) || 0)),
+                monthKey: mKey,
+                date: hDate,
+                note: String(h.note || '').trim().slice(0, 120),
+                createdAt: String(h.createdAt || new Date().toISOString())
+            });
+        }
+        return {
+            balance: round2(bal),
+            updatedAt: obj.updatedAt ? String(obj.updatedAt) : null,
+            history: cleanHist
+        };
+    }
+
+    function getState(uid) {
+        var id = resolveUserId(uid);
+        try {
+            var raw = localStorage.getItem(STORAGE_PREFIX + id);
+            if (raw) return normalizeState(JSON.parse(raw));
+        } catch (_) {}
+        return { balance: 0, updatedAt: null, history: [] };
+    }
+
+    function isPrivacyHidden() {
+        try {
+            return localStorage.getItem('tonu_hide_balance') === 'true';
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function invalidateAiInsightsCacheForUser(uid) {
+        var prefixes = ['tonu_ai_insights_v4_', 'tonu_ai_insights_v3_'];
+        for (var i = 0; i < prefixes.length; i++) {
+            var k = prefixes[i] + uid;
+            try { sessionStorage.removeItem(k); } catch (_) {}
+            try { localStorage.removeItem(k); } catch (_) {}
+        }
+    }
+
+    function syncReserveToCloud(state, uid) {
+        if (!uid || uid === 'demo' || _cloudSupported === false || _cloudSyncInFlight) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        if (!window.supabaseClient) return;
+
+        _cloudSyncInFlight = true;
+        window.supabaseClient
+            .from('profiles')
+            .update({ reserve_data: state, updated_at: new Date().toISOString() })
+            .eq('id', uid)
+            .then(function (res) {
+                if (res && res.error) {
+                    var msg = String(res.error.message || '');
+                    var code = String(res.error.code || '');
+                    if (code === '42703' || code === 'PGRST204' || msg.indexOf('reserve_data') !== -1) {
+                        _cloudSupported = false;
+                        try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'false'); } catch (_) {}
+                    }
+                } else {
+                    _cloudSupported = true;
+                    try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'true'); } catch (_) {}
+                }
+            })
+            .catch(function () {})
+            .finally(function () {
+                _cloudSyncInFlight = false;
+            });
+    }
+
+    function saveState(state, uid, options) {
+        var id = resolveUserId(uid);
+        var normalized = normalizeState(state);
+        if (!normalized.updatedAt) {
+            normalized.updatedAt = new Date().toISOString();
+        }
+        try {
+            localStorage.setItem(STORAGE_PREFIX + id, JSON.stringify(normalized));
+        } catch (_) {}
+
+        if (window.tonuSync && typeof window.tonuSync.setEntityCache === 'function') {
+            try { window.tonuSync.setEntityCache('reserve_cash_' + id, normalized).catch(function () {}); } catch (_) {}
+        }
+
+        if (!options || options.skipCloud !== true) {
+            syncReserveToCloud(normalized, id);
+        }
+
+        invalidateAiInsightsCacheForUser(id);
+        refreshUI();
+
+        try {
+            if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                window.dispatchEvent(new CustomEvent('tonu:reserveChanged', {
+                    detail: { userId: id, state: normalized }
+                }));
+            }
+        } catch (_) {}
+
+        return normalized;
+    }
+
+    async function hydrateFromCacheOrCloud(uid) {
+        var id = resolveUserId(uid);
+        if (!id || id === 'demo') return getState(id);
+        var local = getState(id);
+
+        if ((!local.updatedAt && local.history.length === 0) && window.tonuSync && typeof window.tonuSync.getEntityCache === 'function') {
+            try {
+                var idbState = await window.tonuSync.getEntityCache('reserve_cash_' + id);
+                if (idbState && typeof idbState === 'object') {
+                    local = normalizeState(idbState);
+                    saveState(local, id, { skipCloud: true });
+                }
+            } catch (_) {}
+        }
+
+        if (_cloudSupported !== false && window.supabaseClient && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+            try {
+                var res = await window.supabaseClient
+                    .from('profiles')
+                    .select('reserve_data')
+                    .eq('id', id)
+                    .maybeSingle();
+
+                if (res && res.error) {
+                    var msg = String(res.error.message || '');
+                    var code = String(res.error.code || '');
+                    if (code === '42703' || code === 'PGRST204' || msg.indexOf('reserve_data') !== -1) {
+                        _cloudSupported = false;
+                        try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'false'); } catch (_) {}
+                    }
+                } else if (res && res.data) {
+                    _cloudSupported = true;
+                    try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'true'); } catch (_) {}
+                    if (res.data.reserve_data && typeof res.data.reserve_data === 'object') {
+                        var remote = normalizeState(res.data.reserve_data);
+                        var remoteTs = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
+                        var localTs = local.updatedAt ? Date.parse(local.updatedAt) : 0;
+                        if (remoteTs > localTs && (remote.balance > 0 || remote.history.length > 0)) {
+                            local = saveState(remote, id, { skipCloud: true });
+                        } else if (localTs > remoteTs && (local.balance > 0 || local.history.length > 0)) {
+                            syncReserveToCloud(local, id);
+                        }
+                    }
+                }
+            } catch (_) {}
+        }
+
+        _hydratedUsers[id] = true;
+        return local;
+    }
+
+    function getBalance(uid) {
+        return getState(uid).balance;
+    }
+
+    function getMonthStats(monthKey, uid) {
+        var st = getState(uid);
+        var targetMonth = String(monthKey || todayISO().slice(0, 7)).slice(0, 7);
+        var monthDeposited = 0;
+        var monthUsed = 0;
+        var movements = [];
+
+        for (var i = 0; i < st.history.length; i++) {
+            var h = st.history[i];
+            var hMonth = String(h.monthKey || (h.date ? h.date.slice(0, 7) : '')).slice(0, 7);
+            if (hMonth !== targetMonth) continue;
+            movements.push(h);
+            if (h.type === 'deposit') monthDeposited += Number(h.amount || 0);
+            else if (h.type === 'withdraw') monthUsed += Number(h.amount || 0);
+        }
+
+        monthDeposited = round2(monthDeposited);
+        monthUsed = round2(monthUsed);
+        return {
+            monthKey: targetMonth,
+            balance: st.balance,
+            monthDeposited: monthDeposited,
+            monthUsed: monthUsed,
+            netMonthFlow: round2(monthDeposited - monthUsed),
+            movements: movements
+        };
+    }
+
+    function makeEntryId() {
+        if (typeof window.genUuid === 'function') return window.genUuid();
+        return 'res-' + Date.now() + '-' + Math.floor(Math.random() * 100000);
+    }
+
+    function deposit(amount, note, dateStr, uid) {
+        var val = round2(amount);
+        if (!Number.isFinite(val) || val <= 0) {
+            return { ok: false, error: 'Informe um valor válido maior que zero.' };
+        }
+        var id = resolveUserId(uid);
+        var st = getState(id);
+        var dStr = String(dateStr || todayISO()).slice(0, 10);
+        var prev = st.balance;
+        var next = round2(prev + val);
+        var entry = {
+            id: makeEntryId(),
+            type: 'deposit',
+            amount: val,
+            previousBalance: prev,
+            newBalance: next,
+            monthKey: dStr.slice(0, 7),
+            date: dStr,
+            note: String(note || 'Guardado no Caixa Reserva').trim().slice(0, 120),
+            createdAt: new Date().toISOString()
+        };
+        st.balance = next;
+        st.updatedAt = entry.createdAt;
+        st.history.unshift(entry);
+        if (st.history.length > MAX_HISTORY_ITEMS) st.history.length = MAX_HISTORY_ITEMS;
+        var saved = saveState(st, id);
+        return { ok: true, state: saved, entry: entry };
+    }
+
+    function withdraw(amount, note, dateStr, uid) {
+        var val = round2(amount);
+        if (!Number.isFinite(val) || val <= 0) {
+            return { ok: false, error: 'Informe um valor válido maior que zero.' };
+        }
+        var id = resolveUserId(uid);
+        var st = getState(id);
+        if (st.balance <= 0) {
+            return { ok: false, error: 'Seu Caixa Reserva está zerado no momento.' };
+        }
+        if (val > st.balance + 0.001) {
+            return { ok: false, error: 'Valor maior que o saldo disponível na reserva (' + fmtCur(st.balance) + ').' };
+        }
+        var dStr = String(dateStr || todayISO()).slice(0, 10);
+        var prev = st.balance;
+        var next = round2(Math.max(0, prev - val));
+        var entry = {
+            id: makeEntryId(),
+            type: 'withdraw',
+            amount: val,
+            previousBalance: prev,
+            newBalance: next,
+            monthKey: dStr.slice(0, 7),
+            date: dStr,
+            note: String(note || 'Utilizado do Caixa Reserva').trim().slice(0, 120),
+            createdAt: new Date().toISOString()
+        };
+        st.balance = next;
+        st.updatedAt = entry.createdAt;
+        st.history.unshift(entry);
+        if (st.history.length > MAX_HISTORY_ITEMS) st.history.length = MAX_HISTORY_ITEMS;
+        var saved = saveState(st, id);
+        return { ok: true, state: saved, entry: entry };
+    }
+
+    function adjust(newBalance, note, dateStr, uid) {
+        var val = round2(newBalance);
+        if (!Number.isFinite(val) || val < 0) {
+            return { ok: false, error: 'Informe um saldo válido (zero ou positivo).' };
+        }
+        var id = resolveUserId(uid);
+        var st = getState(id);
+        var dStr = String(dateStr || todayISO()).slice(0, 10);
+        var prev = st.balance;
+        var entry = {
+            id: makeEntryId(),
+            type: 'adjust',
+            amount: val,
+            previousBalance: prev,
+            newBalance: val,
+            monthKey: dStr.slice(0, 7),
+            date: dStr,
+            note: String(note || 'Ajuste de saldo da reserva').trim().slice(0, 120),
+            createdAt: new Date().toISOString()
+        };
+        st.balance = val;
+        st.updatedAt = entry.createdAt;
+        st.history.unshift(entry);
+        if (st.history.length > MAX_HISTORY_ITEMS) st.history.length = MAX_HISTORY_ITEMS;
+        var saved = saveState(st, id);
+        return { ok: true, state: saved, entry: entry };
+    }
+
+    function removeEntry(entryId, uid) {
+        var id = resolveUserId(uid);
+        var st = getState(id);
+        var idx = -1;
+        for (var i = 0; i < st.history.length; i++) {
+            if (st.history[i].id === entryId) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx === -1) return { ok: false };
+        var removed = st.history[idx];
+        st.history.splice(idx, 1);
+
+        if (removed.type === 'deposit') {
+            st.balance = round2(Math.max(0, st.balance - removed.amount));
+        } else if (removed.type === 'withdraw') {
+            st.balance = round2(st.balance + removed.amount);
+        } else if (removed.type === 'adjust' && idx === 0) {
+            st.balance = round2(Math.max(0, removed.previousBalance || 0));
+        }
+        st.updatedAt = new Date().toISOString();
+        var saved = saveState(st, id);
+        return { ok: true, state: saved };
+    }
+
+    function setOperationalContext(ctx) {
+        if (!ctx || typeof ctx !== 'object') return;
+        _operationalCtx = {
+            monthKey: String(ctx.monthKey || todayISO().slice(0, 7)).slice(0, 7),
+            monthLabel: String(ctx.monthLabel || '').slice(0, 40),
+            income: round2(ctx.income || 0),
+            expense: round2(ctx.expense || 0),
+            operationalBalance: round2(ctx.operationalBalance || 0),
+            consecutiveNegativeMonths: Math.max(0, Math.round(Number(ctx.consecutiveNegativeMonths) || 0))
+        };
+        try {
+            var uid = resolveUserId(ctx.userId);
+            if (_operationalCtx.monthKey) {
+                var histKey = 'tonu_month_op_history_' + uid;
+                var raw = localStorage.getItem(histKey);
+                var map = raw ? JSON.parse(raw) : {};
+                if (map && typeof map === 'object') {
+                    map[_operationalCtx.monthKey] = _operationalCtx.operationalBalance;
+                    localStorage.setItem(histKey, JSON.stringify(map));
+                }
+            }
+        } catch (_) {}
+    }
+
+    function getSummaryForAI(monthKey, uid) {
+        var id = resolveUserId(uid);
+        var targetMonth = String(monthKey || (_operationalCtx && _operationalCtx.monthKey) || todayISO().slice(0, 7)).slice(0, 7);
+        var stats = getMonthStats(targetMonth, id);
+        var opBal = _operationalCtx && _operationalCtx.monthKey === targetMonth
+            ? _operationalCtx.operationalBalance
+            : 0;
+        var consecNeg = _operationalCtx ? _operationalCtx.consecutiveNegativeMonths : 0;
+        return {
+            balance: stats.balance,
+            month_key: targetMonth,
+            month_deposited: stats.monthDeposited,
+            month_used: stats.monthUsed,
+            operational_balance: opBal,
+            consecutive_negative_months: consecNeg
+        };
+    }
+
+    function mountWidgets() {
+        if (typeof document === 'undefined') return;
+
+        // 1. Desktop Sidebar Footer (logo acima do perfil da pessoa logada)
+        var sidebarFooter = typeof document.querySelector === 'function' ? document.querySelector('.sidebar-footer') : null;
+        if (sidebarFooter && !document.getElementById('tonuDesktopReserveBtn') && typeof document.createElement === 'function') {
+            var userProfileEl = document.getElementById('sidebarUserProfile');
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'tonuDesktopReserveBtn';
+            btn.className = 'tonu-sidebar-reserve-btn';
+            btn.setAttribute('title', 'Abrir e gerenciar Caixa Reserva');
+            btn.setAttribute('aria-label', 'Caixa Reserva');
+            btn.innerHTML =
+                '<span class="tonu-sidebar-reserve-icon" aria-hidden="true"><i class="fas fa-wallet"></i></span>' +
+                '<span class="tonu-sidebar-reserve-info">' +
+                    '<span class="tonu-sidebar-reserve-label">Caixa Reserva</span>' +
+                    '<span class="tonu-sidebar-reserve-val" id="tonuDesktopReserveVal" data-sensitive>R$ 0,00</span>' +
+                '</span>' +
+                '<i class="fas fa-chevron-right tonu-sidebar-reserve-caret" aria-hidden="true"></i>';
+            btn.addEventListener('click', function () { openModal(); });
+
+            if (userProfileEl && userProfileEl.parentNode === sidebarFooter && typeof sidebarFooter.insertBefore === 'function') {
+                sidebarFooter.insertBefore(btn, userProfileEl);
+            } else if (typeof sidebarFooter.appendChild === 'function') {
+                sidebarFooter.appendChild(btn);
+            }
+        }
+
+        // 2. Mobile Topbar (ao lado da saudação / logo abaixo da foto da pessoa logada)
+        var mobileTopbar = typeof document.querySelector === 'function' ? document.querySelector('.mobile-topbar') : null;
+        if (mobileTopbar && !document.getElementById('tonuMobileReserveChip') && typeof document.createElement === 'function') {
+            var greetingEl = mobileTopbar.querySelector('.greeting');
+            var chip = document.createElement('button');
+            chip.type = 'button';
+            chip.id = 'tonuMobileReserveChip';
+            chip.className = 'tonu-mobile-reserve-chip';
+            chip.setAttribute('title', 'Abrir Caixa Reserva');
+            chip.setAttribute('aria-label', 'Caixa Reserva');
+            chip.innerHTML =
+                '<i class="fas fa-wallet" aria-hidden="true"></i>' +
+                '<span class="tonu-mobile-reserve-title">Reserva</span>' +
+                '<strong id="tonuMobileReserveVal" data-sensitive>R$ 0,00</strong>';
+            chip.addEventListener('click', function () { openModal(); });
+
+            if (greetingEl && greetingEl.parentNode === mobileTopbar && typeof mobileTopbar.insertBefore === 'function') {
+                var rowWrap = document.createElement('div');
+                rowWrap.className = 'tonu-mobile-subbar';
+                mobileTopbar.insertBefore(rowWrap, greetingEl);
+                rowWrap.appendChild(greetingEl);
+                rowWrap.appendChild(chip);
+            } else if (typeof mobileTopbar.appendChild === 'function') {
+                mobileTopbar.appendChild(chip);
+            }
+        }
+
+        refreshUI();
+    }
+
+    function refreshUI() {
+        if (typeof document === 'undefined') return;
+        var bal = getBalance();
+        var hidden = isPrivacyHidden();
+        var displayVal = hidden ? '••••••' : fmtCur(bal);
+
+        var desktopValEl = document.getElementById('tonuDesktopReserveVal');
+        if (desktopValEl) {
+            desktopValEl.textContent = displayVal;
+        }
+        var mobileValEl = document.getElementById('tonuMobileReserveVal');
+        if (mobileValEl) {
+            mobileValEl.textContent = displayVal;
+        }
+
+        var desktopBtn = document.getElementById('tonuDesktopReserveBtn');
+        if (desktopBtn && desktopBtn.classList) {
+            desktopBtn.classList.toggle('is-empty', bal <= 0);
+        }
+        var mobileChip = document.getElementById('tonuMobileReserveChip');
+        if (mobileChip && mobileChip.classList) {
+            mobileChip.classList.toggle('is-empty', bal <= 0);
+        }
+    }
+
+    function renderModalBody() {
+        var modal = document.getElementById('tonuReserveModal');
+        if (!modal) return;
+        var id = resolveUserId();
+        var st = getState(id);
+        var hidden = isPrivacyHidden();
+        var mKey = (_operationalCtx && _operationalCtx.monthKey) || todayISO().slice(0, 7);
+        var monthStats = getMonthStats(mKey, id);
+
+        var balEl = modal.querySelector('#tonuReserveModalBalance');
+        if (balEl) balEl.textContent = hidden ? '••••••' : fmtCur(st.balance);
+
+        var statsEl = modal.querySelector('#tonuReserveModalMonthStats');
+        if (statsEl) {
+            var parts = [];
+            if (monthStats.monthDeposited > 0) parts.push('Guardado no mês: +' + fmtCur(monthStats.monthDeposited));
+            if (monthStats.monthUsed > 0) parts.push('Utilizado no mês: -' + fmtCur(monthStats.monthUsed));
+            statsEl.textContent = parts.length > 0 ? parts.join(' · ') : 'Sem movimentações na reserva neste mês';
+        }
+
+        var ctxBox = modal.querySelector('#tonuReserveOperationalBox');
+        if (ctxBox) {
+            if (_operationalCtx) {
+                var opBal = _operationalCtx.operationalBalance;
+                var html = '';
+                if (opBal < 0) {
+                    var deficit = Math.abs(opBal);
+                    var canCover = Math.min(st.balance, deficit);
+                    html += '<div class="tonu-reserve-ctx is-deficit">';
+                    html += '<div class="tonu-reserve-ctx-text">';
+                    html += '<strong>Saldo operacional negativo (' + escHtml(fmtCur(opBal)) + ')</strong>';
+                    if (_operationalCtx.consecutiveNegativeMonths >= 2) {
+                        html += '<span>' + _operationalCtx.consecutiveNegativeMonths + ' meses seguidos no negativo.</span>';
+                    } else {
+                        html += '<span>Saídas maiores que entradas em ' + escHtml(_operationalCtx.monthLabel || mKey) + '.</span>';
+                    }
+                    html += '</div>';
+                    if (st.balance > 0) {
+                        html += '<button type="button" class="tonu-reserve-quick-btn is-withdraw" data-quick-reserve="withdraw" data-quick-amount="' + canCover.toFixed(2) + '">Usar ' + escHtml(fmtCur(canCover)) + '</button>';
+                    }
+                    html += '</div>';
+                } else if (opBal > 0) {
+                    html += '<div class="tonu-reserve-ctx is-surplus">';
+                    html += '<div class="tonu-reserve-ctx-text">';
+                    html += '<strong>Sobra operacional de ' + escHtml(fmtCur(opBal)) + '</strong>';
+                    html += '<span>Disponível em ' + escHtml(_operationalCtx.monthLabel || mKey) + ' para reforçar sua reserva.</span>';
+                    html += '</div>';
+                    html += '<button type="button" class="tonu-reserve-quick-btn is-deposit" data-quick-reserve="deposit" data-quick-amount="' + opBal.toFixed(2) + '">Guardar sobra</button>';
+                    html += '</div>';
+                }
+                ctxBox.innerHTML = html;
+                ctxBox.style.display = html ? 'block' : 'none';
+                var quickBtn = ctxBox.querySelector('[data-quick-reserve]');
+                if (quickBtn) {
+                    quickBtn.addEventListener('click', function () {
+                        var mode = quickBtn.getAttribute('data-quick-reserve');
+                        var amt = quickBtn.getAttribute('data-quick-amount');
+                        setModalTab(mode);
+                        var amtInp = modal.querySelector('#tonuReserveAmountInput');
+                        var noteInp = modal.querySelector('#tonuReserveNoteInput');
+                        if (amtInp) amtInp.value = amt;
+                        if (noteInp) {
+                            noteInp.value = mode === 'withdraw'
+                                ? 'Cobertura do saldo negativo (' + (_operationalCtx.monthLabel || mKey) + ')'
+                                : 'Sobra do saldo operacional (' + (_operationalCtx.monthLabel || mKey) + ')';
+                        }
+                        if (amtInp && typeof amtInp.focus === 'function') amtInp.focus();
+                    });
+                }
+            } else {
+                ctxBox.innerHTML = '';
+                ctxBox.style.display = 'none';
+            }
+        }
+
+        var listEl = modal.querySelector('#tonuReserveHistoryList');
+        if (listEl) {
+            if (!st.history || st.history.length === 0) {
+                listEl.innerHTML = '<div class="tonu-reserve-empty">Nenhuma movimentação registrada ainda no Caixa Reserva.</div>';
+            } else {
+                listEl.innerHTML = st.history.slice(0, 15).map(function (h) {
+                    var typeLabel = h.type === 'deposit' ? 'Guardado' : (h.type === 'withdraw' ? 'Utilizado' : 'Ajuste');
+                    var typeCls = h.type === 'deposit' ? 'is-deposit' : (h.type === 'withdraw' ? 'is-withdraw' : 'is-adjust');
+                    var prefix = h.type === 'deposit' ? '+' : (h.type === 'withdraw' ? '-' : '=');
+                    var dtDisplay = typeof window.formatDate === 'function' ? window.formatDate(h.date) : h.date;
+                    return (
+                        '<div class="tonu-reserve-hist-item">' +
+                            '<div class="tonu-reserve-hist-left">' +
+                                '<span class="tonu-reserve-hist-badge ' + typeCls + '">' + typeLabel + '</span>' +
+                                '<div class="tonu-reserve-hist-meta">' +
+                                    '<strong>' + escHtml(h.note || typeLabel) + '</strong>' +
+                                    '<small>' + escHtml(dtDisplay) + '</small>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="tonu-reserve-hist-right">' +
+                                '<span class="tonu-reserve-hist-amt ' + typeCls + '" data-sensitive>' + (hidden ? '••••••' : (prefix + ' ' + escHtml(fmtCur(h.amount)))) + '</span>' +
+                                '<button type="button" class="tonu-reserve-hist-del" data-del-reserve-id="' + escHtml(h.id) + '" title="Estornar lançamento" aria-label="Estornar lançamento">' +
+                                    '<i class="fas fa-trash-alt" aria-hidden="true"></i>' +
+                                '</button>' +
+                            '</div>' +
+                        '</div>'
+                    );
+                }).join('');
+
+                listEl.querySelectorAll('[data-del-reserve-id]').forEach(function (delBtn) {
+                    delBtn.addEventListener('click', function () {
+                        var eid = delBtn.getAttribute('data-del-reserve-id');
+                        if (!eid) return;
+                        removeEntry(eid, id);
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('Movimentação da reserva estornada.', 'info');
+                        }
+                        renderModalBody();
+                    });
+                });
+            }
+        }
+    }
+
+    function setModalTab(tab) {
+        _activeTab = (tab === 'withdraw' || tab === 'adjust') ? tab : 'deposit';
+        var modal = document.getElementById('tonuReserveModal');
+        if (!modal) return;
+        modal.querySelectorAll('[data-reserve-tab]').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-reserve-tab') === _activeTab);
+        });
+        var submitBtn = modal.querySelector('#tonuReserveSubmitBtn');
+        var amtLabel = modal.querySelector('#tonuReserveAmountLabel');
+        if (submitBtn) {
+            submitBtn.textContent = _activeTab === 'deposit'
+                ? 'Guardar na Reserva'
+                : (_activeTab === 'withdraw' ? 'Utilizar da Reserva' : 'Salvar Novo Saldo');
+        }
+        if (amtLabel) {
+            amtLabel.textContent = _activeTab === 'adjust' ? 'Saldo total da reserva (R$)' : 'Valor (R$)';
+        }
+    }
+
+    function openModal(defaultTab) {
+        if (typeof document === 'undefined' || !document.body) return;
+        var modal = document.getElementById('tonuReserveModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'tonuReserveModal';
+            modal.className = 'tonu-reserve-modal-overlay hidden';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.setAttribute('aria-labelledby', 'tonuReserveModalTitle');
+            modal.innerHTML =
+                '<div class="tonu-reserve-modal-card">' +
+                    '<div class="tonu-reserve-modal-header">' +
+                        '<div class="tonu-reserve-modal-title-wrap">' +
+                            '<span class="tonu-reserve-modal-icon"><i class="fas fa-wallet" aria-hidden="true"></i></span>' +
+                            '<div>' +
+                                '<h3 id="tonuReserveModalTitle">Caixa Reserva</h3>' +
+                                '<p id="tonuReserveModalMonthStats">Reserva para cobrir meses negativos e guardar sobras</p>' +
+                            '</div>' +
+                        '</div>' +
+                        '<button type="button" class="tonu-reserve-modal-close" id="tonuReserveCloseBtn" aria-label="Fechar">' +
+                            '<i class="fas fa-times" aria-hidden="true"></i>' +
+                        '</button>' +
+                    '</div>' +
+                    '<div class="tonu-reserve-balance-banner">' +
+                        '<span>Saldo disponível na reserva</span>' +
+                        '<strong id="tonuReserveModalBalance" data-sensitive>R$ 0,00</strong>' +
+                    '</div>' +
+                    '<div id="tonuReserveOperationalBox"></div>' +
+                    '<div class="tonu-reserve-tabs" role="tablist">' +
+                        '<button type="button" class="tonu-reserve-tab active" data-reserve-tab="deposit"><i class="fas fa-plus-circle" aria-hidden="true"></i> Guardar</button>' +
+                        '<button type="button" class="tonu-reserve-tab" data-reserve-tab="withdraw"><i class="fas fa-minus-circle" aria-hidden="true"></i> Utilizar</button>' +
+                        '<button type="button" class="tonu-reserve-tab" data-reserve-tab="adjust"><i class="fas fa-sliders-h" aria-hidden="true"></i> Ajustar</button>' +
+                    '</div>' +
+                    '<form id="tonuReserveForm" class="tonu-reserve-form">' +
+                        '<div class="tonu-reserve-form-row">' +
+                            '<div class="tonu-reserve-field">' +
+                                '<label for="tonuReserveAmountInput" id="tonuReserveAmountLabel">Valor (R$)</label>' +
+                                '<input type="number" step="0.01" min="0" id="tonuReserveAmountInput" placeholder="0,00" required>' +
+                            '</div>' +
+                            '<div class="tonu-reserve-field">' +
+                                '<label for="tonuReserveDateInput">Data</label>' +
+                                '<input type="date" id="tonuReserveDateInput" required>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="tonu-reserve-field">' +
+                            '<label for="tonuReserveNoteInput">Descrição (opcional)</label>' +
+                            '<input type="text" id="tonuReserveNoteInput" maxlength="120" placeholder="Ex.: Sobra do mês ou cobertura de déficit">' +
+                        '</div>' +
+                        '<button type="submit" id="tonuReserveSubmitBtn" class="tonu-reserve-submit-btn">Guardar na Reserva</button>' +
+                    '</form>' +
+                    '<div class="tonu-reserve-history-wrap">' +
+                        '<h4>Histórico recente</h4>' +
+                        '<div id="tonuReserveHistoryList" class="tonu-reserve-history-list"></div>' +
+                    '</div>' +
+                '</div>';
+
+            document.body.appendChild(modal);
+
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeModal();
+            });
+            var closeBtn = modal.querySelector('#tonuReserveCloseBtn');
+            if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+            modal.querySelectorAll('[data-reserve-tab]').forEach(function (tabBtn) {
+                tabBtn.addEventListener('click', function () {
+                    setModalTab(tabBtn.getAttribute('data-reserve-tab'));
+                });
+            });
+
+            var form = modal.querySelector('#tonuReserveForm');
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var amtVal = parseFloat((modal.querySelector('#tonuReserveAmountInput') || {}).value);
+                    var dateVal = (modal.querySelector('#tonuReserveDateInput') || {}).value || todayISO();
+                    var noteVal = (modal.querySelector('#tonuReserveNoteInput') || {}).value || '';
+                    var res;
+                    if (_activeTab === 'deposit') {
+                        res = deposit(amtVal, noteVal, dateVal);
+                    } else if (_activeTab === 'withdraw') {
+                        res = withdraw(amtVal, noteVal, dateVal);
+                    } else {
+                        res = adjust(amtVal, noteVal, dateVal);
+                    }
+                    if (!res || !res.ok) {
+                        if (typeof window.showToast === 'function') {
+                            window.showToast(res?.error || 'Não foi possível atualizar o Caixa Reserva.', 'warning');
+                        }
+                        return;
+                    }
+                    if (typeof window.showToast === 'function') {
+                        var msg = _activeTab === 'deposit'
+                            ? 'Valor guardado no Caixa Reserva!'
+                            : (_activeTab === 'withdraw' ? 'Utilização do Caixa Reserva registrada!' : 'Saldo do Caixa Reserva atualizado!');
+                        window.showToast(msg, 'success');
+                    }
+                    form.reset();
+                    var dInp = modal.querySelector('#tonuReserveDateInput');
+                    if (dInp) dInp.value = todayISO();
+                    renderModalBody();
+                });
+            }
+        }
+
+        var dateInput = modal.querySelector('#tonuReserveDateInput');
+        if (dateInput && !dateInput.value) dateInput.value = todayISO();
+        var amtInput = modal.querySelector('#tonuReserveAmountInput');
+        if (amtInput) amtInput.value = '';
+        var noteInput = modal.querySelector('#tonuReserveNoteInput');
+        if (noteInput) noteInput.value = '';
+
+        var initialTab = defaultTab;
+        if (!initialTab && _operationalCtx) {
+            initialTab = _operationalCtx.operationalBalance < 0 && getBalance() > 0 ? 'withdraw' : 'deposit';
+        }
+        setModalTab(initialTab || 'deposit');
+        renderModalBody();
+        modal.classList.remove('hidden');
+        modal.classList.add('active');
+    }
+
+    function closeModal() {
+        var modal = document.getElementById('tonuReserveModal');
+        if (modal) {
+            modal.classList.remove('active');
+            modal.classList.add('hidden');
+        }
+    }
+
+    function init() {
+        mountWidgets();
+        var id = resolveUserId();
+        if (id && id !== 'demo') {
+            hydrateFromCacheOrCloud(id).then(function () { refreshUI(); }).catch(function () {});
+        }
+    }
+
+    var api = {
+        getState: getState,
+        getBalance: getBalance,
+        getMonthStats: getMonthStats,
+        deposit: deposit,
+        withdraw: withdraw,
+        adjust: adjust,
+        removeEntry: removeEntry,
+        openModal: openModal,
+        closeModal: closeModal,
+        refreshUI: refreshUI,
+        mountWidgets: mountWidgets,
+        hydrateFromCacheOrCloud: hydrateFromCacheOrCloud,
+        setOperationalContext: setOperationalContext,
+        getSummaryForAI: getSummaryForAI
+    };
+
+    window.TonuReserve = api;
+    if (typeof globalThis !== 'undefined') globalThis.TonuReserve = api;
+
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('tonu:privacyChanged', refreshUI);
+        window.addEventListener('storage', function (e) {
+            if (e && e.key && (e.key.indexOf(STORAGE_PREFIX) === 0 || e.key === 'tonu_hide_balance')) {
+                refreshUI();
+            }
+        });
+    }
+
+    if (typeof document.addEventListener === 'function') {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    }
+})();
+
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         checkValueMismatch,
         buildAnticipationDescription,
         createAnticipationTransaction,
         getAnticipationModal,
-        revertAnticipatedBills
+        revertAnticipatedBills,
+        TonuInvestmentsAnalytics: typeof window !== 'undefined' ? window.TonuInvestmentsAnalytics : (typeof globalThis !== 'undefined' ? globalThis.TonuInvestmentsAnalytics : undefined),
+        TonuReserve: typeof window !== 'undefined' ? window.TonuReserve : (typeof globalThis !== 'undefined' ? globalThis.TonuReserve : undefined)
     };
 }
 

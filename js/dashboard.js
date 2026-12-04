@@ -2196,6 +2196,7 @@ async function generateDashboardInsights() {
             badgeEl.textContent = capitalizedMonth;
         }
 
+        const uid = currentUser?.id || 'demo';
         // 1. CARREGAR TRANSAÇÕES DO MÊS (Receitas, Despesas e Contas)
         const allMonthTxs = (await getUnifiedTransactions(firstDay, lastDayStr)) || [];
 
@@ -2206,6 +2207,33 @@ async function generateDashboardInsights() {
         const totalExpense = paidExpenseTxs.reduce((sum, t) => sum + Math.abs(Number(t.amount || 0)), 0);
 
         const netBalance = totalIncome - totalExpense;
+        const monthKeyStr = `${year}-${mStr}`;
+
+        // 1.0.0 DETECÇÃO DE MESES CONSECUTIVOS NO NEGATIVO & CONTEXTO DO CAIXA RESERVA
+        let consecutiveNegativeMonths = netBalance < 0 ? 1 : 0;
+        try {
+            if (window.TonuInvestmentsAnalytics && typeof window.TonuInvestmentsAnalytics.computeConsecutiveNegativeMonths === 'function') {
+                const d6 = new Date(year, month - 5, 1);
+                const sixMonthsFirstDay = formatDateKey(d6.getFullYear(), d6.getMonth(), 1);
+                const recentMultiTxs = (await getUnifiedTransactions(sixMonthsFirstDay, lastDayStr)) || allMonthTxs;
+                const negAnalysis = window.TonuInvestmentsAnalytics.computeConsecutiveNegativeMonths(recentMultiTxs, monthKeyStr, 6);
+                if (negAnalysis && typeof negAnalysis.consecutiveNegativeMonths === 'number') {
+                    consecutiveNegativeMonths = negAnalysis.consecutiveNegativeMonths;
+                }
+            }
+        } catch (_) {}
+
+        if (window.TonuReserve && typeof window.TonuReserve.setOperationalContext === 'function') {
+            window.TonuReserve.setOperationalContext({
+                userId: uid,
+                monthKey: monthKeyStr,
+                monthLabel: capitalizedMonth,
+                income: totalIncome,
+                expense: totalExpense,
+                operationalBalance: netBalance,
+                consecutiveNegativeMonths
+            });
+        }
 
         // 1.0 ANÁLISE DE BICOS, EXTRAS E FREELAS (Renda Extra)
         const isExtraIncomeTx = (t) => {
@@ -2344,14 +2372,18 @@ async function generateDashboardInsights() {
             await loadDividends(currentUser?.id);
         }
 
-        // Custo de Custódia Atual (Opção A: Valor Aplicado das posições ativas)
+        // Custo de Custódia Atual & Lançamentos da Tela de Investimentos no Mês Selecionado
         let totalAportes = calculateCurrentCustodyCost(window.allInvestments);
-        const uid = currentUser?.id || 'demo';
         const savedInvested = parseFloat(localStorage.getItem('tonu_total_invested_' + uid) || '0');
         if (totalAportes === 0 && savedInvested > 0) {
             totalAportes = savedInvested;
         }
         window.totalAportes = totalAportes;
+
+        const monthInvSummary = (window.TonuInvestmentsAnalytics && typeof window.TonuInvestmentsAnalytics.getMonthInvestmentSummary === 'function')
+            ? window.TonuInvestmentsAnalytics.getMonthInvestmentSummary(window.allInvestments, firstDay, lastDayStr, uid === 'demo')
+            : { compras: 0, vendas: 0, net: 0, comprasCount: 0, vendasCount: 0, opsCount: 0 };
+        window.monthInvestedNet = monthInvSummary.net;
 
         const monthDividends = (window.allDividends || []).filter(d => {
             const dDate = normalizeDateOnly(d.payment_date || d.date);
@@ -2545,6 +2577,80 @@ async function generateDashboardInsights() {
             `;
         }
 
+        const reserveStats = (window.TonuReserve && typeof window.TonuReserve.getMonthStats === 'function')
+            ? window.TonuReserve.getMonthStats(monthKeyStr, uid)
+            : { balance: 0, monthDeposited: 0, monthUsed: 0, netMonthFlow: 0 };
+        const reserveBalance = Number(reserveStats.balance || 0);
+        const reserveDeposited = Number(reserveStats.monthDeposited || 0);
+        const reserveUsed = Number(reserveStats.monthUsed || 0);
+
+        let reserveTipHTML = '';
+        if (reserveUsed > 0 && reserveDeposited > 0) {
+            reserveTipHTML = `
+                <div class="insight-strategy-item">
+                    <i class="fas fa-wallet" style="color:#f59e0b;"></i>
+                    <div>
+                        <strong>Caixa Reserva no mês:</strong>
+                        Você guardou <strong>${formatCurrency(reserveDeposited)}</strong> e precisou utilizar <strong>${formatCurrency(reserveUsed)}</strong> da reserva (saldo atual: <strong>${formatCurrency(reserveBalance)}</strong>).
+                    </div>
+                </div>
+            `;
+        } else if (reserveUsed > 0) {
+            reserveTipHTML = `
+                <div class="insight-strategy-item">
+                    <i class="fas fa-wallet" style="color:#f59e0b;"></i>
+                    <div>
+                        <strong>Uso do Caixa Reserva:</strong>
+                        Você precisou utilizar <strong>${formatCurrency(reserveUsed)}</strong> da reserva neste mês (saldo restante: <strong>${formatCurrency(reserveBalance)}</strong>). Quando voltar a sobrar dinheiro, priorize recompor a reserva.
+                    </div>
+                </div>
+            `;
+        } else if (reserveDeposited > 0) {
+            reserveTipHTML = `
+                <div class="insight-strategy-item">
+                    <i class="fas fa-wallet" style="color:#10b981;"></i>
+                    <div>
+                        <strong>Reforço no Caixa Reserva:</strong>
+                        Você guardou <strong>${formatCurrency(reserveDeposited)}</strong> na reserva neste mês, somando <strong>${formatCurrency(reserveBalance)}</strong> disponíveis para cobrir meses negativos.
+                    </div>
+                </div>
+            `;
+        } else if (consecutiveNegativeMonths >= 2) {
+            reserveTipHTML = `
+                <div class="insight-strategy-item">
+                    <i class="fas fa-wallet" style="color:#ef4444;"></i>
+                    <div>
+                        <strong>Atenção (${consecutiveNegativeMonths} meses seguidos no negativo):</strong>
+                        ${reserveBalance > 0
+                            ? `Você possui <strong>${formatCurrency(reserveBalance)}</strong> no Caixa Reserva para cobrir parte desse déficit e reorganizar os gastos.`
+                            : `Nos meses em que sobrar dinheiro na mão, separe uma parte no Caixa Reserva para proteger seu orçamento contra sequências negativas.`}
+                    </div>
+                </div>
+            `;
+        } else if (netBalance < 0) {
+            reserveTipHTML = `
+                <div class="insight-strategy-item">
+                    <i class="fas fa-wallet" style="color:#f59e0b;"></i>
+                    <div>
+                        <strong>Saldo operacional negativo (${formatCurrency(netBalance)}):</strong>
+                        ${reserveBalance > 0
+                            ? `Seu Caixa Reserva tem <strong>${formatCurrency(reserveBalance)}</strong> disponíveis caso precise cobrir este mês.`
+                            : `Quando houver sobra mensal, comece seu Caixa Reserva para evitar apertos em meses negativos.`}
+                    </div>
+                </div>
+            `;
+        } else if (netBalance > 0) {
+            reserveTipHTML = `
+                <div class="insight-strategy-item">
+                    <i class="fas fa-wallet" style="color:#10b981;"></i>
+                    <div>
+                        <strong>Sobra disponível para reserva:</strong>
+                        Este mês fechou com saldo operacional de <strong>${formatCurrency(netBalance)}</strong>. Considere guardar parte dessa sobra no Caixa Reserva (atual: <strong>${formatCurrency(reserveBalance)}</strong>).
+                    </div>
+                </div>
+            `;
+        }
+
         // 8. DICAS ESTRATÉGICAS ESPECÍFICAS PARA BICOS E EXTRAS (O que fazer com o dinheiro)
         let extraIncomeTipHTML = '';
         if (totalExtraIncome > 0) {
@@ -2625,7 +2731,7 @@ async function generateDashboardInsights() {
         let futActive = false;
         if (totalDividends > 0) { futScore += 40; futActive = true; }
         if (nearestGoal && nearestGoal.pct > 0) { futScore += 30; futActive = true; }
-        if (totalAportes > 0) { futScore += 30; futActive = true; }
+        if (totalAportes > 0 || monthInvSummary.compras > 0) { futScore += 30; futActive = true; }
         if (futActive) scorePillars.push({ name: 'Futuro', weight: 20, score: Math.min(100, futScore) });
 
         // Redistribuição proporcional caso falte dados em algum pilar
@@ -2780,11 +2886,33 @@ async function generateDashboardInsights() {
                             <i class="fas ${savingsClass === 'success' ? 'fa-piggy-bank' : (savingsClass === 'danger' ? 'fa-triangle-exclamation' : 'fa-chart-pie')}"></i>
                         </div>
                         <div class="insight-metric-text">
-                            <span class="label">Renda Poupada no Mês</span>
+                            <span class="label">Saldo Operacional no Mês</span>
                             <span class="val">${formatCurrency(netBalance)}</span>
                         </div>
                     </div>
                     <span class="insight-metric-badge badge badge-${savingsClass}">${savingsLabel}</span>
+                </div>
+
+                <!-- Pilar 1B: Caixa Reserva -->
+                <div class="insight-metric-block is-clickable-reserve" role="button" tabindex="0" title="Gerenciar Caixa Reserva">
+                    <div class="insight-metric-left">
+                        <div class="insight-metric-icon ${reserveUsed > 0 ? 'warning' : (reserveDeposited > 0 ? 'success' : 'info')}">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                        <div class="insight-metric-text">
+                            <span class="label">Caixa Reserva</span>
+                            <span class="val">${reserveUsed > 0 && reserveDeposited > 0
+                                ? `Guardou ${formatCurrency(reserveDeposited)} • Usou ${formatCurrency(reserveUsed)} da reserva`
+                                : (reserveUsed > 0
+                                    ? `Você precisou utilizar ${formatCurrency(reserveUsed)} da reserva`
+                                    : (reserveDeposited > 0
+                                        ? `Você guardou ${formatCurrency(reserveDeposited)} na reserva`
+                                        : `Saldo atual na reserva: ${formatCurrency(reserveBalance)}`))}</span>
+                        </div>
+                    </div>
+                    <span class="insight-metric-badge badge ${reserveUsed > 0 ? 'badge-warning' : (reserveDeposited > 0 ? 'badge-success' : (netBalance < 0 && reserveBalance > 0 ? 'badge-warning' : 'badge-info'))}">
+                        Saldo ${formatCurrency(reserveBalance)}
+                    </span>
                 </div>
 
                 <!-- Pilar 2: Maior Centro de Custo -->
@@ -2825,11 +2953,15 @@ async function generateDashboardInsights() {
                         </div>
                         <div class="insight-metric-text">
                             <span class="label">Investimentos & Renda Passiva</span>
-                            <span class="val">${formatCurrency(totalDividends)} proventos • ${formatCurrency(totalAportes)} aportes</span>
+                            <span class="val">${monthInvSummary.opsCount > 0
+                                ? (monthInvSummary.vendas > 0
+                                    ? `Neste mês investiu ${formatCurrency(monthInvSummary.net)} (Compras ${formatCurrency(monthInvSummary.compras)} • Vendas ${formatCurrency(monthInvSummary.vendas)})`
+                                    : `Neste mês você investiu ${formatCurrency(monthInvSummary.compras)} • ${formatCurrency(totalDividends)} proventos`)
+                                : `${formatCurrency(totalDividends)} proventos • R$ 0,00 no mês (Custódia ${formatCurrency(totalAportes)})`}</span>
                         </div>
                     </div>
                     <span class="insight-metric-badge badge badge-primary" style="font-size:10px;">
-                        ${passiveCoveragePct > 0 ? passiveCoveragePct + '% das contas' : (totalAportes > 0 ? 'Aporte ativo' : 'Sem proventos')}
+                        ${passiveCoveragePct > 0 ? passiveCoveragePct + '% das contas' : (monthInvSummary.opsCount > 0 ? `${monthInvSummary.opsCount} op. no mês` : (totalAportes > 0 ? 'Custódia ativa' : 'Sem proventos'))}
                     </span>
                 </div>
 
@@ -2891,6 +3023,7 @@ async function generateDashboardInsights() {
                     <span>Diagnóstico: Como Economizar e Investir Mais</span>
                 </div>
                 <div class="insight-strategy-items">
+                    ${reserveTipHTML}
                     ${extraIncomeTipHTML}
                     ${savingTipHTML}
                     ${capacityTipHTML}
@@ -4458,7 +4591,40 @@ function _buildDesktopClientSummary() {
                 ...(totalIncome > 0 ? { pct_of_income: Math.round((total / totalIncome) * 100) } : {})
             }));
 
+        const dSel = new Date();
+        dSel.setDate(1);
+        dSel.setMonth(dSel.getMonth() + (typeof currentMonthOffset === 'number' ? currentMonthOffset : 0));
+        const selYear = dSel.getFullYear();
+        const selMonth = dSel.getMonth();
+        const selMonthKey = `${selYear}-${String(selMonth + 1).padStart(2, '0')}`;
+        const selFirstDay = formatDateKey(selYear, selMonth, 1);
+        const selLastDay = formatDateKey(selYear, selMonth, getLastDayOfMonth(selYear, selMonth));
+        const uid = currentUser?.id || 'demo';
+
+        const reserveSummary = (window.TonuReserve && typeof window.TonuReserve.getSummaryForAI === 'function')
+            ? window.TonuReserve.getSummaryForAI(selMonthKey, uid)
+            : null;
+
+        let invLaunchesSummary = null;
+        if (window.TonuInvestmentsAnalytics && typeof window.TonuInvestmentsAnalytics.getMonthInvestmentSummary === 'function') {
+            const mInv = window.TonuInvestmentsAnalytics.getMonthInvestmentSummary(window.allInvestments || [], selFirstDay, selLastDay, uid === 'demo');
+            const d90 = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+            const inv90 = window.TonuInvestmentsAnalytics.getMonthInvestmentSummary(window.allInvestments || [], d90, selLastDay, uid === 'demo');
+            invLaunchesSummary = {
+                month_key: selMonthKey,
+                month_buys: mInv.compras,
+                month_sells: mInv.vendas,
+                month_net_invested: mInv.net,
+                month_operations_count: mInv.opsCount,
+                last_90d_buys: inv90.compras,
+                last_90d_sells: inv90.vendas,
+                last_90d_net_invested: inv90.net,
+                custody_total: Math.round((Number(window.totalAportes || 0)) * 100) / 100
+            };
+        }
+
         return {
+            reference_month: selMonthKey,
             total_income: Math.round(totalIncome * 100) / 100,
             total_expense: Math.round(totalExpense * 100) / 100,
             transactions_count: txs.length,
@@ -4466,7 +4632,9 @@ function _buildDesktopClientSummary() {
             pending_bills_total: Math.round(pendingBillsTotal * 100) / 100,
             top_categories: topCategories,
             goals_count: 0,
-            goals_progress: []
+            goals_progress: [],
+            ...(reserveSummary ? { reserve_cash: reserveSummary } : {}),
+            ...(invLaunchesSummary ? { investment_launches: invLaunchesSummary } : {})
         };
     } catch {
         return null;
@@ -4790,6 +4958,11 @@ function _bindDesktopInsightsInteractions() {
     if (!document.body?.dataset?.dashInsightsDelegated) {
         if (document.body) document.body.dataset.dashInsightsDelegated = '1';
         document.addEventListener('click', (e) => {
+            const reserveTrigger = e.target.closest?.('.is-clickable-reserve');
+            if (reserveTrigger && window.TonuReserve && typeof window.TonuReserve.openModal === 'function') {
+                window.TonuReserve.openModal();
+                return;
+            }
             const actionCard = e.target.closest?.('.action-card[data-href]');
             if (actionCard) {
                 const href = actionCard.getAttribute('data-href');
@@ -4801,6 +4974,10 @@ function _bindDesktopInsightsInteractions() {
                 const tab = settingsLink.getAttribute('data-settings-tab');
                 if (tab) localStorage.setItem('tonu_settings_active_tab', tab);
             }
+        });
+        window.addEventListener('tonu:reserveChanged', () => {
+            generateDashboardInsights().catch(() => {});
+            loadAIInsights(false).catch(() => {});
         });
     }
 }
