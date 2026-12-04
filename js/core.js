@@ -1646,6 +1646,10 @@ async function loadGlobalUserProfile() {
             return;
         }
 
+        if (user.id && window.TonuReserve && typeof window.TonuReserve.hydrateFromCacheOrCloud === 'function') {
+            window.TonuReserve.hydrateFromCacheOrCloud(user.id).catch(function () {});
+        }
+
         var fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Usuário';
         var email = user.email || '';
         var avatarUrl = localStorage.getItem('tonu_avatar_' + user.id) ||
@@ -4325,9 +4329,12 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     var MAX_HISTORY_ITEMS = 120;
     var _cloudSupported = null;
     var _cloudSyncInFlight = false;
+    var _pendingCloudSync = null;
     var _operationalCtx = null;
     var _activeTab = 'deposit';
     var _hydratedUsers = {};
+    var _hydratePromises = {};
+    var _lastCloudFetchTs = {};
 
     try {
         var cachedProbe = sessionStorage.getItem(CLOUD_PROBE_KEY);
@@ -4454,33 +4461,163 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         }
     }
 
+    function compactStateForMetadata(state) {
+        var norm = normalizeState(state);
+        var compactHist = [];
+        var maxItems = 20;
+        for (var i = 0; i < norm.history.length && compactHist.length < maxItems; i++) {
+            var h = norm.history[i];
+            compactHist.push({
+                id: h.id,
+                type: h.type,
+                amount: h.amount,
+                previousBalance: h.previousBalance,
+                newBalance: h.newBalance,
+                monthKey: h.monthKey,
+                date: h.date,
+                note: String(h.note || '').slice(0, 60),
+                createdAt: h.createdAt
+            });
+        }
+        var payload = {
+            balance: norm.balance,
+            updatedAt: norm.updatedAt || new Date().toISOString(),
+            history: compactHist
+        };
+        try {
+            while (payload.history.length > 0 && JSON.stringify(payload).length > 3200) {
+                payload.history.pop();
+            }
+        } catch (_) {}
+        return payload;
+    }
+
+    function updateCachedSessionUser(updatedUser) {
+        if (!updatedUser || !updatedUser.id) return;
+        try {
+            var su = sessionStorage.getItem('tonu_user');
+            if (su) {
+                var parsed = JSON.parse(su);
+                if (parsed && parsed.user && parsed.user.id === updatedUser.id) {
+                    parsed.user = updatedUser;
+                    sessionStorage.setItem('tonu_user', JSON.stringify(parsed));
+                } else if (parsed && parsed.id === updatedUser.id) {
+                    sessionStorage.setItem('tonu_user', JSON.stringify(updatedUser));
+                }
+            }
+        } catch (_) {}
+        try {
+            var off = localStorage.getItem('tonu_offline_session');
+            if (off) {
+                var po = JSON.parse(off);
+                if (po && po.user && po.user.id === updatedUser.id) {
+                    po.user = updatedUser;
+                    localStorage.setItem('tonu_offline_session', JSON.stringify(po));
+                }
+            }
+        } catch (_) {}
+    }
+
+    async function syncReserveToAuthMetadata(state, uid) {
+        if (!uid || uid === 'demo') return false;
+        if (!window.supabaseClient || !window.supabaseClient.auth || typeof window.supabaseClient.auth.updateUser !== 'function') {
+            return false;
+        }
+        try {
+            if (typeof window.supabaseClient.auth.getSession === 'function') {
+                var sessRes = await window.supabaseClient.auth.getSession();
+                var sessUser = sessRes && sessRes.data && sessRes.data.session && sessRes.data.session.user;
+                if (!sessUser || String(sessUser.id) !== String(uid)) {
+                    return false;
+                }
+            }
+            var compact = compactStateForMetadata(state);
+            var authRes = await window.supabaseClient.auth.updateUser({
+                data: { tonu_reserve_data: compact }
+            });
+            if (authRes && !authRes.error && authRes.data && authRes.data.user) {
+                updateCachedSessionUser(authRes.data.user);
+                return true;
+            }
+        } catch (_) {}
+        return false;
+    }
+
+    async function fetchReserveFromAuthMetadata(uid) {
+        if (!uid || uid === 'demo') return null;
+        if (!window.supabaseClient || !window.supabaseClient.auth) return null;
+        try {
+            var authUser = null;
+            if (typeof window.supabaseClient.auth.getUser === 'function') {
+                var userRes = await window.supabaseClient.auth.getUser();
+                if (userRes && !userRes.error && userRes.data && userRes.data.user) {
+                    authUser = userRes.data.user;
+                    updateCachedSessionUser(authUser);
+                }
+            }
+            if (!authUser && typeof window.supabaseClient.auth.getSession === 'function') {
+                var sessRes = await window.supabaseClient.auth.getSession();
+                authUser = sessRes && sessRes.data && sessRes.data.session && sessRes.data.session.user;
+            }
+            if (authUser && String(authUser.id) === String(uid) && authUser.user_metadata && authUser.user_metadata.tonu_reserve_data && typeof authUser.user_metadata.tonu_reserve_data === 'object') {
+                return normalizeState(authUser.user_metadata.tonu_reserve_data);
+            }
+        } catch (_) {}
+        return null;
+    }
+
     function syncReserveToCloud(state, uid) {
-        if (!uid || uid === 'demo' || _cloudSupported === false || _cloudSyncInFlight) return;
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-        if (!window.supabaseClient) return;
+        if (!uid || uid === 'demo') return Promise.resolve(false);
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(false);
+        if (!window.supabaseClient) return Promise.resolve(false);
+
+        if (_cloudSyncInFlight) {
+            _pendingCloudSync = { state: state, uid: uid };
+            return Promise.resolve(false);
+        }
 
         _cloudSyncInFlight = true;
-        window.supabaseClient
-            .from('profiles')
-            .update({ reserve_data: state, updated_at: new Date().toISOString() })
-            .eq('id', uid)
-            .then(function (res) {
-                if (res && res.error) {
-                    var msg = String(res.error.message || '');
-                    var code = String(res.error.code || '');
-                    if (code === '42703' || code === 'PGRST204' || msg.indexOf('reserve_data') !== -1) {
-                        _cloudSupported = false;
-                        try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'false'); } catch (_) {}
+
+        var runSync = async function () {
+            try {
+                if (_cloudSupported !== false) {
+                    var res = await window.supabaseClient
+                        .from('profiles')
+                        .update({ reserve_data: state, updated_at: new Date().toISOString() })
+                        .eq('id', uid)
+                        .select('id');
+
+                    if (res && res.error) {
+                        var msg = String(res.error.message || '');
+                        var code = String(res.error.code || '');
+                        if (code === '42703' || code === 'PGRST204' || msg.indexOf('reserve_data') !== -1) {
+                            _cloudSupported = false;
+                            try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'false'); } catch (_) {}
+                            return await syncReserveToAuthMetadata(state, uid);
+                        }
+                    } else if (res && Array.isArray(res.data) && res.data.length > 0) {
+                        _cloudSupported = true;
+                        try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'true'); } catch (_) {}
+                        return true;
+                    } else {
+                        // Perfil ainda não existe ou update retornou 0 linhas: garante sincronização via user_metadata
+                        return await syncReserveToAuthMetadata(state, uid);
                     }
-                } else {
-                    _cloudSupported = true;
-                    try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'true'); } catch (_) {}
                 }
-            })
-            .catch(function () {})
-            .finally(function () {
-                _cloudSyncInFlight = false;
-            });
+                return await syncReserveToAuthMetadata(state, uid);
+            } catch (_) {
+                return await syncReserveToAuthMetadata(state, uid);
+            }
+        };
+
+        return runSync().finally(function () {
+            _cloudSyncInFlight = false;
+            if (_pendingCloudSync) {
+                var next = _pendingCloudSync;
+                _pendingCloudSync = null;
+                syncReserveToCloud(next.state, next.uid);
+            }
+        });
     }
 
     function saveState(state, uid, options) {
@@ -4515,55 +4652,113 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         return normalized;
     }
 
-    async function hydrateFromCacheOrCloud(uid) {
+    async function hydrateFromCacheOrCloud(uid, options) {
+        var opts = options && typeof options === 'object' ? options : {};
         var id = resolveUserId(uid);
+
+        if ((!id || id === 'demo') && typeof window.getAuthenticatedUser === 'function') {
+            try {
+                var authU = await window.getAuthenticatedUser();
+                if (authU && authU.id) id = String(authU.id);
+            } catch (_) {}
+        }
+
         if (!id || id === 'demo') return getState(id);
-        var local = getState(id);
 
-        if ((!local.updatedAt && local.history.length === 0) && window.tonuSync && typeof window.tonuSync.getEntityCache === 'function') {
-            try {
-                var idbState = await window.tonuSync.getEntityCache('reserve_cash_' + id);
-                if (idbState && typeof idbState === 'object') {
-                    local = normalizeState(idbState);
-                    saveState(local, id, { skipCloud: true });
-                }
-            } catch (_) {}
+        if (opts.minIntervalMs && _lastCloudFetchTs[id] && (Date.now() - _lastCloudFetchTs[id]) < Number(opts.minIntervalMs)) {
+            return getState(id);
         }
 
-        if (_cloudSupported !== false && window.supabaseClient && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-            try {
-                var res = await window.supabaseClient
-                    .from('profiles')
-                    .select('reserve_data')
-                    .eq('id', id)
-                    .maybeSingle();
+        if (_hydratePromises[id] && !opts.force) {
+            return _hydratePromises[id];
+        }
 
-                if (res && res.error) {
-                    var msg = String(res.error.message || '');
-                    var code = String(res.error.code || '');
-                    if (code === '42703' || code === 'PGRST204' || msg.indexOf('reserve_data') !== -1) {
-                        _cloudSupported = false;
-                        try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'false'); } catch (_) {}
+        var job = (async function () {
+            var local = getState(id);
+
+            if ((!local.updatedAt && local.history.length === 0) && window.tonuSync && typeof window.tonuSync.getEntityCache === 'function') {
+                try {
+                    var idbState = await window.tonuSync.getEntityCache('reserve_cash_' + id);
+                    if (idbState && typeof idbState === 'object') {
+                        local = normalizeState(idbState);
+                        saveState(local, id, { skipCloud: true });
                     }
-                } else if (res && res.data) {
-                    _cloudSupported = true;
-                    try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'true'); } catch (_) {}
-                    if (res.data.reserve_data && typeof res.data.reserve_data === 'object') {
-                        var remote = normalizeState(res.data.reserve_data);
-                        var remoteTs = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
-                        var localTs = local.updatedAt ? Date.parse(local.updatedAt) : 0;
-                        if (remoteTs > localTs && (remote.balance > 0 || remote.history.length > 0)) {
-                            local = saveState(remote, id, { skipCloud: true });
-                        } else if (localTs > remoteTs && (local.balance > 0 || local.history.length > 0)) {
-                            syncReserveToCloud(local, id);
+                } catch (_) {}
+            }
+
+            if (window.supabaseClient && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+                _lastCloudFetchTs[id] = Date.now();
+                var profileRemote = null;
+
+                if (_cloudSupported !== false) {
+                    try {
+                        var res = await window.supabaseClient
+                            .from('profiles')
+                            .select('reserve_data')
+                            .eq('id', id)
+                            .maybeSingle();
+
+                        if (res && res.error) {
+                            var msg = String(res.error.message || '');
+                            var code = String(res.error.code || '');
+                            if (code === '42703' || code === 'PGRST204' || msg.indexOf('reserve_data') !== -1) {
+                                _cloudSupported = false;
+                                try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'false'); } catch (_) {}
+                            }
+                        } else if (res && res.data) {
+                            _cloudSupported = true;
+                            try { sessionStorage.setItem(CLOUD_PROBE_KEY, 'true'); } catch (_) {}
+                            if (res.data.reserve_data && typeof res.data.reserve_data === 'object') {
+                                profileRemote = normalizeState(res.data.reserve_data);
+                            }
                         }
-                    }
+                    } catch (_) {}
                 }
-            } catch (_) {}
-        }
 
-        _hydratedUsers[id] = true;
-        return local;
+                var authRemote = null;
+                if (_cloudSupported === false || !profileRemote || !profileRemote.updatedAt) {
+                    authRemote = await fetchReserveFromAuthMetadata(id);
+                }
+
+                var remote = null;
+                var pTs = (profileRemote && profileRemote.updatedAt) ? Date.parse(profileRemote.updatedAt) : 0;
+                var aTs = (authRemote && authRemote.updatedAt) ? Date.parse(authRemote.updatedAt) : 0;
+                if (Number.isFinite(aTs) && aTs > (Number.isFinite(pTs) ? pTs : 0)) {
+                    remote = authRemote;
+                } else if (profileRemote && (profileRemote.updatedAt || profileRemote.balance > 0 || profileRemote.history.length > 0)) {
+                    remote = profileRemote;
+                } else if (authRemote && (authRemote.updatedAt || authRemote.balance > 0 || authRemote.history.length > 0)) {
+                    remote = authRemote;
+                }
+
+                var remoteTs = (remote && remote.updatedAt) ? Date.parse(remote.updatedAt) : 0;
+                var localTs = (local && local.updatedAt) ? Date.parse(local.updatedAt) : 0;
+                var validRemoteTs = Number.isFinite(remoteTs) && remoteTs > 0;
+                var validLocalTs = Number.isFinite(localTs) && localTs > 0;
+
+                if (remote && validRemoteTs && (!validLocalTs || remoteTs > localTs)) {
+                    local = saveState(remote, id, { skipCloud: true });
+                } else if (!validRemoteTs && remote && !validLocalTs && (remote.balance > 0 || remote.history.length > 0)) {
+                    local = saveState(remote, id, { skipCloud: true });
+                } else if (validLocalTs && (!validRemoteTs || localTs > remoteTs)) {
+                    syncReserveToCloud(local, id);
+                } else if (!validRemoteTs && !validLocalTs && (local.balance > 0 || local.history.length > 0)) {
+                    syncReserveToCloud(local, id);
+                }
+            }
+
+            _hydratedUsers[id] = true;
+            return local;
+        })();
+
+        _hydratePromises[id] = job;
+        try {
+            return await job;
+        } finally {
+            if (_hydratePromises[id] === job) {
+                delete _hydratePromises[id];
+            }
+        }
     }
 
     function getBalance(uid) {
@@ -5106,6 +5301,13 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         renderModalBody();
         modal.classList.remove('hidden');
         modal.classList.add('active');
+        hydrateFromCacheOrCloud(undefined, { force: true, minIntervalMs: 1200 })
+            .then(function () {
+                if (modal && modal.classList && modal.classList.contains('active')) {
+                    renderModalBody();
+                }
+            })
+            .catch(function () {});
     }
 
     function closeModal() {
@@ -5118,10 +5320,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
     function init() {
         mountWidgets();
-        var id = resolveUserId();
-        if (id && id !== 'demo') {
-            hydrateFromCacheOrCloud(id).then(function () { refreshUI(); }).catch(function () {});
-        }
+        hydrateFromCacheOrCloud().then(function () { refreshUI(); }).catch(function () {});
     }
 
     var api = {
@@ -5151,9 +5350,20 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                 refreshUI();
             }
         });
+        window.addEventListener('focus', function () {
+            hydrateFromCacheOrCloud(undefined, { force: true, minIntervalMs: 4000 }).catch(function () {});
+        });
+        window.addEventListener('online', function () {
+            hydrateFromCacheOrCloud(undefined, { force: true, minIntervalMs: 1000 }).catch(function () {});
+        });
     }
 
     if (typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') {
+                hydrateFromCacheOrCloud(undefined, { force: true, minIntervalMs: 4000 }).catch(function () {});
+            }
+        });
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', init);
         } else {

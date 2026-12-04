@@ -1083,7 +1083,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
-        await loadUserProfile();
+        await Promise.allSettled([
+            loadUserProfile(),
+            window.TonuReserve?.hydrateFromCacheOrCloud?.(currentUser.id)
+        ]);
         await loadCategories();
         updateMonthDisplay('selectedMonth', currentMonthOffset);
         await loadDashboard();
@@ -4989,7 +4992,11 @@ if (document.readyState === 'loading') {
 }
 
 function _debouncedRefreshAiInsightsOnResume() {
-    if (!currentUser?.id || !_isAiInsightsClientCacheExpired(currentUser.id)) return;
+    if (!currentUser?.id) return;
+    if (window.TonuReserve?.hydrateFromCacheOrCloud) {
+        window.TonuReserve.hydrateFromCacheOrCloud(currentUser.id, { force: true, minIntervalMs: 3000 }).catch(() => {});
+    }
+    if (!_isAiInsightsClientCacheExpired(currentUser.id)) return;
     clearTimeout(_aiInsightsVisibilityTimer);
     _aiInsightsVisibilityTimer = setTimeout(() => {
         loadAIInsights(false).catch(() => {});

@@ -387,6 +387,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         // Inicia carregamento progressivo sem bloquear em loadCategories remoto
         loadCategories({ cacheOnly: true }).catch(() => {});
+        window.TonuReserve?.hydrateFromCacheOrCloud?.(currentUser.id).catch(() => {});
         await loadMobileData();
     } catch (e) {
         console.error("❌ Erro na autenticação mobile:", e);
@@ -3389,6 +3390,7 @@ window.renderAIInsights = renderAIInsights;
 // Atualiza patrimônio e metas ao retornar ao Dashboard ou alterar carteira em outra aba
 async function refreshDashboardGoalsSync() {
     if (!currentUser) return;
+    window.TonuReserve?.hydrateFromCacheOrCloud?.(currentUser.id, { force: true, minIntervalMs: 3000 }).catch(() => {});
     await loadSyncedPortfolioEquity({ forceRefresh: true });
     renderMobileGoals();
     if (_isMobileAiCacheExpired(currentUser.id)) {
