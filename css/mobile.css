@@ -284,7 +284,8 @@ button, input, select, textarea {
     align-items: center;
     gap: 8px;
     min-width: 0;
-    flex-shrink: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
 }
 
 .app-icon {
@@ -318,6 +319,8 @@ button, input, select, textarea {
     letter-spacing: -0.025em;
     color: var(--mob-text) !important;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .topbar-left h1 span {
@@ -370,6 +373,7 @@ button, input, select, textarea {
     min-height: 34px;
     max-width: 34px;
     max-height: 34px;
+    aspect-ratio: 1 / 1;
     border-radius: 50%;
     overflow: visible;
     background: var(--mob-gradient);
@@ -387,6 +391,7 @@ button, input, select, textarea {
 #topbarAvatar {
     width: 100%;
     height: 100%;
+    aspect-ratio: 1 / 1;
     border-radius: 50%;
     overflow: hidden;
     display: inline-flex;
@@ -403,6 +408,7 @@ button, input, select, textarea {
     max-width: 100% !important;
     max-height: 100% !important;
     object-fit: cover !important;
+    object-position: center center !important;
     border-radius: 50% !important;
     display: block !important;
 }
@@ -4804,9 +4810,69 @@ body.dark-theme .ios-segment-button.active {
     color: var(--mob-text-muted);
 }
 
-@media (max-width: 390px) {
-    .topbar-left h1 {
+@media (max-width: 430px) {
+    .mobile-transactions-page .mobile-topbar {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px;
+    }
+    .mobile-transactions-page .topbar-header {
+        gap: 6px;
+    }
+    .mobile-transactions-page .topbar-left {
+        gap: 6px;
+    }
+    .mobile-transactions-page .app-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+    }
+    .mobile-transactions-page .app-icon img {
+        width: 19px;
+        height: 19px;
+    }
+    .mobile-transactions-page .topbar-left h1 {
         font-size: 14px;
+    }
+    .mobile-transactions-page .topbar-btn,
+    .mobile-transactions-page .mobile-topbar .topbar-actions #notifBellBtn.topbar-btn,
+    .mobile-transactions-page .mobile-topbar-avatar {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        min-height: 30px;
+        max-width: 30px;
+        max-height: 30px;
+        border-radius: 9px;
+        font-size: 12px;
+    }
+    .mobile-transactions-page .mobile-topbar-avatar {
+        border-radius: 50%;
+    }
+    .mobile-transactions-page .topbar-actions {
+        gap: 3px;
+    }
+}
+
+@media (max-width: 390px) {
+    .mobile-topbar {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px;
+    }
+    .topbar-header {
+        gap: 6px;
+    }
+    .topbar-left {
+        gap: 6px;
+    }
+    .app-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+    }
+    .app-icon img {
+        width: 19px;
+        height: 19px;
+    }
+    .topbar-left h1 {
+        font-size: 13.5px;
     }
     .topbar-btn,
     .mobile-topbar .topbar-actions #notifBellBtn.topbar-btn,
@@ -4820,7 +4886,35 @@ body.dark-theme .ios-segment-button.active {
         font-size: 12px;
     }
     .topbar-actions {
-        gap: 4px;
+        gap: 3px;
+    }
+}
+
+@media (max-width: 375px) {
+    .mobile-transactions-page .mobile-topbar {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 8px 10px;
+    }
+    .mobile-transactions-page .app-icon {
+        width: 26px;
+        height: 26px;
+    }
+    .mobile-transactions-page .app-icon img {
+        width: 17px;
+        height: 17px;
+    }
+    .mobile-transactions-page .topbar-left h1 {
+        font-size: 13px;
+    }
+    .mobile-transactions-page .topbar-btn,
+    .mobile-transactions-page .mobile-topbar .topbar-actions #notifBellBtn.topbar-btn,
+    .mobile-transactions-page .mobile-topbar-avatar {
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+        min-height: 28px;
+        max-width: 28px;
+        max-height: 28px;
+        font-size: 11.5px;
     }
 }
 
@@ -7457,6 +7551,21 @@ body.dark-theme .tonu-mobile-reserve-chip strong {
     color: #F8FAFC;
 }
 
+@media (max-width: 430px) {
+    .mobile-transactions-page .tonu-mobile-reserve-chip {
+        height: 30px;
+        min-height: 30px;
+        padding: 0 7px;
+        gap: 4px;
+        font-size: 11px;
+        border-radius: 9px;
+        max-width: 96px;
+    }
+    .mobile-transactions-page .tonu-mobile-reserve-chip i {
+        font-size: 10.5px;
+    }
+}
+
 @media (max-width: 390px) {
     .tonu-mobile-reserve-chip {
         height: 30px;
@@ -7465,10 +7574,25 @@ body.dark-theme .tonu-mobile-reserve-chip strong {
         gap: 4px;
         font-size: 11px;
         border-radius: 9px;
-        max-width: 102px;
+        max-width: 98px;
     }
     .tonu-mobile-reserve-chip i {
         font-size: 10.5px;
+    }
+}
+
+@media (max-width: 375px) {
+    .mobile-transactions-page .tonu-mobile-reserve-chip {
+        height: 28px;
+        min-height: 28px;
+        padding: 0 6px;
+        gap: 3px;
+        font-size: 10.5px;
+        border-radius: 8px;
+        max-width: 84px;
+    }
+    .mobile-transactions-page .tonu-mobile-reserve-chip i {
+        font-size: 10px;
     }
 }
 
