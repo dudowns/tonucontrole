@@ -7097,6 +7097,1024 @@ body.dark-theme.mobile-goals-page .btn-goal-act.withdraw {
 }
 
 /* ============================================================
+   METAS MOBILE MOCKUP V2 — FAIXA CICLO, HERO, ANALÍTICO & SHEETS
+   ============================================================ */
+.mobile-goals-page .hidden,
+.mobile-goals-page .analytics-tab-panel.hidden,
+.mobile-goals-page .evo-chart-empty.hidden,
+.mobile-goals-page .mobile-goals-search-clear.hidden,
+.mobile-goals-page .mobile-recent-mov-list.hidden,
+.mobile-goals-page .mobile-recent-mov-empty.hidden,
+.mobile-goals-page .hero-breakdown-hint.hidden,
+.mobile-goals-page #mobileGoalsEvolutionChart.hidden {
+    display: none !important;
+}
+
+.mobile-goals-page .cycle-strip-mobile {
+    background: var(--mob-surface, #FFFFFF);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    border-radius: 16px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-goals-page .cycle-strip-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mobile-goals-page .cycle-stepper-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.mobile-goals-page .cycle-conquests-bar {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 9px;
+    padding: 9px 2px 2px;
+    border: none;
+    border-top: 1px solid var(--mob-border, #E2E8F0);
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mobile-goals-page .cycle-conquests-bar .cycle-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.mobile-goals-page .cycle-conquests-bar .cycle-info h3 {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--mob-text, #0F172A);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mobile-goals-page .cycle-conquests-bar .cycle-info p {
+    font-size: 10.5px;
+    color: var(--mob-text-muted, #64748B);
+    margin: 2px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mobile-goals-page .cycle-conquest-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 10px;
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    flex-shrink: 0;
+}
+
+.mobile-goals-page .cycle-conquest-pill .score-value {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #059669;
+    font-variant-numeric: tabular-nums;
+}
+
+.mobile-goals-page .cycle-conquest-pill .score-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--mob-text-muted, #64748B);
+}
+
+.mobile-goals-page .cycle-conquest-arrow {
+    font-size: 10px;
+    color: var(--mob-text-muted, #64748B);
+}
+
+.mobile-goals-page .goals-hero-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.mobile-goals-page .hero-progress-wrap {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.mobile-goals-page .hero-progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mobile-goals-page .hero-progress-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.84);
+}
+
+.mobile-goals-page .hero-progress-pct {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #6EE7B7;
+}
+
+.mobile-goals-page .hero-progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.20);
+    overflow: hidden;
+    margin: 6px 0;
+}
+
+.mobile-goals-page .hero-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6EE7B7 0%, #34D399 100%);
+    transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mobile-goals-page .hero-progress-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.mobile-goals-page .hero-breakdown-hint {
+    font-size: 10.5px;
+    color: rgba(224, 231, 255, 0.86);
+}
+
+/* Unified 2-Tab Analytics Card */
+.mobile-goals-page .mobile-analytics-card {
+    background: var(--mob-surface, #FFFFFF);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-goals-page .analytics-primary-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    margin-bottom: 12px;
+}
+
+.mobile-goals-page .analytics-tab-btn {
+    min-height: 40px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--mob-text-muted, #64748B);
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    touch-action: manipulation;
+}
+
+.mobile-goals-page .analytics-tab-btn.active {
+    background: var(--mob-surface, #FFFFFF);
+    color: #2563EB;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.mobile-goals-page .evo-panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.mobile-goals-page .evo-panel-title-wrap {
+    min-width: 0;
+}
+
+.mobile-goals-page .evo-panel-title-wrap strong {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--mob-text, #0F172A);
+}
+
+.mobile-goals-page .evo-panel-title-wrap span {
+    display: block;
+    font-size: 11px;
+    color: var(--mob-text-muted, #64748B);
+    margin-top: 1px;
+}
+
+.mobile-goals-page .evo-sub-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+}
+
+.mobile-goals-page .evo-sub-btn {
+    min-height: 30px;
+    padding: 4px 9px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--mob-text-muted, #64748B);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mobile-goals-page .evo-sub-btn.active {
+    background: #2563EB;
+    color: #FFFFFF;
+}
+
+.mobile-goals-page .evo-chart-box {
+    position: relative;
+    height: 175px;
+    width: 100%;
+}
+
+.mobile-goals-page .evo-chart-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px dashed var(--mob-border-strong, #CBD5E1);
+    color: var(--mob-text-muted, #64748B);
+    gap: 4px;
+}
+
+.mobile-goals-page .evo-chart-empty i {
+    font-size: 20px;
+    color: #2563EB;
+    margin-bottom: 2px;
+}
+
+.mobile-goals-page .evo-chart-empty strong {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--mob-text, #0F172A);
+}
+
+.mobile-goals-page .evo-chart-empty span {
+    font-size: 11px;
+    line-height: 1.4;
+    max-width: 260px;
+}
+
+.mobile-goals-page .mobile-analytics-card .cdi-yield-card-mobile {
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+}
+
+.mobile-goals-page .cdi-card-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.mobile-goals-page .btn-cdi-sim-trigger {
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(37, 99, 235, 0.28);
+    background: rgba(37, 99, 235, 0.10);
+    color: #2563EB;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+/* Search & Filter Counters */
+.mobile-goals-page .mobile-goals-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.mobile-goals-page .mobile-goals-search-wrap .search-ico {
+    position: absolute;
+    left: 13px;
+    color: var(--mob-text-muted, #64748B);
+    font-size: 13px;
+    pointer-events: none;
+}
+
+.mobile-goals-page .mobile-goals-search-input {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 38px 9px 36px;
+    border-radius: 13px;
+    border: 1px solid var(--mob-border, #E2E8F0);
+    background: var(--mob-surface, #FFFFFF);
+    color: var(--mob-text, #0F172A);
+    font-size: 14px;
+    font-weight: 500;
+    outline: none;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-goals-page .mobile-goals-search-input:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.mobile-goals-page .mobile-goals-search-clear {
+    position: absolute;
+    right: 7px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: var(--mob-surface-2, #F1F5F9);
+    color: var(--mob-text-muted, #64748B);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.mobile-goals-page .chip-filters .chip-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--mob-surface-2, #F1F5F9);
+    color: var(--mob-text-muted, #64748B);
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.mobile-goals-page .chip-filters .chip-btn.active .chip-count {
+    background: rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+}
+
+.mobile-goals-page .btn-postpone-mobile {
+    min-height: 34px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Últimos Aportes & Dica do TonuControle */
+.mobile-goals-page .mobile-recent-movements-card {
+    background: var(--mob-surface, #FFFFFF);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    border-radius: 18px;
+    padding: 14px;
+    margin-top: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--mob-shadow-sm);
+}
+
+.mobile-goals-page .recent-mov-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.mobile-goals-page .recent-mov-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--mob-text, #0F172A);
+}
+
+.mobile-goals-page .recent-mov-title i {
+    color: #2563EB;
+    font-size: 13px;
+}
+
+.mobile-goals-page .recent-mov-title h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--mob-text, #0F172A);
+}
+
+.mobile-goals-page .recent-mov-link {
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--mob-border, #E2E8F0);
+    background: var(--mob-surface-2, #F8FAFC);
+    color: #2563EB;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.mobile-goals-page .mobile-recent-mov-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mobile-goals-page .mob-recent-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    cursor: pointer;
+}
+
+.mobile-goals-page .mob-recent-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mobile-goals-page .mob-recent-icon,
+.mobile-goals-page .mob-companion-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.mobile-goals-page .mob-recent-icon.is-deposit,
+.mobile-goals-page .mob-companion-icon.is-deposit,
+.mobile-goals-page .mob-companion-icon.is-done {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.mobile-goals-page .mob-recent-icon.is-withdrawal,
+.mobile-goals-page .mob-companion-icon.is-withdrawal {
+    background: rgba(239, 68, 68, 0.14);
+    color: #DC2626;
+}
+
+.mobile-goals-page .mob-companion-icon.is-pending {
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563EB;
+}
+
+.mobile-goals-page .mob-recent-text,
+.mobile-goals-page .mob-companion-text {
+    min-width: 0;
+    flex: 1;
+}
+
+.mobile-goals-page .mob-recent-text strong,
+.mobile-goals-page .mob-companion-text strong {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--mob-text, #0F172A);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mobile-goals-page .mob-recent-text span,
+.mobile-goals-page .mob-companion-text span {
+    display: block;
+    font-size: 11px;
+    color: var(--mob-text-muted, #64748B);
+    margin-top: 1px;
+}
+
+.mobile-goals-page .mob-recent-amt,
+.mobile-goals-page .mob-companion-amt {
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mobile-goals-page .mob-recent-amt.is-deposit,
+.mobile-goals-page .mob-companion-amt.is-deposit {
+    color: #059669;
+}
+
+.mobile-goals-page .mob-recent-amt.is-withdrawal,
+.mobile-goals-page .mob-companion-amt.is-withdrawal {
+    color: #DC2626;
+}
+
+.mobile-goals-page .mobile-recent-mov-empty {
+    text-align: center;
+    font-size: 12px;
+    color: var(--mob-text-muted, #64748B);
+    padding: 12px 8px;
+}
+
+.mobile-goals-page .mobile-goals-tip-banner {
+    background: linear-gradient(135deg, rgba(55, 48, 163, 0.08) 0%, rgba(37, 99, 235, 0.12) 100%);
+    border: 1px solid rgba(37, 99, 235, 0.24);
+    border-radius: 18px;
+    padding: 13px 14px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mobile-goals-page .tip-banner-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mobile-goals-page .tip-banner-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.14);
+    color: #2563EB;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.mobile-goals-page .tip-banner-copy strong {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--mob-text, #0F172A);
+    margin-bottom: 2px;
+}
+
+.mobile-goals-page .tip-banner-copy p {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--mob-text-muted, #475569);
+}
+
+.mobile-goals-page .tip-banner-cta {
+    min-height: 36px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: none;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.26);
+}
+
+/* Companion Bottom-Sheet Modals */
+.mobile-goals-page .mobile-companion-sheet {
+    max-height: 88vh;
+    overflow-y: auto;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+
+.mobile-goals-page .sheet-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #2563EB;
+    margin-bottom: 2px;
+}
+
+.mobile-goals-page .mob-sim-rate-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    font-size: 12px;
+    color: var(--mob-text, #0F172A);
+    margin-bottom: 12px;
+}
+
+.mobile-goals-page .mob-sim-readonly-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.mobile-goals-page .mob-sim-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.mobile-goals-page .mob-sim-presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 2px 0 12px;
+}
+
+.mobile-goals-page .mob-sim-preset-btn {
+    min-height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--mob-border, #E2E8F0);
+    background: var(--mob-surface-2, #F8FAFC);
+    color: var(--mob-text-muted, #475569);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mobile-goals-page .mob-sim-preset-btn.active {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+}
+
+.mobile-goals-page .mob-sim-results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.mobile-goals-page .mob-sim-res-box {
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    border-radius: 12px;
+    padding: 9px 11px;
+}
+
+.mobile-goals-page .mob-sim-res-box span {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--mob-text-muted, #64748B);
+    margin-bottom: 2px;
+}
+
+.mobile-goals-page .mob-sim-res-box strong {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--mob-text, #0F172A);
+}
+
+.mobile-goals-page .mob-sim-res-box.is-yield strong { color: #059669; }
+.mobile-goals-page .mob-sim-res-box.is-tax strong { color: #D97706; }
+.mobile-goals-page .mob-sim-res-box.is-net {
+    background: rgba(16, 185, 129, 0.10);
+    border-color: rgba(16, 185, 129, 0.28);
+}
+.mobile-goals-page .mob-sim-res-box.is-net strong { color: #059669; }
+
+.mobile-goals-page .mob-sim-breakdown {
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+}
+
+.mobile-goals-page .mob-sim-breakdown-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--mob-text-muted, #475569);
+    margin-bottom: 7px;
+}
+
+.mobile-goals-page .mob-sim-gain-badge {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.mobile-goals-page .mob-sim-bar-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--mob-border, #E2E8F0);
+    display: flex;
+}
+
+.mobile-goals-page .mob-sim-bar-principal {
+    height: 100%;
+    background: #2563EB;
+}
+
+.mobile-goals-page .mob-sim-bar-yield {
+    height: 100%;
+    background: #10B981;
+}
+
+.mobile-goals-page .mob-sim-bar-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 7px;
+    font-size: 11px;
+    color: var(--mob-text-muted, #64748B);
+}
+
+.mobile-goals-page .mob-sim-bar-legend i.is-p { color: #2563EB; font-size: 8px; }
+.mobile-goals-page .mob-sim-bar-legend i.is-y { color: #10B981; font-size: 8px; }
+
+.mobile-goals-page .mob-sim-disclaimer {
+    margin: 0;
+    font-size: 11px;
+    color: var(--mob-text-muted, #64748B);
+    text-align: center;
+}
+
+.mobile-goals-page .mob-companion-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    font-size: 12px;
+    color: var(--mob-text, #0F172A);
+    margin-bottom: 10px;
+}
+
+.mobile-goals-page .mob-companion-summary .is-pos { color: #059669; }
+.mobile-goals-page .mob-companion-summary .is-neg { color: #DC2626; }
+
+.mobile-goals-page .mob-companion-badge {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563EB;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.mobile-goals-page .mob-companion-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 48vh;
+    overflow-y: auto;
+}
+
+.mobile-goals-page .mob-companion-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 11px;
+    border-radius: 12px;
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    cursor: pointer;
+}
+
+.mobile-goals-page .mob-companion-row-main {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mobile-goals-page .mob-companion-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mobile-goals-page .mob-companion-pill.is-done {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.mobile-goals-page .mob-companion-pill.is-pending {
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563EB;
+}
+
+.mobile-goals-page .mob-companion-empty {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--mob-text-muted, #64748B);
+    padding: 20px 10px;
+}
+
+/* Dark Theme Overrides — Mobile Goals Mockup v2 */
+body.dark-theme.mobile-goals-page .cycle-strip-mobile,
+body.dark-theme.mobile-goals-page .mobile-analytics-card,
+body.dark-theme.mobile-goals-page .mobile-recent-movements-card,
+body.dark-theme.mobile-goals-page .mobile-goals-search-input {
+    background: var(--bg-surface, #131C31) !important;
+    border-color: var(--border-hairline, #223254) !important;
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+body.dark-theme.mobile-goals-page .cycle-conquests-bar {
+    border-top-color: var(--border-hairline, #223254) !important;
+}
+
+body.dark-theme.mobile-goals-page .cycle-conquests-bar .cycle-info h3,
+body.dark-theme.mobile-goals-page .evo-panel-title-wrap strong,
+body.dark-theme.mobile-goals-page .evo-chart-empty strong,
+body.dark-theme.mobile-goals-page .recent-mov-title,
+body.dark-theme.mobile-goals-page .recent-mov-title h3,
+body.dark-theme.mobile-goals-page .mob-recent-text strong,
+body.dark-theme.mobile-goals-page .mob-companion-text strong,
+body.dark-theme.mobile-goals-page .tip-banner-copy strong,
+body.dark-theme.mobile-goals-page .mob-sim-rate-banner,
+body.dark-theme.mobile-goals-page .mob-sim-res-box strong,
+body.dark-theme.mobile-goals-page .mob-companion-summary {
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+body.dark-theme.mobile-goals-page .cycle-conquest-pill,
+body.dark-theme.mobile-goals-page .analytics-primary-tabs,
+body.dark-theme.mobile-goals-page .evo-sub-tabs,
+body.dark-theme.mobile-goals-page .evo-chart-empty,
+body.dark-theme.mobile-goals-page .mobile-goals-search-clear,
+body.dark-theme.mobile-goals-page .recent-mov-link,
+body.dark-theme.mobile-goals-page .mob-recent-item,
+body.dark-theme.mobile-goals-page .mob-sim-rate-banner,
+body.dark-theme.mobile-goals-page .mob-sim-preset-btn,
+body.dark-theme.mobile-goals-page .mob-sim-res-box,
+body.dark-theme.mobile-goals-page .mob-sim-breakdown,
+body.dark-theme.mobile-goals-page .mob-companion-summary,
+body.dark-theme.mobile-goals-page .mob-companion-row {
+    background: var(--bg-subtle, #1A2744) !important;
+    border-color: var(--border-hairline, #223254) !important;
+}
+
+body.dark-theme.mobile-goals-page .analytics-tab-btn.active {
+    background: var(--bg-surface, #131C31) !important;
+    color: #60A5FA !important;
+}
+
+body.dark-theme.mobile-goals-page .evo-sub-btn.active,
+body.dark-theme.mobile-goals-page .mob-sim-preset-btn.active {
+    background: #2563EB !important;
+    border-color: #3B82F6 !important;
+    color: #FFFFFF !important;
+}
+
+body.dark-theme.mobile-goals-page .btn-cdi-sim-trigger,
+body.dark-theme.mobile-goals-page .recent-mov-link,
+body.dark-theme.mobile-goals-page .mob-companion-badge,
+body.dark-theme.mobile-goals-page .mob-companion-pill.is-pending {
+    background: rgba(59, 130, 246, 0.16) !important;
+    color: #93C5FD !important;
+}
+
+body.dark-theme.mobile-goals-page .chip-filters .chip-count {
+    background: var(--bg-subtle, #1A2744) !important;
+    color: var(--text-muted, #94A3B8) !important;
+}
+
+body.dark-theme.mobile-goals-page .chip-filters .chip-btn.active .chip-count {
+    background: rgba(255, 255, 255, 0.24) !important;
+    color: #FFFFFF !important;
+}
+
+body.dark-theme.mobile-goals-page .mobile-goals-tip-banner {
+    background: linear-gradient(135deg, rgba(55, 48, 163, 0.22) 0%, rgba(37, 99, 235, 0.20) 100%) !important;
+    border-color: rgba(59, 130, 246, 0.34) !important;
+}
+
+body.dark-theme.mobile-goals-page .tip-banner-copy p {
+    color: var(--text-muted, #CBD5E1) !important;
+}
+
+body.dark-theme.mobile-goals-page .cycle-conquest-pill .score-value,
+body.dark-theme.mobile-goals-page .mob-recent-amt.is-deposit,
+body.dark-theme.mobile-goals-page .mob-companion-amt.is-deposit,
+body.dark-theme.mobile-goals-page .mob-companion-pill.is-done,
+body.dark-theme.mobile-goals-page .mob-sim-res-box.is-yield strong,
+body.dark-theme.mobile-goals-page .mob-sim-res-box.is-net strong,
+body.dark-theme.mobile-goals-page .mob-companion-summary .is-pos {
+    color: #34D399 !important;
+}
+
+body.dark-theme.mobile-goals-page .mob-recent-amt.is-withdrawal,
+body.dark-theme.mobile-goals-page .mob-companion-amt.is-withdrawal,
+body.dark-theme.mobile-goals-page .mob-companion-summary .is-neg {
+    color: #FCA5A5 !important;
+}
+
+/* ============================================================
    CONFIGURAÇÕES MOBILE - HERO PERFIL & GRUPOS CLEAN (v4.3.9)
    ============================================================ */
 .mobile-settings-page .mob-settings-profile-card {

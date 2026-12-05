@@ -20,9 +20,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.1">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.1">
-    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.15">
+    <link rel="stylesheet" href="../../css/mobile.css?v=4.3.16">
     <link rel="stylesheet" href="../../css/notifications.css?v=3.2.1">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
     <style>
         html, body {
             overflow-x: hidden !important;
@@ -871,126 +872,229 @@
 
 <main class="mobile-content">
 
-    <!-- BARRA DE CONTROLE TEMPORAL (Ano vs Contínuo) -->
-    <div class="temporal-control-mobile">
-        <div id="mobileYearStepperWrapper" style="display:flex; align-items:center; gap:8px;">
-            <div class="year-stepper">
-                <button type="button" class="step-btn" onclick="changeMobileYear(-1)" title="Ano anterior">
-                    <i class="fas fa-chevron-left"></i>
-                </button>
-                <div class="current-year-label">
-                    <span id="mobileLabelCurrentYear">----</span>
+    <!-- FAIXA COMPACTA DO CICLO (ANO + MODO + CONQUISTAS CLICÁVEL) -->
+    <section class="cycle-strip-mobile" aria-label="Controle de Ciclo e Conquistas">
+        <div class="cycle-strip-top">
+            <div id="mobileYearStepperWrapper" class="cycle-stepper-group">
+                <div class="year-stepper">
+                    <button type="button" class="step-btn" onclick="changeMobileYear(-1)" title="Ano anterior" aria-label="Ano anterior">
+                        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <div class="current-year-label">
+                        <span id="mobileLabelCurrentYear">----</span>
+                    </div>
+                    <button type="button" class="step-btn" onclick="changeMobileYear(1)" title="Próximo ano" aria-label="Próximo ano">
+                        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                    </button>
                 </div>
-                <button type="button" class="step-btn" onclick="changeMobileYear(1)" title="Próximo ano">
-                    <i class="fas fa-chevron-right"></i>
+                <span id="mobileYearStatusBadge" class="year-badge-status status-current">Atual</span>
+            </div>
+            <div class="view-mode-toggle" role="group" aria-label="Modo de visualização temporal">
+                <button type="button" id="btnMobileViewYear" class="view-mode-btn active" onclick="setMobileTemporalMode('year')">
+                    <i class="fas fa-calendar-alt" aria-hidden="true"></i> Anual
+                </button>
+                <button type="button" id="btnMobileViewContinuous" class="view-mode-btn" onclick="setMobileTemporalMode('continuous')">
+                    <i class="fas fa-infinity" aria-hidden="true"></i> Longo Prazo
                 </button>
             </div>
-            <span id="mobileYearStatusBadge" class="year-badge-status status-current">Ciclo Atual</span>
         </div>
-        <div class="view-mode-toggle">
-            <button type="button" id="btnMobileViewYear" class="view-mode-btn active" onclick="setMobileTemporalMode('year')">
-                <i class="fas fa-calendar-alt"></i> Anual
-            </button>
-            <button type="button" id="btnMobileViewContinuous" class="view-mode-btn" onclick="setMobileTemporalMode('continuous')">
-                <i class="fas fa-infinity"></i> Longo Prazo
-            </button>
-        </div>
-    </div>
+        <button type="button" class="cycle-conquests-bar" id="mobileCycleSummaryBanner" onclick="openMobileConquestsModal()" aria-label="Ver todas as conquistas do ciclo">
+            <div class="cycle-info">
+                <h3 id="mobileCycleTitle"><i class="fas fa-trophy" style="color:#F59E0B;" aria-hidden="true"></i> Checklist Anual</h3>
+                <p id="mobileCycleSubtitle">Objetivos prioritários para este ano</p>
+            </div>
+            <div class="cycle-conquest-pill">
+                <span class="score-value tabular-num" id="mobileCycleScoreText">0 / 0</span>
+                <span class="score-label" id="mobileCycleScoreLabel">Conquistas (0%)</span>
+                <i class="fas fa-chevron-right cycle-conquest-arrow" aria-hidden="true"></i>
+            </div>
+        </button>
+    </section>
 
-    <!-- BANNER DE RESUMO DO CICLO -->
-    <div class="cycle-summary-mobile" id="mobileCycleSummaryBanner">
-        <div class="cycle-info">
-            <h3 id="mobileCycleTitle"><i class="fas fa-trophy" style="color:#F59E0B;"></i> Checklist Anual</h3>
-            <p id="mobileCycleSubtitle">Objetivos prioritários para este ano</p>
-        </div>
-        <div class="cycle-score">
-            <div class="score-value" id="mobileCycleScoreText">0 / 0</div>
-            <div class="score-label" id="mobileCycleScoreLabel">Conquistadas (0%)</div>
-        </div>
-    </div>
-
-    <!-- HERO CARD METAS (DNA DASHBOARD) -->
-    <div class="mobile-hero-card" id="goalsHeroCard" style="margin-bottom: 14px;">
+    <!-- HERO CARD METAS (TOTAL POUPADO + PROGRESSO GERAL) -->
+    <section class="mobile-hero-card goals-hero-v2" id="goalsHeroCard">
         <div class="hero-top">
-            <span class="hero-label"><i class="fas fa-bullseye"></i> Total Acumulado em Metas</span>
-            <span class="badge-mobile" style="background: rgba(255,255,255,0.2); color:#fff; font-size:10px; font-weight:700; padding:3px 9px; border-radius:999px;">
-                METAS
-            </span>
+            <span class="hero-label"><i class="fas fa-bullseye" aria-hidden="true"></i> Total Poupado em Metas</span>
+            <span class="goals-hero-pill" id="heroCyclePill">METAS</span>
         </div>
-        <div class="hero-value" id="heroTotalAcumulado" data-sensitive>R$ 0,00</div>
+        <div class="hero-value tabular-num" id="heroTotalAcumulado" data-sensitive>R$ 0,00</div>
         <div class="hero-footer">
             <div class="hero-stat">
-                <span class="hero-stat-label"><i class="fas fa-flag-checkered" style="color: #c7d2fe;"></i> Alvo Total</span>
-                <span class="hero-stat-val" id="heroTotalAlvo" data-sensitive style="color: #e0e7ff;">R$ 0,00</span>
+                <span class="hero-stat-label"><i class="fas fa-flag-checkered" style="color: #c7d2fe;" aria-hidden="true"></i> Objetivo Global</span>
+                <span class="hero-stat-val tabular-num" id="heroTotalAlvo" data-sensitive>R$ 0,00</span>
             </div>
             <div class="hero-stat">
-                <span class="hero-stat-label"><i class="fas fa-trophy" style="color: #6ee7b7;"></i> Concluídas</span>
-                <span class="hero-stat-val income" id="heroMetasConcluidas">0 de 0</span>
+                <span class="hero-stat-label"><i class="fas fa-trophy" style="color: #6ee7b7;" aria-hidden="true"></i> Concluídas</span>
+                <span class="hero-stat-val income tabular-num" id="heroMetasConcluidas">0 de 0</span>
             </div>
         </div>
+        <div class="hero-progress-wrap">
+            <div class="hero-progress-head">
+                <span class="hero-progress-label">Progresso Geral</span>
+                <strong class="hero-progress-pct tabular-num" id="heroProgressPct">0%</strong>
+            </div>
+            <div class="hero-progress-track" aria-hidden="true">
+                <div class="hero-progress-fill" id="heroProgressFill" style="width: 0%;"></div>
+            </div>
+            <div class="hero-progress-foot">
+                <span id="heroRemainingText" class="tabular-num" data-sensitive>Faltam R$ 0,00 para atingir o objetivo</span>
+                <span id="heroBreakdownHint" class="hero-breakdown-hint hidden"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- CARD ANALÍTICO UNIFICADO (ABAS: EVOLUÇÃO | RENDIMENTO CDI) -->
+    <section class="mobile-analytics-card" id="mobileGoalsAnalyticsCard" aria-label="Análise e Rendimento CDI">
+        <div class="analytics-primary-tabs" role="tablist" aria-label="Modo do painel analítico">
+            <button type="button" class="analytics-tab-btn active" id="btnMobileTabEvolucao" role="tab" aria-selected="true" onclick="switchMobileAnalyticsTab('evolution')">
+                <i class="fas fa-chart-line" aria-hidden="true"></i> Evolução
+            </button>
+            <button type="button" class="analytics-tab-btn" id="btnMobileTabCdi" role="tab" aria-selected="false" onclick="switchMobileAnalyticsTab('cdi')">
+                <i class="fas fa-coins" aria-hidden="true"></i> Rendimento CDI
+            </button>
+        </div>
+
+        <!-- ABA 1: EVOLUÇÃO -->
+        <div id="panelMobileEvolucao" class="analytics-tab-panel" role="tabpanel" aria-labelledby="btnMobileTabEvolucao">
+            <div class="evo-panel-head">
+                <div class="evo-panel-title-wrap">
+                    <strong id="mobileEvolutionTitle">Patrimônio em evolução</strong>
+                    <span id="mobileEvolutionSubtitle">Curva histórica da carteira</span>
+                </div>
+                <div class="evo-sub-tabs" role="tablist" aria-label="Fonte do gráfico">
+                    <button type="button" class="evo-sub-btn active" data-mob-chart-mode="patrimony" onclick="setMobileEvolutionMode('patrimony')">Patrimônio</button>
+                    <button type="button" class="evo-sub-btn" data-mob-chart-mode="goals" onclick="setMobileEvolutionMode('goals')">Metas</button>
+                    <button type="button" class="evo-sub-btn" data-mob-chart-mode="cdi" onclick="setMobileEvolutionMode('cdi')">CDI</button>
+                </div>
+            </div>
+            <div class="evo-chart-box">
+                <canvas id="mobileGoalsEvolutionChart"></canvas>
+                <div id="mobileGoalsEvolutionEmpty" class="evo-chart-empty hidden">
+                    <i class="fas fa-chart-area" aria-hidden="true"></i>
+                    <strong id="mobileEvoEmptyTitle">Sem dados suficientes ainda</strong>
+                    <span id="mobileEvoEmptyDesc">Registre aportes ou atualize sua carteira para acompanhar a evolução.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 2: RENDIMENTO CDI -->
+        <div id="panelMobileCdi" class="analytics-tab-panel cdi-yield-card-mobile hidden" role="tabpanel" aria-labelledby="btnMobileTabCdi">
+            <div class="cdi-card-header">
+                <div class="cdi-card-title-wrap">
+                    <div class="cdi-card-icon">
+                        <i class="fas fa-percentage" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <strong>Rendimento CDI</strong>
+                        <span class="cdi-card-sub" id="mobileCdiStatusText">Taxa: ~10,65% a.a. (BCB Série 12)</span>
+                        <span class="cdi-card-sub"><i class="fas fa-calendar-day" aria-hidden="true"></i> Apurado dia a dia útil</span>
+                    </div>
+                </div>
+                <div class="cdi-card-header-actions">
+                    <span class="cdi-card-pill" id="mobileCdiRateBadge">100% CDI</span>
+                    <button type="button" class="btn-cdi-sim-trigger" id="btnMobileOpenCdiSim" onclick="openMobileCdiSimulator('cdi')">
+                        <i class="fas fa-sliders-h" aria-hidden="true"></i> Simular
+                    </button>
+                </div>
+            </div>
+            <div class="cdi-card-grid">
+                <div class="cdi-sub-box">
+                    <span class="cdi-sub-label">Aportado</span>
+                    <strong class="cdi-sub-val" id="mobileCdiAportado" data-sensitive>R$ 0,00</strong>
+                </div>
+                <div class="cdi-sub-box">
+                    <span class="cdi-sub-label">Rend. Bruto</span>
+                    <strong class="cdi-sub-val pos" id="mobileCdiBruto" data-sensitive>+ R$ 0,00</strong>
+                </div>
+                <div class="cdi-sub-box">
+                    <span class="cdi-sub-label">IOF Estimado</span>
+                    <strong class="cdi-sub-val neg" id="mobileCdiIOF" data-sensitive>- R$ 0,00</strong>
+                </div>
+                <div class="cdi-sub-box">
+                    <span class="cdi-sub-label">IR Estimado</span>
+                    <strong class="cdi-sub-val warn" id="mobileCdiIR" data-sensitive>- R$ 0,00</strong>
+                </div>
+                <div class="cdi-net-row">
+                    <span>Saldo Líquido</span>
+                    <strong id="mobileCdiLiquido" data-sensitive>R$ 0,00</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BUSCA RÁPIDA + FILTROS COM CONTADORES -->
+    <div class="mobile-goals-search-wrap" id="mobileGoalsSearchWrap">
+        <i class="fas fa-search search-ico" aria-hidden="true"></i>
+        <input type="search" id="mobileGoalsSearchInput" class="mobile-goals-search-input" placeholder="Buscar meta por nome ou valor..." aria-label="Buscar metas">
+        <button type="button" id="btnClearMobileGoalsSearch" class="mobile-goals-search-clear hidden" aria-label="Limpar busca">
+            <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
     </div>
 
-    <!-- ITEM 12: CDI & RENDIMENTOS AUTOMÁTICOS DAS METAS (MOBILE) -->
-    <div class="cdi-yield-card-mobile">
-        <div class="cdi-card-header">
-            <div class="cdi-card-title-wrap">
-                <div class="cdi-card-icon">
-                    <i class="fas fa-chart-line"></i>
-                </div>
-                <div>
-                    <strong>Rendimento CDI</strong>
-                    <span class="cdi-card-sub" id="mobileCdiStatusText">Taxa: ~10,65% a.a. (BCB Série 12)</span>
-                    <span class="cdi-card-sub"><i class="fas fa-calendar-day"></i> Apurado dia a dia útil</span>
-                </div>
-            </div>
-            <span class="cdi-card-pill">100% CDI</span>
-        </div>
-        <div class="cdi-card-grid">
-            <div class="cdi-sub-box">
-                <span class="cdi-sub-label">Aportado</span>
-                <strong class="cdi-sub-val" id="mobileCdiAportado" data-sensitive>R$ 0,00</strong>
-            </div>
-            <div class="cdi-sub-box">
-                <span class="cdi-sub-label">Rend. Bruto</span>
-                <strong class="cdi-sub-val pos" id="mobileCdiBruto" data-sensitive>+ R$ 0,00</strong>
-            </div>
-            <div class="cdi-sub-box">
-                <span class="cdi-sub-label">IOF Estimado</span>
-                <strong class="cdi-sub-val neg" id="mobileCdiIOF" data-sensitive>- R$ 0,00</strong>
-            </div>
-            <div class="cdi-sub-box">
-                <span class="cdi-sub-label">IR Estimado</span>
-                <strong class="cdi-sub-val warn" id="mobileCdiIR" data-sensitive>- R$ 0,00</strong>
-            </div>
-            <div class="cdi-net-row">
-                <span>Saldo Líquido</span>
-                <strong id="mobileCdiLiquido" data-sensitive>R$ 0,00</strong>
-            </div>
-        </div>
-    </div>
-
-    <!-- FILTROS -->
     <div class="chip-filters">
-        <button class="chip-btn active" onclick="filterGoals('all', this)"><i class="fas fa-layer-group"></i> Todas</button>
-        <button class="chip-btn" onclick="filterGoals('project', this)"><i class="fas fa-check-circle" style="color:#38BDF8;"></i> Projetos</button>
-        <button class="chip-btn" onclick="filterGoals('money', this)"><i class="fas fa-piggy-bank" style="color:#F59E0B;"></i> Dinheiro</button>
-        <button class="chip-btn" onclick="filterGoals('auto', this)"><i class="fas fa-bolt" style="color:#10B981;"></i> Automáticas</button>
-        <button class="chip-btn" onclick="filterGoals('completed', this)"><i class="fas fa-star" style="color:#10B981;"></i> Concluídas</button>
+        <button type="button" class="chip-btn active" data-goal-filter="all" onclick="filterGoals('all', this)">
+            <i class="fas fa-layer-group" aria-hidden="true"></i> Todas <span class="chip-count tabular-num" id="mobileCountAll">0</span>
+        </button>
+        <button type="button" class="chip-btn" data-goal-filter="project" onclick="filterGoals('project', this)">
+            <i class="fas fa-check-circle" style="color:#38BDF8;" aria-hidden="true"></i> Projetos <span class="chip-count tabular-num" id="mobileCountProject">0</span>
+        </button>
+        <button type="button" class="chip-btn" data-goal-filter="money" onclick="filterGoals('money', this)">
+            <i class="fas fa-piggy-bank" style="color:#F59E0B;" aria-hidden="true"></i> Dinheiro <span class="chip-count tabular-num" id="mobileCountMoney">0</span>
+        </button>
+        <button type="button" class="chip-btn" data-goal-filter="auto" onclick="filterGoals('auto', this)">
+            <i class="fas fa-bolt" style="color:#10B981;" aria-hidden="true"></i> Patrimônio <span class="chip-count tabular-num" id="mobileCountAuto">0</span>
+        </button>
+        <button type="button" class="chip-btn" data-goal-filter="completed" onclick="filterGoals('completed', this)">
+            <i class="fas fa-star" style="color:#10B981;" aria-hidden="true"></i> Concluídas <span class="chip-count tabular-num" id="mobileCountCompleted">0</span>
+        </button>
     </div>
 
     <div class="tab-action-bar">
         <h2>Minhas Metas</h2>
-        <button class="btn-add-primary" onclick="openGoalModal()">
-            <i class="fas fa-plus"></i> Nova Meta
+        <button type="button" class="btn-add-primary" onclick="openGoalModal()">
+            <i class="fas fa-plus" aria-hidden="true"></i> Nova Meta
         </button>
     </div>
 
-    <!-- LISTA DE METAS -->
+    <!-- LISTA DE METAS (1 POR LINHA) -->
     <div id="goalsContainer">
         <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:12px;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:58%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:36%;"></div></div></div>
         <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:12px;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:68%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:44%;"></div></div></div>
         <div class="mob-skeleton-card"><div class="mob-skeleton" style="width:40px;height:40px;border-radius:12px;"></div><div style="flex:1;"><div class="mob-skeleton" style="height:14px;width:50%;margin-bottom:8px;"></div><div class="mob-skeleton" style="height:11px;width:30%;"></div></div></div>
     </div>
+
+    <!-- ÚLTIMOS APORTES E RESGATES -->
+    <section class="mobile-recent-movements-card" id="mobileRecentDepositsSection" aria-label="Últimos aportes">
+        <div class="recent-mov-header">
+            <div class="recent-mov-title">
+                <i class="fas fa-history" aria-hidden="true"></i>
+                <h3>Últimos Aportes</h3>
+            </div>
+            <button type="button" class="recent-mov-link" id="btnMobileSeeHistory" onclick="openMobileMovementsModal()">
+                Ver histórico <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
+        <ul class="mobile-recent-mov-list" id="mobileRecentDepositsList"></ul>
+        <div class="mobile-recent-mov-empty" id="mobileRecentDepositsEmpty">
+            Nenhuma movimentação registrada recentemente.
+        </div>
+    </section>
+
+    <!-- DICA CONTEXTUAL TONUCONTROLE -->
+    <section class="mobile-goals-tip-banner" id="mobileGoalsTipBanner" aria-label="Dica do TonuControle">
+        <div class="tip-banner-body">
+            <div class="tip-banner-icon" aria-hidden="true">
+                <i class="fas fa-lightbulb"></i>
+            </div>
+            <div class="tip-banner-copy">
+                <strong>Dica do TonuControle</strong>
+                <p id="mobileGoalsTipText">Mantenha aportes mensais regulares para acelerar suas metas com rendimento em CDI.</p>
+            </div>
+        </div>
+        <button type="button" class="tip-banner-cta" id="btnMobileTipSimulate" onclick="openMobileCdiSimulator('tip')">
+            Simular <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </button>
+    </section>
 
 </main>
 
@@ -1340,6 +1444,143 @@
     </div>
 </div>
 
+<!-- MODAL BOTTOM-SHEET: SIMULADOR DE RENDIMENTO CDI (SOMENTE LEITURA) -->
+<div class="mobile-modal-overlay" id="modalMobileCdiSimulator" onclick="closeMobileCdiSimulator(event)" role="dialog" aria-modal="true" aria-labelledby="mobSimModalTitle">
+    <div class="mobile-modal-sheet mobile-companion-sheet" onclick="event.stopPropagation()">
+        <div class="sheet-drag-handle"></div>
+        <div class="sheet-header">
+            <div>
+                <span class="sheet-eyebrow" id="mobSimSubtitle"><i class="fas fa-sliders-h" aria-hidden="true"></i> Simulação em memória (sem alterar metas)</span>
+                <h3 id="mobSimModalTitle">Simulador de Rendimento CDI</h3>
+            </div>
+            <button type="button" class="sheet-close-btn" onclick="closeMobileCdiSimulator()" aria-label="Fechar simulador"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </div>
+
+        <div class="mob-sim-rate-banner">
+            <span><i class="fas fa-coins" aria-hidden="true"></i> CDI Base: <strong class="tabular-num" id="mobSimBaseCdiLabel">10,65% a.a.</strong></span>
+            <span class="mob-sim-readonly-badge"><i class="fas fa-shield-alt" aria-hidden="true"></i> Simulação</span>
+        </div>
+
+        <div class="sheet-form-group">
+            <label for="mobSimGoalSelect">Usar dados de uma meta existente (opcional)</label>
+            <div class="sheet-input-wrapper">
+                <i class="fas fa-bullseye" aria-hidden="true"></i>
+                <select id="mobSimGoalSelect" class="sheet-input">
+                    <option value="">Simulação livre (valores personalizados)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mob-sim-form-grid">
+            <div class="sheet-form-group">
+                <label for="mobSimInitial">Valor inicial (R$)</label>
+                <div class="sheet-input-wrapper">
+                    <i class="fas fa-wallet" aria-hidden="true"></i>
+                    <input type="text" id="mobSimInitial" inputmode="decimal" class="sheet-input" value="1.000,00" placeholder="1.000,00">
+                </div>
+            </div>
+            <div class="sheet-form-group">
+                <label for="mobSimMonthly">Aporte mensal (R$)</label>
+                <div class="sheet-input-wrapper">
+                    <i class="fas fa-plus-circle" aria-hidden="true"></i>
+                    <input type="text" id="mobSimMonthly" inputmode="decimal" class="sheet-input" value="300,00" placeholder="300,00">
+                </div>
+            </div>
+            <div class="sheet-form-group">
+                <label for="mobSimMonths">Prazo (meses)</label>
+                <div class="sheet-input-wrapper">
+                    <i class="fas fa-calendar" aria-hidden="true"></i>
+                    <input type="number" id="mobSimMonths" class="sheet-input" min="1" max="360" step="1" value="12">
+                </div>
+            </div>
+            <div class="sheet-form-group">
+                <label for="mobSimCdiPct">% do CDI</label>
+                <div class="sheet-input-wrapper">
+                    <i class="fas fa-percentage" aria-hidden="true"></i>
+                    <input type="number" id="mobSimCdiPct" class="sheet-input" min="1" max="500" step="1" value="100">
+                </div>
+            </div>
+        </div>
+
+        <div class="mob-sim-presets" role="group" aria-label="Atalhos de prazo">
+            <button type="button" class="mob-sim-preset-btn" data-mob-sim-months="6">6m</button>
+            <button type="button" class="mob-sim-preset-btn active" data-mob-sim-months="12">12m</button>
+            <button type="button" class="mob-sim-preset-btn" data-mob-sim-months="24">24m</button>
+            <button type="button" class="mob-sim-preset-btn" data-mob-sim-months="60">60m</button>
+        </div>
+
+        <div class="mob-sim-results-grid">
+            <div class="mob-sim-res-box">
+                <span>Total Investido</span>
+                <strong class="tabular-num" id="mobSimOutInvested">R$ 0,00</strong>
+            </div>
+            <div class="mob-sim-res-box is-yield">
+                <span>Rendimento Bruto</span>
+                <strong class="tabular-num" id="mobSimOutGross">+ R$ 0,00</strong>
+            </div>
+            <div class="mob-sim-res-box is-tax">
+                <span id="mobSimOutTaxLabel">IR Estimado</span>
+                <strong class="tabular-num" id="mobSimOutTax">- R$ 0,00</strong>
+            </div>
+            <div class="mob-sim-res-box is-net">
+                <span>Saldo Líquido Final</span>
+                <strong class="tabular-num" id="mobSimOutNetTotal">R$ 0,00</strong>
+            </div>
+        </div>
+
+        <div class="mob-sim-breakdown">
+            <div class="mob-sim-breakdown-top">
+                <span>Rendimento líquido: <strong class="tabular-num" id="mobSimOutNetYield">+ R$ 0,00</strong></span>
+                <span class="mob-sim-gain-badge tabular-num" id="mobSimOutGainPct">+0,00%</span>
+            </div>
+            <div class="mob-sim-bar-track" aria-hidden="true">
+                <div class="mob-sim-bar-principal" id="mobSimBarPrincipal"></div>
+                <div class="mob-sim-bar-yield" id="mobSimBarYield"></div>
+            </div>
+            <div class="mob-sim-bar-legend">
+                <span><i class="fas fa-circle is-p" aria-hidden="true"></i> Capital (<span id="mobSimLegendPrincipal">0%</span>)</span>
+                <span><i class="fas fa-circle is-y" aria-hidden="true"></i> Juros líquidos (<span id="mobSimLegendYield">0%</span>)</span>
+            </div>
+        </div>
+
+        <p class="mob-sim-disclaimer">
+            <i class="fas fa-info-circle" aria-hidden="true"></i> Projeção simulada em memória. Nenhuma movimentação real é registrada.
+        </p>
+    </div>
+</div>
+
+<!-- MODAL BOTTOM-SHEET: CONQUISTAS DO CICLO -->
+<div class="mobile-modal-overlay" id="modalMobileConquests" onclick="closeMobileConquestsModal(event)" role="dialog" aria-modal="true" aria-labelledby="mobConquestsTitle">
+    <div class="mobile-modal-sheet mobile-companion-sheet" onclick="event.stopPropagation()">
+        <div class="sheet-drag-handle"></div>
+        <div class="sheet-header">
+            <div>
+                <span class="sheet-eyebrow" id="mobConquestsSubtitle"><i class="fas fa-trophy" aria-hidden="true"></i> Ciclo atual</span>
+                <h3 id="mobConquestsTitle">Conquistas do Ciclo</h3>
+            </div>
+            <button type="button" class="sheet-close-btn" onclick="closeMobileConquestsModal()" aria-label="Fechar conquistas"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </div>
+        <div class="mob-companion-summary" id="mobConquestsSummary"></div>
+        <ul class="mob-companion-list" id="mobConquestsModalList"></ul>
+    </div>
+</div>
+
+<!-- MODAL BOTTOM-SHEET: HISTÓRICO CONSOLIDADO DE APORTES & RESGATES -->
+<div class="mobile-modal-overlay" id="modalMobileMovements" onclick="closeMobileMovementsModal(event)" role="dialog" aria-modal="true" aria-labelledby="mobMovementsTitle">
+    <div class="mobile-modal-sheet mobile-companion-sheet" onclick="event.stopPropagation()">
+        <div class="sheet-drag-handle"></div>
+        <div class="sheet-header">
+            <div>
+                <span class="sheet-eyebrow"><i class="fas fa-history" aria-hidden="true"></i> Extrato consolidado</span>
+                <h3 id="mobMovementsTitle">Histórico de Aportes e Resgates</h3>
+            </div>
+            <button type="button" class="sheet-close-btn" onclick="closeMobileMovementsModal()" aria-label="Fechar histórico"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </div>
+        <div class="mob-companion-summary" id="mobMovementsSummary"></div>
+        <ul class="mob-companion-list" id="mobMovementsModalList"></ul>
+    </div>
+</div>
+
 <!-- TOAST -->
 <div id="toast" class="toast hidden"></div>
 
@@ -1364,6 +1605,7 @@ let confirmedGoalsCache = [];
 const inFlightGoalActions = new Set();
 let loadGoalsSeq = 0;
 let currentFilter = 'all';
+let mobileSearchQuery = '';
 let currentCycleYear = new Date().getFullYear();
 let currentCycleYearMobile = currentCycleYear;
 let currentTemporalMode = 'year'; // 'year' | 'continuous'
@@ -1605,6 +1847,7 @@ function changeMobileYear(delta) {
     currentCycleYearMobile = currentCycleYear;
     updateMobileTemporalHeader();
     renderGoals();
+    if (typeof renderMobileEvolutionChart === 'function') renderMobileEvolutionChart();
 }
 window.changeMobileYear = changeMobileYear;
 
@@ -1616,6 +1859,7 @@ function setMobileTemporalMode(mode) {
     if (btnContinuous) btnContinuous.classList.toggle('active', mode === 'continuous');
     updateMobileTemporalHeader();
     renderGoals();
+    if (typeof renderMobileEvolutionChart === 'function') renderMobileEvolutionChart();
 }
 window.setMobileTemporalMode = setMobileTemporalMode;
 
@@ -1625,18 +1869,20 @@ function updateMobileTemporalHeader() {
     const badge = document.getElementById('mobileYearStatusBadge');
     const title = document.getElementById('mobileCycleTitle');
     const subtitle = document.getElementById('mobileCycleSubtitle');
+    const heroCyclePill = document.getElementById('heroCyclePill');
 
     if (currentTemporalMode === 'continuous') {
         if (stepper) {
-            stepper.style.opacity = '0.4';
+            stepper.style.opacity = '0.45';
             stepper.style.pointerEvents = 'none';
         }
         if (badge) {
             badge.textContent = 'Permanente';
             badge.className = 'year-badge-status status-current';
         }
-        if (title) title.innerHTML = '<i class="fas fa-infinity" style="color:#4338CA;"></i> Metas de Longo Prazo';
+        if (title) title.innerHTML = '<i class="fas fa-infinity" style="color:#4338CA;" aria-hidden="true"></i> Metas de Longo Prazo';
         if (subtitle) subtitle.textContent = 'Objetivos perenes sem ciclo anual fixo';
+        if (heroCyclePill) heroCyclePill.textContent = 'LONGO PRAZO';
     } else {
         if (stepper) {
             stepper.style.opacity = '1';
@@ -1646,22 +1892,23 @@ function updateMobileTemporalHeader() {
         if (badge) {
             const realCurrentYear = new Date().getFullYear();
             if (currentCycleYear === realCurrentYear) {
-                badge.textContent = 'Ciclo Atual';
+                badge.textContent = 'Atual';
                 badge.className = 'year-badge-status status-current';
             } else if (currentCycleYear < realCurrentYear) {
                 badge.textContent = 'Histórico';
                 badge.className = 'year-badge-status status-past';
             } else {
-                badge.textContent = 'Planejamento';
+                badge.textContent = 'Futuro';
                 badge.className = 'year-badge-status status-future';
             }
         }
-        if (title) title.innerHTML = `<i class="fas fa-trophy" style="color:#F59E0B;"></i> Checklist ${currentCycleYear}`;
+        if (title) title.innerHTML = `<i class="fas fa-trophy" style="color:#F59E0B;" aria-hidden="true"></i> Ciclo ${currentCycleYear}`;
         if (subtitle) subtitle.textContent = `Objetivos prioritários para ${currentCycleYear}`;
+        if (heroCyclePill) heroCyclePill.textContent = `CICLO ${currentCycleYear}`;
     }
 
     // Calcula progresso do ciclo
-    let inCycle = goals.filter(g => {
+    const inCycle = (goals || []).filter(g => {
         const y = resolveGoalYear(g);
         return currentTemporalMode === 'continuous' ? y === 'continuous' : y === currentCycleYear;
     });
@@ -1673,7 +1920,7 @@ function updateMobileTemporalHeader() {
     const scoreText = document.getElementById('mobileCycleScoreText');
     const scoreLabel = document.getElementById('mobileCycleScoreLabel');
     if (scoreText) scoreText.textContent = `${done} / ${total}`;
-    if (scoreLabel) scoreLabel.textContent = `Conquistadas (${pct}%)`;
+    if (scoreLabel) scoreLabel.textContent = `Conquistas (${pct}%)`;
 }
 window.updateMobileTemporalHeader = updateMobileTemporalHeader;
 
@@ -2522,6 +2769,10 @@ async function initMobileGoalsPage() {
         } catch (loadErr) {
             console.error("Erro ao carregar dados de metas mobile:", loadErr);
         }
+
+        if (typeof bindMobileGoalsCompanionEvents === 'function') {
+            bindMobileGoalsCompanionEvents();
+        }
     } catch (e) {
         console.error("Erro auth mobile metas:", e);
         if (!currentUser) {
@@ -2642,6 +2893,9 @@ async function loadGoals() {
         ]);
         updateHeroStats();
         renderGoals();
+        if (typeof fetchMobileCompanionAuxData === 'function') {
+            fetchMobileCompanionAuxData(false);
+        }
     } catch (error) {
         console.error("Erro ao carregar metas:", error);
         if (window.tonuSync && typeof window.tonuSync.getCachedGoals === 'function') {
@@ -2692,23 +2946,89 @@ function updateHeroStats() {
         if (elAlv) elAlv.textContent = formatCurrency(totalAlvo);
         if (elCon) elCon.textContent = `${concluidas} de ${safeGoals.length}`;
     }
-    
+
+    const overallPct = totalAlvo > 0 ? Math.min(100, Math.round((totalAcumulado / totalAlvo) * 100)) : 0;
+    const remainingTotal = Math.max(0, roundGoalAmount(totalAlvo - totalAcumulado));
+    const elPct = document.getElementById("heroProgressPct");
+    const elFill = document.getElementById("heroProgressFill");
+    const elRem = document.getElementById("heroRemainingText");
+    const elHint = document.getElementById("heroBreakdownHint");
+
+    if (elPct) elPct.textContent = `${overallPct}%`;
+    if (elFill) elFill.style.width = `${overallPct}%`;
+    if (elRem) {
+        if (totalAlvo > 0 && remainingTotal <= 0) {
+            elRem.textContent = 'Objetivo global atingido! 🏆';
+        } else if (totalAlvo > 0) {
+            elRem.textContent = `Faltam ${formatCurrency(remainingTotal)} para o objetivo`;
+        } else {
+            elRem.textContent = 'Cadastre uma meta financeira para acompanhar';
+        }
+    }
+    if (elHint) {
+        if (wealthGoals.length > 1) {
+            elHint.textContent = 'Patrimônio contado 1x';
+            elHint.classList.remove('hidden');
+        } else {
+            elHint.textContent = '';
+            elHint.classList.add('hidden');
+        }
+    }
+
     updateMobileTemporalHeader();
+    if (typeof updateMobileFilterCounts === 'function') updateMobileFilterCounts();
     if (typeof updateMobileCdiGlobalCard === 'function') updateMobileCdiGlobalCard();
+    if (typeof updateMobileContextualTip === 'function') updateMobileContextualTip(totalAcumulado, totalAlvo);
     if (window.TonuMobileUI) window.TonuMobileUI.applyPrivacyState();
 }
 
-// ============================================
-// RENDERIZAR LISTA DE METAS COM CARDS & AÇÕES
-// ============================================
-function _filterVisibleGoals() {
-    let visible = goals.filter(g => {
+function normalizeSearchTextMobile(val) {
+    return String(val || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+}
+
+function _getCycleGoalsMobile() {
+    return (Array.isArray(goals) ? goals : []).filter(g => {
+        if (!g || g.deleted_at) return false;
         const y = resolveGoalYear(g);
         if (currentTemporalMode === 'continuous') {
             return y === 'continuous';
         }
         return y === currentCycleYear;
     });
+}
+
+function updateMobileFilterCounts() {
+    const cycleGoals = _getCycleGoalsMobile();
+    const counts = {
+        all: cycleGoals.length,
+        project: cycleGoals.filter(g => g.type === 'habit' || g.type === 'project').length,
+        money: cycleGoals.filter(g => !g.type || g.type === 'financial').length,
+        auto: cycleGoals.filter(g => g.type === 'dividends' || g.type === 'wealth' || g.type === 'net_worth').length,
+        completed: cycleGoals.filter(isGoalCompleteMobile).length
+    };
+    const map = {
+        mobileCountAll: counts.all,
+        mobileCountProject: counts.project,
+        mobileCountMoney: counts.money,
+        mobileCountAuto: counts.auto,
+        mobileCountCompleted: counts.completed
+    };
+    Object.keys(map).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(map[id]);
+    });
+}
+window.updateMobileFilterCounts = updateMobileFilterCounts;
+
+// ============================================
+// RENDERIZAR LISTA DE METAS COM CARDS & AÇÕES
+// ============================================
+function _filterVisibleGoals() {
+    let visible = _getCycleGoalsMobile();
 
     if (currentFilter === 'project') {
         visible = visible.filter(g => g.type === 'habit' || g.type === 'project');
@@ -2720,6 +3040,17 @@ function _filterVisibleGoals() {
         visible = visible.filter(isGoalCompleteMobile);
     } else if (currentFilter === 'ongoing') {
         visible = visible.filter(g => !isGoalCompleteMobile(g));
+    }
+
+    const q = normalizeSearchTextMobile(mobileSearchQuery);
+    if (q) {
+        visible = visible.filter(g => {
+            const catLabel = (CATEGORY_ICONS[g.category] || CATEGORY_ICONS.other).label;
+            const hay = normalizeSearchTextMobile(
+                `${g.title || ''} ${catLabel} ${g.target_amount || ''} ${g.current_amount || ''}`
+            );
+            return hay.includes(q);
+        });
     }
 
     return visible;
@@ -3042,8 +3373,13 @@ function _renderFinancialCard(g, idx) {
                         </button>
                     ` : ''}
                     <button type="button" class="btn-goal-act" style="flex:1; background:rgba(67,56,202,0.12); color:#4338CA; font-weight:700;" onclick="openMobileYieldModal('${g.id}')">
-                        <i class="fas fa-chart-line"></i> Simular CDI
+                        <i class="fas fa-chart-line"></i> Extrato CDI
                     </button>
+                    ${!isCompleted && currentTemporalMode === 'year' ? `
+                        <button type="button" class="btn-postpone-mobile" onclick="postponeMobileGoal('${g.id}', ${currentCycleYear + 1})" title="Mover para ${currentCycleYear + 1}">
+                            <i class="fas fa-arrow-right"></i> ${currentCycleYear + 1}
+                        </button>
+                    ` : ''}
                 </div>
             </div>
         </div>
@@ -3059,6 +3395,7 @@ function _renderGoalCard(g, idx) {
 }
 
 function renderGoals() {
+    updateMobileFilterCounts();
     const container = document.getElementById("goalsContainer");
     if (!container) return;
 
@@ -3078,7 +3415,7 @@ function renderGoals() {
 function filterGoals(filter, btn) {
     currentFilter = filter;
     document.querySelectorAll(".chip-filters .chip-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
+    if (btn && btn.classList) btn.classList.add("active");
     renderGoals();
 }
 
@@ -4494,6 +4831,18 @@ async function deleteMobileGoalDeposit(depId, amt) {
     }
 }
 
+let cachedMobileDeposits = [];
+let cachedMobileWithdrawals = [];
+let cachedMobileSnapshots = [];
+let cachedMobileCdiStats = null;
+let mobileAuxFetchInFlight = null;
+let mobileLastAuxFetchAt = 0;
+let activeMobileAnalyticsTab = 'evolution';
+let activeMobileChartMode = 'patrimony';
+let userSelectedMobileChartMode = null;
+let mobileEvolutionChartInstance = null;
+let mobileCompanionEventsBound = false;
+
 async function updateMobileCdiGlobalCard() {
     const cdiDaily = await fetchMobileCDIRate();
     const annualizedRate = ((Math.pow(1 + (cdiDaily / 100), 252) - 1) * 100).toFixed(2);
@@ -4518,20 +4867,26 @@ async function updateMobileCdiGlobalCard() {
             console.warn('⚠️ Erro ao buscar goal_deposits global (Mobile):', err);
         }
     }
+    cachedMobileDeposits = allDeposits;
 
     let totalAportado = 0;
     let totalGrossYield = 0;
     let totalIOF = 0;
     let totalIR = 0;
     let totalNetYield = 0;
+    let weightedCdiSum = 0;
+    let weightedCdiBase = 0;
 
     const todayDate = new Date();
 
-    goals.forEach(g => {
+    (goals || []).forEach(g => {
+        if (!g || (g.type && g.type !== 'financial')) return;
         const cur = Number(g.current_amount) || 0;
         if (cur <= 0) return;
 
         const cdiPct = parseFloat(g.cdi_percent) || 100;
+        weightedCdiSum += cdiPct * cur;
+        weightedCdiBase += cur;
         const ratePerDay = (cdiDaily / 100) * (cdiPct / 100);
 
         const goalDeps = allDeposits.filter(d => String(d.goal_id) === String(g.id));
@@ -4614,6 +4969,21 @@ async function updateMobileCdiGlobalCard() {
     });
 
     const totalNet = totalAportado + totalNetYield;
+    const effectiveCdiPercent = weightedCdiBase > 0 ? Math.round(weightedCdiSum / weightedCdiBase) : 100;
+
+    cachedMobileCdiStats = {
+        totalAportado,
+        totalGrossYield,
+        totalIOF,
+        totalIR,
+        totalNetYield,
+        totalNet,
+        annualizedRate: parseFloat(annualizedRate) || 10.65,
+        effectiveCdiPercent
+    };
+
+    const rateBadge = document.getElementById('mobileCdiRateBadge');
+    if (rateBadge) rateBadge.textContent = `${effectiveCdiPercent}% CDI`;
 
     const elAportado = document.getElementById('mobileCdiAportado');
     const elBruto = document.getElementById('mobileCdiBruto');
@@ -4633,6 +5003,749 @@ async function updateMobileCdiGlobalCard() {
         if (elIOF) elIOF.textContent = `- ${formatCurrency(totalIOF)}`;
         if (elIR) elIR.textContent = `- ${formatCurrency(totalIR)}`;
         if (elLiquido) elLiquido.textContent = formatCurrency(totalNet);
+    }
+
+    renderMobileRecentDeposits();
+    renderMobileEvolutionChart();
+}
+
+function escMobHtml(str) {
+    if (typeof sanitizeString === 'function') return sanitizeString(String(str ?? ''));
+    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+}
+
+async function fetchMobileCompanionAuxData(force = false) {
+    const now = Date.now();
+    if (!force && mobileAuxFetchInFlight) return mobileAuxFetchInFlight;
+    if (!force && (now - mobileLastAuxFetchAt) < 2500) return;
+
+    mobileAuxFetchInFlight = (async () => {
+        if (!currentUser?.id) return;
+        const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+        if (isOnline && window.supabaseClient) {
+            const [snapRes, wdRes] = await Promise.allSettled([
+                window.supabaseClient
+                    .from('portfolio_snapshots')
+                    .select('total_equity,total_invested,date,created_at')
+                    .eq('user_id', currentUser.id)
+                    .order('date', { ascending: true }),
+                window.supabaseClient
+                    .from('goal_withdrawals')
+                    .select('id,goal_id,amount,withdrawal_date,created_at')
+                    .eq('user_id', currentUser.id)
+                    .order('withdrawal_date', { ascending: false })
+                    .limit(120)
+            ]);
+
+            if (snapRes.status === 'fulfilled' && !snapRes.value?.error && Array.isArray(snapRes.value.data)) {
+                cachedMobileSnapshots = snapRes.value.data;
+            }
+            if (wdRes.status === 'fulfilled' && !wdRes.value?.error && Array.isArray(wdRes.value.data)) {
+                cachedMobileWithdrawals = wdRes.value.data;
+            }
+        }
+        mobileLastAuxFetchAt = Date.now();
+        renderMobileRecentDeposits();
+        renderMobileEvolutionChart();
+        updateMobileContextualTip();
+    })();
+
+    try {
+        await mobileAuxFetchInFlight;
+    } finally {
+        mobileAuxFetchInFlight = null;
+    }
+}
+
+function getMobileCombinedMovements() {
+    const goalById = new Map((goals || []).map(g => [String(g.id), g]));
+    const movements = [];
+    (cachedMobileDeposits || []).forEach(d => {
+        movements.push({
+            kind: 'deposit',
+            id: d.id,
+            goalId: d.goal_id,
+            goalTitle: goalById.get(String(d.goal_id))?.title || 'Meta Financeira',
+            amount: Number(d.amount) || 0,
+            date: d.deposit_date || (d.created_at ? d.created_at.slice(0, 10) : ''),
+            createdAt: d.created_at || d.deposit_date || ''
+        });
+    });
+    (cachedMobileWithdrawals || []).forEach(w => {
+        movements.push({
+            kind: 'withdrawal',
+            id: w.id,
+            goalId: w.goal_id,
+            goalTitle: goalById.get(String(w.goal_id))?.title || 'Meta Financeira',
+            amount: Number(w.amount) || 0,
+            date: w.withdrawal_date || (w.created_at ? w.created_at.slice(0, 10) : ''),
+            createdAt: w.created_at || w.withdrawal_date || ''
+        });
+    });
+    movements.sort((a, b) =>
+        String(b.date || '').localeCompare(String(a.date || ''))
+        || String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
+    return movements;
+}
+
+function renderMobileRecentDeposits() {
+    const listEl = document.getElementById('mobileRecentDepositsList');
+    const emptyEl = document.getElementById('mobileRecentDepositsEmpty');
+    if (!listEl || !emptyEl) return;
+
+    const recent = getMobileCombinedMovements().slice(0, 3);
+    if (recent.length === 0) {
+        listEl.innerHTML = '';
+        listEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+    }
+
+    listEl.innerHTML = recent.map(m => {
+        const isW = m.kind === 'withdrawal';
+        const sign = isW ? '- ' : '+ ';
+        const dateTxt = m.date ? (typeof formatDate === 'function' ? formatDate(m.date) : m.date) : '';
+        return `<li class="mob-recent-item ${isW ? 'is-withdrawal' : 'is-deposit'}" data-goal-id="${escMobHtml(m.goalId)}" role="button" tabindex="0">
+            <div class="mob-recent-left">
+                <span class="mob-recent-icon ${isW ? 'is-withdrawal' : 'is-deposit'}" aria-hidden="true">
+                    <i class="fas ${isW ? 'fa-arrow-up' : 'fa-arrow-down'}"></i>
+                </span>
+                <div class="mob-recent-text">
+                    <strong>${escMobHtml(m.goalTitle)}</strong>
+                    <span>${escMobHtml(dateTxt)} · ${isW ? 'Resgate' : 'Aporte'}</span>
+                </div>
+            </div>
+            <span class="mob-recent-amt tabular-num ${isW ? 'is-withdrawal' : 'is-deposit'}" data-sensitive>${sign}${escMobHtml(formatCurrency(m.amount))}</span>
+        </li>`;
+    }).join('');
+
+    listEl.querySelectorAll('.mob-recent-item').forEach(row => {
+        const openRow = () => {
+            const gid = row.getAttribute('data-goal-id');
+            if (gid) openMobileYieldModal(gid);
+        };
+        row.addEventListener('click', openRow);
+        row.addEventListener('keydown', ev => {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                openRow();
+            }
+        });
+    });
+
+    listEl.classList.remove('hidden');
+    emptyEl.classList.add('hidden');
+    if (window.TonuMobileUI) window.TonuMobileUI.applyPrivacyState();
+}
+
+function updateMobileContextualTip(accOverride, tgtOverride) {
+    const tipEl = document.getElementById('mobileGoalsTipText');
+    if (!tipEl) return;
+
+    let acc = Number(accOverride);
+    let tgt = Number(tgtOverride);
+    if (!Number.isFinite(acc) || !Number.isFinite(tgt)) {
+        const safeGoals = Array.isArray(goals) ? goals : [];
+        const fin = safeGoals.filter(g => g && (!g.type || g.type === 'financial'));
+        const wlt = safeGoals.filter(g => g && (g.type === 'wealth' || g.type === 'net_worth'));
+        const finAcc = fin.reduce((s, g) => s + getGoalEffectiveAvailable(g), 0);
+        const wAcc = wlt.length > 0 ? ((isEquityLoadedMobile && cachedTotalEquityMobile > 0) ? cachedTotalEquityMobile : wlt.reduce((mx, g) => Math.max(mx, Number(g.current_amount) || 0), 0)) : 0;
+        acc = roundGoalAmount(finAcc + wAcc);
+        tgt = roundGoalAmount(fin.reduce((s, g) => s + (Number(g.target_amount) || 0), 0) + wlt.reduce((mx, g) => Math.max(mx, Number(g.target_amount) || 0), 0));
+    }
+
+    const rem = Math.max(0, tgt - acc);
+    if (tgt > 0 && rem === 0) {
+        tipEl.textContent = 'Você atingiu 100% do objetivo global! Que tal simular seu rendimento para o próximo passo?';
+    } else if (rem > 0) {
+        tipEl.textContent = `Faltam ${formatCurrency(rem)} para seu objetivo global. Aportes mensais no CDI aceleram o prazo.`;
+    } else {
+        tipEl.textContent = 'Mantenha aportes mensais regulares para acelerar suas metas com rendimento em CDI.';
+    }
+}
+
+function switchMobileAnalyticsTab(tab) {
+    activeMobileAnalyticsTab = tab === 'cdi' ? 'cdi' : 'evolution';
+    const btnEvo = document.getElementById('btnMobileTabEvolucao');
+    const btnCdi = document.getElementById('btnMobileTabCdi');
+    const panEvo = document.getElementById('panelMobileEvolucao');
+    const panCdi = document.getElementById('panelMobileCdi');
+
+    if (btnEvo) {
+        btnEvo.classList.toggle('active', activeMobileAnalyticsTab === 'evolution');
+        btnEvo.setAttribute('aria-selected', activeMobileAnalyticsTab === 'evolution' ? 'true' : 'false');
+    }
+    if (btnCdi) {
+        btnCdi.classList.toggle('active', activeMobileAnalyticsTab === 'cdi');
+        btnCdi.setAttribute('aria-selected', activeMobileAnalyticsTab === 'cdi' ? 'true' : 'false');
+    }
+    if (panEvo) panEvo.classList.toggle('hidden', activeMobileAnalyticsTab !== 'evolution');
+    if (panCdi) panCdi.classList.toggle('hidden', activeMobileAnalyticsTab !== 'cdi');
+
+    if (activeMobileAnalyticsTab === 'evolution') {
+        renderMobileEvolutionChart();
+    }
+}
+window.switchMobileAnalyticsTab = switchMobileAnalyticsTab;
+
+function setMobileEvolutionMode(mode) {
+    userSelectedMobileChartMode = mode || 'patrimony';
+    activeMobileChartMode = userSelectedMobileChartMode;
+    renderMobileEvolutionChart();
+}
+window.setMobileEvolutionMode = setMobileEvolutionMode;
+
+function buildMobileGoalsMonthlySeries() {
+    const monthlyNet = new Map();
+    let priorBalance = 0;
+
+    (cachedMobileDeposits || []).forEach(d => {
+        const ym = String(d.deposit_date || (d.created_at ? d.created_at.slice(0, 10) : '')).slice(0, 7);
+        if (!ym || ym.length < 7) return;
+        const amt = Number(d.amount) || 0;
+        const yr = parseInt(ym.slice(0, 4), 10);
+        if (currentTemporalMode === 'year' && yr < currentCycleYear) {
+            priorBalance += amt;
+            return;
+        }
+        if (currentTemporalMode === 'year' && yr !== currentCycleYear) return;
+        monthlyNet.set(ym, (monthlyNet.get(ym) || 0) + amt);
+    });
+
+    (cachedMobileWithdrawals || []).forEach(w => {
+        const ym = String(w.withdrawal_date || (w.created_at ? w.created_at.slice(0, 10) : '')).slice(0, 7);
+        if (!ym || ym.length < 7) return;
+        const amt = Number(w.amount) || 0;
+        const yr = parseInt(ym.slice(0, 4), 10);
+        if (currentTemporalMode === 'year' && yr < currentCycleYear) {
+            priorBalance -= amt;
+            return;
+        }
+        if (currentTemporalMode === 'year' && yr !== currentCycleYear) return;
+        monthlyNet.set(ym, (monthlyNet.get(ym) || 0) - amt);
+    });
+
+    const months = Array.from(monthlyNet.keys()).sort();
+    if (months.length === 0) return { labels: [], series: [] };
+
+    let running = Math.max(0, priorBalance);
+    const series = months.map(ym => {
+        running = Math.max(0, running + (monthlyNet.get(ym) || 0));
+        return Math.round(running * 100) / 100;
+    });
+    const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const labels = months.map(ym => {
+        const parts = ym.split('-');
+        const mIdx = parseInt(parts[1], 10) - 1;
+        return `${monthNames[mIdx] || parts[1]}/${parts[0].slice(2)}`;
+    });
+    return { labels, series };
+}
+
+function getMobileFilteredSnapshots() {
+    return (cachedMobileSnapshots || []).filter(s => {
+        if (!s || !s.date) return false;
+        if (currentTemporalMode === 'continuous') return true;
+        return parseInt(String(s.date).slice(0, 4), 10) === currentCycleYear;
+    });
+}
+
+function renderMobileEvolutionChart() {
+    const canvas = document.getElementById('mobileGoalsEvolutionChart');
+    const emptyBox = document.getElementById('mobileGoalsEvolutionEmpty');
+    const emptyTitle = document.getElementById('mobileEvoEmptyTitle');
+    const emptyDesc = document.getElementById('mobileEvoEmptyDesc');
+    if (!canvas || !emptyBox) return;
+
+    let effectiveMode = userSelectedMobileChartMode;
+    if (!effectiveMode) {
+        if (getMobileFilteredSnapshots().length >= 2) effectiveMode = 'patrimony';
+        else if (buildMobileGoalsMonthlySeries().series.length >= 1) effectiveMode = 'goals';
+        else if ((cachedMobileCdiStats?.totalAportado || 0) > 0) effectiveMode = 'cdi';
+        else effectiveMode = 'patrimony';
+    }
+    activeMobileChartMode = effectiveMode;
+
+    document.querySelectorAll('.evo-sub-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-mob-chart-mode') === effectiveMode);
+    });
+
+    const titleEl = document.getElementById('mobileEvolutionTitle');
+    const subEl = document.getElementById('mobileEvolutionSubtitle');
+    if (effectiveMode === 'goals') {
+        if (titleEl) titleEl.textContent = 'Evolução das metas';
+        if (subEl) subEl.textContent = 'Acumulado líquido com aportes e resgates';
+    } else if (effectiveMode === 'cdi') {
+        if (titleEl) titleEl.textContent = 'Comparativo CDI';
+        if (subEl) subEl.textContent = 'Capital aportado vs. líquido estimado';
+    } else {
+        if (titleEl) titleEl.textContent = 'Patrimônio em evolução';
+        if (subEl) subEl.textContent = 'Curva histórica da carteira';
+    }
+
+    const isDark = document.body?.classList?.contains('dark-theme') || document.documentElement?.getAttribute?.('data-theme') === 'dark';
+    let labels = [];
+    let datasets = [];
+
+    if (effectiveMode === 'patrimony') {
+        const filtered = getMobileFilteredSnapshots();
+        if (filtered.length >= 2) {
+            labels = filtered.map(s => (typeof formatDate === 'function' ? formatDate(s.date) : String(s.date).slice(0, 10)));
+            datasets = [{
+                label: 'Patrimônio (R$)',
+                data: filtered.map(s => Number(s.total_equity) || 0),
+                borderColor: '#2563EB',
+                backgroundColor: isDark ? 'rgba(37, 99, 235, 0.24)' : 'rgba(37, 99, 235, 0.12)',
+                fill: true,
+                tension: 0.32,
+                pointRadius: 3.5,
+                pointBackgroundColor: '#FFFFFF',
+                pointBorderColor: '#2563EB',
+                pointBorderWidth: 2
+            }];
+        } else if (emptyTitle && emptyDesc) {
+            emptyTitle.textContent = filtered.length === 1
+                ? `Patrimônio registrado: ${formatCurrency(filtered[0].total_equity)}`
+                : 'Sem snapshots patrimoniais suficientes';
+            emptyDesc.textContent = 'O gráfico é exibido a partir de 2 registros na aba Investimentos.';
+        }
+    } else if (effectiveMode === 'goals') {
+        const goalSeries = buildMobileGoalsMonthlySeries();
+        if (goalSeries.series.length >= 1) {
+            labels = goalSeries.labels;
+            datasets = [{
+                label: 'Metas (R$)',
+                data: goalSeries.series,
+                borderColor: '#10B981',
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.12)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 3.5,
+                pointBackgroundColor: '#FFFFFF',
+                pointBorderColor: '#10B981',
+                pointBorderWidth: 2
+            }];
+        } else if (emptyTitle && emptyDesc) {
+            emptyTitle.textContent = 'Sem movimentações neste ciclo';
+            emptyDesc.textContent = 'Faça um aporte em suas metas financeiras para construir a curva mensal.';
+        }
+    } else if (effectiveMode === 'cdi') {
+        const aportado = Number(cachedMobileCdiStats?.totalAportado || 0);
+        const bruto = Number(cachedMobileCdiStats?.totalGrossYield || 0);
+        const liquido = Number(cachedMobileCdiStats?.totalNet || 0);
+        if (aportado > 0) {
+            labels = ['Aportado', 'Com Bruto', 'Líquido Est.'];
+            datasets = [{
+                label: 'Comparativo CDI (R$)',
+                data: [aportado, aportado + bruto, liquido],
+                borderColor: '#2563EB',
+                backgroundColor: ['rgba(59, 130, 246, 0.78)', 'rgba(16, 185, 129, 0.82)', 'rgba(37, 99, 235, 0.94)'],
+                borderRadius: 8
+            }];
+        } else if (emptyTitle && emptyDesc) {
+            emptyTitle.textContent = 'Sem saldo aplicado em metas CDI';
+            emptyDesc.textContent = 'Adicione aportes em uma meta financeira para comparar com o rendimento CDI.';
+        }
+    }
+
+    const ChartCtor = typeof Chart === 'function' ? Chart : (typeof window !== 'undefined' ? window.Chart : null);
+    if (datasets.length === 0 || typeof ChartCtor !== 'function' || typeof canvas.getContext !== 'function') {
+        if (mobileEvolutionChartInstance && typeof mobileEvolutionChartInstance.destroy === 'function') {
+            mobileEvolutionChartInstance.destroy();
+            mobileEvolutionChartInstance = null;
+        }
+        canvas.classList.add('hidden');
+        emptyBox.classList.remove('hidden');
+        return;
+    }
+
+    emptyBox.classList.add('hidden');
+    canvas.classList.remove('hidden');
+    if (mobileEvolutionChartInstance && typeof mobileEvolutionChartInstance.destroy === 'function') {
+        mobileEvolutionChartInstance.destroy();
+    }
+
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.18)';
+    const tickColor = isDark ? '#94A3B8' : '#64748B';
+
+    try {
+        mobileEvolutionChartInstance = new ChartCtor(canvas.getContext('2d'), {
+            type: effectiveMode === 'cdi' ? 'bar' : 'line',
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => `${ctx.dataset.label || ''}: ${formatCurrency(ctx.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: tickColor, font: { family: 'Plus Jakarta Sans', size: 10, weight: '600' }, maxRotation: 0 }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: gridColor },
+                        ticks: {
+                            color: tickColor,
+                            font: { family: 'Plus Jakarta Sans', size: 10, weight: '600' },
+                            callback: val => val >= 1000 ? `R$ ${Math.round(val / 1000)} mil` : `R$ ${val}`
+                        }
+                    }
+                }
+            }
+        });
+    } catch (_) {
+        canvas.classList.add('hidden');
+        emptyBox.classList.remove('hidden');
+    }
+}
+window.renderMobileEvolutionChart = renderMobileEvolutionChart;
+
+function openMobileConquestsModal() {
+    const overlay = document.getElementById('modalMobileConquests');
+    const listEl = document.getElementById('mobConquestsModalList');
+    const summaryEl = document.getElementById('mobConquestsSummary');
+    const subEl = document.getElementById('mobConquestsSubtitle');
+    if (!overlay || !listEl) return;
+
+    const cycleGoals = [..._getCycleGoalsMobile()].sort((a, b) => {
+        const ad = isGoalCompleteMobile(a) ? 1 : 0;
+        const bd = isGoalCompleteMobile(b) ? 1 : 0;
+        if (ad !== bd) return bd - ad;
+        const ap = Number(a.target_amount) > 0 ? (Number(a.current_amount) / Number(a.target_amount)) : 0;
+        const bp = Number(b.target_amount) > 0 ? (Number(b.current_amount) / Number(b.target_amount)) : 0;
+        return bp - ap;
+    });
+
+    const doneCount = cycleGoals.filter(isGoalCompleteMobile).length;
+    const pctTotal = cycleGoals.length > 0 ? Math.round((doneCount / cycleGoals.length) * 100) : 0;
+
+    if (subEl) {
+        subEl.innerHTML = `<i class="fas fa-trophy" aria-hidden="true"></i> ${currentTemporalMode === 'continuous' ? 'Longo Prazo' : `Ciclo ${currentCycleYear}`}`;
+    }
+    if (summaryEl) {
+        summaryEl.innerHTML = `<span><strong>${doneCount}</strong> de <strong>${cycleGoals.length}</strong> metas conquistadas</span>` +
+            `<span class="mob-companion-badge tabular-num">${pctTotal}%</span>`;
+    }
+
+    if (cycleGoals.length === 0) {
+        listEl.innerHTML = '<li class="mob-companion-empty">Nenhuma meta cadastrada neste ciclo ainda.</li>';
+    } else {
+        listEl.innerHTML = cycleGoals.map(g => {
+            const done = isGoalCompleteMobile(g);
+            const isProj = g.type === 'habit' || g.type === 'project';
+            const tgt = Number(g.target_amount) || 0;
+            const cur = (g.type === 'wealth' || g.type === 'net_worth')
+                ? (cachedTotalEquityMobile > 0 ? cachedTotalEquityMobile : (Number(g.current_amount) || 0))
+                : getGoalEffectiveAvailable(g);
+            const pct = done ? 100 : (tgt > 0 ? Math.min(100, Math.round((cur / tgt) * 100)) : 0);
+            const subText = isProj
+                ? (done ? 'Projeto concluído' : 'Checklist em andamento')
+                : `${formatCurrency(cur)} / ${formatCurrency(tgt)}`;
+
+            return `<li class="mob-companion-row" data-goal-id="${escMobHtml(g.id)}" role="button" tabindex="0">
+                <div class="mob-companion-row-main">
+                    <span class="mob-companion-icon ${done ? 'is-done' : 'is-pending'}" aria-hidden="true">
+                        <i class="fas ${done ? 'fa-check' : 'fa-clock'}"></i>
+                    </span>
+                    <div class="mob-companion-text">
+                        <strong>${escMobHtml(g.title)}</strong>
+                        <span class="tabular-num" data-sensitive>${escMobHtml(subText)}</span>
+                    </div>
+                </div>
+                <span class="mob-companion-pill ${done ? 'is-done' : 'is-pending'} tabular-num">${done ? 'Concluída' : `${pct}%`}</span>
+            </li>`;
+        }).join('');
+
+        listEl.querySelectorAll('.mob-companion-row').forEach(row => {
+            const openEdit = () => {
+                const gid = row.getAttribute('data-goal-id');
+                closeMobileConquestsModal();
+                if (gid) openEditGoalModal(gid);
+            };
+            row.addEventListener('click', openEdit);
+        });
+    }
+
+    overlay.classList.add('active');
+    if (window.TonuMobileUI) window.TonuMobileUI.applyPrivacyState();
+}
+window.openMobileConquestsModal = openMobileConquestsModal;
+
+function closeMobileConquestsModal(e) {
+    if (e && e.target && e.target !== e.currentTarget && !e.target.closest('.sheet-close-btn')) return;
+    document.getElementById('modalMobileConquests')?.classList.remove('active');
+}
+window.closeMobileConquestsModal = closeMobileConquestsModal;
+
+function openMobileMovementsModal() {
+    const overlay = document.getElementById('modalMobileMovements');
+    const listEl = document.getElementById('mobMovementsModalList');
+    const summaryEl = document.getElementById('mobMovementsSummary');
+    if (!overlay || !listEl) return;
+
+    const movements = getMobileCombinedMovements();
+    let totalDeposits = 0;
+    let totalWithdrawals = 0;
+    movements.forEach(m => {
+        if (m.kind === 'withdrawal') totalWithdrawals += m.amount;
+        else totalDeposits += m.amount;
+    });
+
+    if (summaryEl) {
+        summaryEl.innerHTML =
+            `<span class="tabular-num" data-sensitive>Aportes: <strong class="is-pos">+ ${escMobHtml(formatCurrency(totalDeposits))}</strong></span>` +
+            `<span class="tabular-num" data-sensitive>Resgates: <strong class="is-neg">- ${escMobHtml(formatCurrency(totalWithdrawals))}</strong></span>`;
+    }
+
+    if (movements.length === 0) {
+        listEl.innerHTML = '<li class="mob-companion-empty">Nenhum aporte ou resgate registrado até o momento.</li>';
+    } else {
+        listEl.innerHTML = movements.map(m => {
+            const isW = m.kind === 'withdrawal';
+            const dateTxt = m.date ? (typeof formatDate === 'function' ? formatDate(m.date) : m.date) : '';
+            return `<li class="mob-companion-row" data-goal-id="${escMobHtml(m.goalId)}" role="button" tabindex="0">
+                <div class="mob-companion-row-main">
+                    <span class="mob-companion-icon ${isW ? 'is-withdrawal' : 'is-deposit'}" aria-hidden="true">
+                        <i class="fas ${isW ? 'fa-arrow-up' : 'fa-arrow-down'}"></i>
+                    </span>
+                    <div class="mob-companion-text">
+                        <strong>${escMobHtml(m.goalTitle)}</strong>
+                        <span>${escMobHtml(dateTxt)} · ${isW ? 'Resgate' : 'Aporte'}</span>
+                    </div>
+                </div>
+                <span class="mob-companion-amt tabular-num ${isW ? 'is-withdrawal' : 'is-deposit'}" data-sensitive>${isW ? '- ' : '+ '}${escMobHtml(formatCurrency(m.amount))}</span>
+            </li>`;
+        }).join('');
+
+        listEl.querySelectorAll('.mob-companion-row').forEach(row => {
+            row.addEventListener('click', () => {
+                const gid = row.getAttribute('data-goal-id');
+                closeMobileMovementsModal();
+                if (gid) openMobileYieldModal(gid);
+            });
+        });
+    }
+
+    overlay.classList.add('active');
+    if (window.TonuMobileUI) window.TonuMobileUI.applyPrivacyState();
+}
+window.openMobileMovementsModal = openMobileMovementsModal;
+
+function closeMobileMovementsModal(e) {
+    if (e && e.target && e.target !== e.currentTarget && !e.target.closest('.sheet-close-btn')) return;
+    document.getElementById('modalMobileMovements')?.classList.remove('active');
+}
+window.closeMobileMovementsModal = closeMobileMovementsModal;
+
+function parseMobSimMoney(rawVal) {
+    const str = String(rawVal || '').trim();
+    if (!str) return 0;
+    if (typeof window.parseBrazilianNumber === 'function') {
+        const v = window.parseBrazilianNumber(str);
+        return Number.isFinite(v) ? Math.max(0, v) : 0;
+    }
+    let clean = str.replace(/[^0-9.,-]/g, '');
+    if (!clean) return 0;
+    const lastComma = clean.lastIndexOf(',');
+    const lastDot = clean.lastIndexOf('.');
+    if (lastComma !== -1 && lastDot !== -1) {
+        clean = lastComma > lastDot ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
+    } else if (lastComma !== -1) {
+        clean = clean.replace(',', '.');
+    } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(clean)) {
+        clean = clean.replace(/\./g, '');
+    }
+    const n = parseFloat(clean);
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
+function formatMobSimMoney(val) {
+    return Math.max(0, Number(val) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function recalculateMobileCdiSim() {
+    const initial = parseMobSimMoney(document.getElementById('mobSimInitial')?.value);
+    const monthly = parseMobSimMoney(document.getElementById('mobSimMonthly')?.value);
+    const monthsRaw = parseInt(document.getElementById('mobSimMonths')?.value || '12', 10);
+    const months = Math.max(1, Math.min(360, Number.isFinite(monthsRaw) ? monthsRaw : 12));
+    const cdiPctRaw = parseFloat(document.getElementById('mobSimCdiPct')?.value || '100');
+    const cdiPct = Math.max(1, Math.min(500, Number.isFinite(cdiPctRaw) ? cdiPctRaw : 100));
+
+    const annualBasePct = Number(cachedMobileCdiStats?.annualizedRate) || 10.65;
+    const baseLabel = document.getElementById('mobSimBaseCdiLabel');
+    if (baseLabel) baseLabel.textContent = `${annualBasePct.toFixed(2).replace('.', ',')}% a.a.`;
+
+    const annualEffective = (annualBasePct / 100) * (cdiPct / 100);
+    const monthlyRate = Math.pow(1 + annualEffective, 1 / 12) - 1;
+
+    let totalInvested = initial;
+    let totalGross = 0;
+    let totalIr = 0;
+
+    if (initial > 0) {
+        const grossInit = initial * (Math.pow(1 + monthlyRate, months) - 1);
+        totalGross += grossInit;
+        totalIr += grossInit * getIRRateMobile(months * 30);
+    }
+
+    if (monthly > 0) {
+        for (let m = 1; m <= months; m++) {
+            const remMonths = months - m + 1;
+            const grossDep = monthly * (Math.pow(1 + monthlyRate, remMonths) - 1);
+            totalInvested += monthly;
+            totalGross += grossDep;
+            totalIr += grossDep * getIRRateMobile(remMonths * 30);
+        }
+    }
+
+    const netYield = Math.max(0, totalGross - totalIr);
+    const netTotal = totalInvested + netYield;
+    const gainPct = totalInvested > 0 ? (netYield / totalInvested) * 100 : 0;
+    const bracketPct = (getIRRateMobile(months * 30) * 100).toFixed(1).replace('.', ',');
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt('mobSimOutInvested', formatCurrency(totalInvested));
+    setTxt('mobSimOutGross', `+ ${formatCurrency(totalGross)}`);
+    setTxt('mobSimOutTax', `- ${formatCurrency(totalIr)}`);
+    setTxt('mobSimOutTaxLabel', `IR Est. (${bracketPct}%)`);
+    setTxt('mobSimOutNetTotal', formatCurrency(netTotal));
+    setTxt('mobSimOutNetYield', `+ ${formatCurrency(netYield)}`);
+    setTxt('mobSimOutGainPct', `+${gainPct.toFixed(2).replace('.', ',')}%`);
+
+    const pShare = netTotal > 0 ? Math.max(5, Math.min(100, Math.round((totalInvested / netTotal) * 100))) : 100;
+    const yShare = Math.max(0, 100 - pShare);
+    const barP = document.getElementById('mobSimBarPrincipal');
+    const barY = document.getElementById('mobSimBarYield');
+    if (barP) barP.style.width = `${pShare}%`;
+    if (barY) barY.style.width = `${yShare}%`;
+    setTxt('mobSimLegendPrincipal', `${pShare}%`);
+    setTxt('mobSimLegendYield', `${yShare}%`);
+
+    document.querySelectorAll('.mob-sim-preset-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.getAttribute('data-mob-sim-months'), 10) === months);
+    });
+}
+window.recalculateMobileCdiSim = recalculateMobileCdiSim;
+
+function openMobileCdiSimulator(source = 'cdi') {
+    const overlay = document.getElementById('modalMobileCdiSimulator');
+    if (!overlay) return;
+
+    const selectEl = document.getElementById('mobSimGoalSelect');
+    const initialEl = document.getElementById('mobSimInitial');
+    const monthlyEl = document.getElementById('mobSimMonthly');
+    const monthsEl = document.getElementById('mobSimMonths');
+    const cdiPctEl = document.getElementById('mobSimCdiPct');
+    const subEl = document.getElementById('mobSimSubtitle');
+
+    const financialGoals = (goals || []).filter(g => g && !g.deleted_at && (!g.type || g.type === 'financial'));
+    if (selectEl) {
+        selectEl.innerHTML = '<option value="">Simulação livre (valores personalizados)</option>' +
+            financialGoals.map(g => {
+                const cur = getGoalEffectiveAvailable(g);
+                return `<option value="${escMobHtml(g.id)}">${escMobHtml(g.title)} (${escMobHtml(formatCurrency(cur))} · ${parseFloat(g.cdi_percent) || 100}% CDI)</option>`;
+            }).join('');
+    }
+
+    const preferredGoal = financialGoals.find(g => getGoalEffectiveAvailable(g) > 0) || financialGoals[0] || null;
+    const totalAportado = Number(cachedMobileCdiStats?.totalAportado || 0);
+    const effectiveCdi = Number(cachedMobileCdiStats?.effectiveCdiPercent || 100);
+
+    if (source === 'tip') {
+        if (subEl) subEl.innerHTML = '<i class="fas fa-lightbulb" aria-hidden="true"></i> Projeção de aportes mensais em CDI';
+        const acc = financialGoals.reduce((s, g) => s + getGoalEffectiveAvailable(g), 0);
+        const tgt = financialGoals.reduce((s, g) => s + (Number(g.target_amount) || 0), 0);
+        const rem = Math.max(0, tgt - acc);
+        if (selectEl) selectEl.value = preferredGoal ? String(preferredGoal.id) : '';
+        if (initialEl) initialEl.value = formatMobSimMoney(acc > 0 ? acc : (totalAportado > 0 ? totalAportado : 1000));
+        if (monthlyEl) monthlyEl.value = formatMobSimMoney(rem > 0 ? Math.max(100, Math.round(rem / 12)) : 500);
+    } else {
+        if (subEl) subEl.innerHTML = '<i class="fas fa-sliders-h" aria-hidden="true"></i> Simulação em memória (sem alterar metas)';
+        if (selectEl) selectEl.value = preferredGoal ? String(preferredGoal.id) : '';
+        const initAmt = totalAportado > 0 ? totalAportado : (preferredGoal ? (getGoalEffectiveAvailable(preferredGoal) || 1000) : 1000);
+        if (initialEl) initialEl.value = formatMobSimMoney(initAmt);
+        if (monthlyEl) monthlyEl.value = formatMobSimMoney(300);
+    }
+    if (monthsEl) monthsEl.value = '12';
+    if (cdiPctEl) cdiPctEl.value = String(preferredGoal ? (parseFloat(preferredGoal.cdi_percent) || effectiveCdi) : effectiveCdi);
+
+    recalculateMobileCdiSim();
+    overlay.classList.add('active');
+}
+window.openMobileCdiSimulator = openMobileCdiSimulator;
+
+function closeMobileCdiSimulator(e) {
+    if (e && e.target && e.target !== e.currentTarget && !e.target.closest('.sheet-close-btn')) return;
+    document.getElementById('modalMobileCdiSimulator')?.classList.remove('active');
+}
+window.closeMobileCdiSimulator = closeMobileCdiSimulator;
+
+function bindMobileGoalsCompanionEvents() {
+    if (mobileCompanionEventsBound) return;
+    mobileCompanionEventsBound = true;
+
+    const searchInput = document.getElementById('mobileGoalsSearchInput');
+    const clearBtn = document.getElementById('btnClearMobileGoalsSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', ev => {
+            mobileSearchQuery = ev?.target?.value || '';
+            if (clearBtn) clearBtn.classList.toggle('hidden', !mobileSearchQuery.trim());
+            renderGoals();
+        });
+    }
+    if (clearBtn && searchInput) {
+        clearBtn.addEventListener('click', () => {
+            mobileSearchQuery = '';
+            searchInput.value = '';
+            clearBtn.classList.add('hidden');
+            renderGoals();
+            searchInput.focus();
+        });
+    }
+
+    document.getElementById('mobSimGoalSelect')?.addEventListener('change', ev => {
+        const gid = ev?.target?.value;
+        if (gid) {
+            const g = (goals || []).find(item => String(item.id) === String(gid));
+            if (g) {
+                const initEl = document.getElementById('mobSimInitial');
+                const cdiEl = document.getElementById('mobSimCdiPct');
+                if (initEl) initEl.value = formatMobSimMoney(getGoalEffectiveAvailable(g));
+                if (cdiEl) cdiEl.value = String(parseFloat(g.cdi_percent) || 100);
+            }
+        }
+        recalculateMobileCdiSim();
+    });
+
+    ['mobSimInitial', 'mobSimMonthly', 'mobSimMonths', 'mobSimCdiPct'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', recalculateMobileCdiSim);
+    });
+
+    document.querySelectorAll('.mob-sim-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const m = btn.getAttribute('data-mob-sim-months');
+            const monthsEl = document.getElementById('mobSimMonths');
+            if (monthsEl && m) monthsEl.value = m;
+            recalculateMobileCdiSim();
+        });
+    });
+
+    if (typeof document.addEventListener === 'function') {
+        document.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape') {
+                closeMobileCdiSimulator();
+                closeMobileConquestsModal();
+                closeMobileMovementsModal();
+            }
+        });
     }
 }
 

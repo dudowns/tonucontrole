@@ -816,7 +816,13 @@ async function runMobileAndSqlV3Tests() {
             'goalCycleSelect', 'modalDeposit', 'depositGoalId', 'depositAmount',
             'modalWithdraw', 'withdrawGoalId', 'withdrawAmount',
             'modalMobileYield', 'mobileYieldCdiInput', 'mobileQuickDepositAmt', 'mobileQuickDepositDate',
-            'mobileGoalDepositsList', 'heroTotalAcumulado', 'heroTotalAlvo', 'heroMetasConcluidas'
+            'mobileGoalDepositsList', 'heroTotalAcumulado', 'heroTotalAlvo', 'heroMetasConcluidas',
+            'heroProgressPct', 'heroProgressFill', 'heroRemainingText',
+            'mobileGoalsAnalyticsCard', 'btnMobileTabEvolucao', 'btnMobileTabCdi',
+            'mobileGoalsEvolutionChart', 'mobileGoalsSearchInput',
+            'mobileCountAll', 'mobileCountProject', 'mobileCountMoney', 'mobileCountAuto', 'mobileCountCompleted',
+            'mobileRecentDepositsSection', 'mobileGoalsTipBanner',
+            'modalMobileCdiSimulator', 'modalMobileConquests', 'modalMobileMovements'
         ].forEach(id => assert.ok(ids.has(id), `ID obrigatório ausente no HTML mobile: #${id}`));
     });
 
@@ -1438,6 +1444,62 @@ async function runMobileAndSqlV3Tests() {
         const archCompat = await pg.rpc('archive_goal', { p_goal_id: gId });
         assert.strictEqual(archCompat.error, null);
         assert.ok(pg.state.goals[0].deleted_at !== null);
+    });
+
+    // 19. Mockup v2 Mobile: Progresso do Hero, contadores de filtro, busca sem acento e Simulador CDI somente leitura
+    await test('19. Mockup v2 Mobile: Progresso geral, contadores, busca sem acento e simulador CDI em memória sem alterar banco', async () => {
+        const h = createAppHarness('mobile');
+        const yr = new Date().getFullYear();
+        h.server.goals.push(
+            {
+                id: 'c1919191-1919-4191-8191-191919191901', user_id: h.userId, type: 'financial',
+                title: 'Reserva de Emergência', target_amount: 10000, current_amount: 2500, completed: false,
+                target_year: yr, deleted_at: null
+            },
+            {
+                id: 'c1919191-1919-4191-8191-191919191902', user_id: h.userId, type: 'project',
+                title: 'Curso de Inglês', target_amount: 1, current_amount: 1, completed: true,
+                target_year: yr, deleted_at: null
+            },
+            {
+                id: 'c1919191-1919-4191-8191-191919191903', user_id: h.userId, type: 'wealth',
+                title: 'Patrimônio 50k', target_amount: 50000, current_amount: 1350, completed: false,
+                target_year: yr, deleted_at: null
+            }
+        );
+
+        await h.bootPage();
+
+        // Contadores de filtros
+        assert.strictEqual(h.getEl('mobileCountAll').textContent, '3');
+        assert.strictEqual(h.getEl('mobileCountProject').textContent, '1');
+        assert.strictEqual(h.getEl('mobileCountMoney').textContent, '1');
+        assert.strictEqual(h.getEl('mobileCountAuto').textContent, '1');
+        assert.strictEqual(h.getEl('mobileCountCompleted').textContent, '1');
+
+        // Progresso global no Hero (2500 + 1350 = 3850 / 60000 = 6%)
+        assert.strictEqual(h.getEl('heroProgressPct').textContent, '6%');
+
+        // Busca insensível a acentos ("emergencia" -> "Reserva de Emergência")
+        h.eval(`mobileSearchQuery = 'emergencia';`);
+        const searched = h.eval(`_filterVisibleGoals()`);
+        assert.strictEqual(searched.length, 1);
+        assert.strictEqual(searched[0].title, 'Reserva de Emergência');
+        h.eval(`mobileSearchQuery = '';`);
+
+        // Simulador CDI em memória (zero chamadas RPC ou mutations)
+        const rpcBefore = h.server.rpcCalls.length;
+        const mutBefore = h.server.tableMutations.length;
+        h.getEl('mobSimInitial').value = '1.000,00';
+        h.getEl('mobSimMonthly').value = '200,00';
+        h.getEl('mobSimMonths').value = '12';
+        h.getEl('mobSimCdiPct').value = '100';
+        h.context.recalculateMobileCdiSim();
+
+        const netTotalTxt = h.getEl('mobSimOutNetTotal').textContent;
+        assert.ok(netTotalTxt && !netTotalTxt.includes('NaN'), 'Saída líquida do simulador deve ser válida');
+        assert.strictEqual(h.server.rpcCalls.length, rpcBefore, 'Simulador não deve disparar RPC');
+        assert.strictEqual(h.server.tableMutations.length, mutBefore, 'Simulador não deve gravar no banco');
     });
 
     // Print results
