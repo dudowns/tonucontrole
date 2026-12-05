@@ -6216,9 +6216,13 @@ function initInvestmentsDesktopBindings() {
         if (typeof toggleTheme === 'function') toggleTheme();
         else if (typeof window.toggleTheme === 'function') window.toggleTheme();
     });
-    bindClick('notifBellBtn', (e) => {
-        if (typeof window.toggleNotificationDropdown === 'function') window.toggleNotificationDropdown(e);
-    });
+    const notifBellEl = document.getElementById('notifBellBtn');
+    if (notifBellEl && !notifBellEl.dataset.notifBound && typeof notifBellEl.onclick !== 'function') {
+        notifBellEl.dataset.notifBound = 'true';
+        notifBellEl.addEventListener('click', (e) => {
+            if (typeof window.toggleNotificationDropdown === 'function') window.toggleNotificationDropdown(e);
+        });
+    }
     bindClick('btnIRReportHeader', () => {
         if (typeof window.openIRReportModal === 'function') window.openIRReportModal();
     });

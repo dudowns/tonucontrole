@@ -246,7 +246,7 @@
 
         function isBlockedTarget(target) {
             if (!target || !target.closest) return false;
-            return Boolean(target.closest('.mobile-modal-overlay.active, .mob-cmd-overlay.active, input, textarea, select, canvas, .notif-dropdown.open'));
+            return Boolean(target.closest('.mobile-modal-overlay.active, .mob-cmd-overlay.active, input, textarea, select, canvas, .notif-dropdown.show, .notif-backdrop.show'));
         }
 
         document.addEventListener('touchstart', function (e) {
@@ -349,6 +349,8 @@
             '.mobile-quick-actions',
             '.mobile-modal-overlay.active',
             '.mob-cmd-overlay.active',
+            '.notif-dropdown.show',
+            '.notif-backdrop.show',
             '[data-swipe-row]',
             'canvas',
             'table',

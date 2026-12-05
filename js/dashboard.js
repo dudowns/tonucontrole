@@ -930,8 +930,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const notifBellBtn = document.getElementById('notifBellBtn');
-        if (notifBellBtn && !notifBellBtn.dataset.cspBound) {
+        if (notifBellBtn && !notifBellBtn.dataset.cspBound && !notifBellBtn.dataset.notifBound && typeof notifBellBtn.onclick !== 'function') {
             notifBellBtn.dataset.cspBound = 'true';
+            notifBellBtn.dataset.notifBound = 'true';
             notifBellBtn.addEventListener('click', (e) => {
                 if (typeof window.toggleNotificationDropdown === 'function') {
                     window.toggleNotificationDropdown(e);

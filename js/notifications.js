@@ -9,6 +9,8 @@
     let isDropdownOpen = false;
     let activeFilter = 'all'; // 'all' | 'unread'
     let isNotificationLogAvailable = true;
+    let _lastToggleEvent = null;
+    let _lastToggleTimestamp = 0;
 
     // Armazenamento de notificações dispensadas pelo usuário
     const DISMISSED_STORAGE_KEY = 'tonu_dismissed_notifications';
@@ -257,25 +259,43 @@
 
         const bellBtn = triggerEl || document.getElementById('notifBellBtn') || document.querySelector('.notif-bell-btn');
 
-        if (bellBtn) {
+        let topPx = 60;
+        if (bellBtn && typeof bellBtn.getBoundingClientRect === 'function') {
             bellBtn.classList.add('active');
             const rect = bellBtn.getBoundingClientRect();
+            topPx = Math.max(10, Math.round(rect.bottom + 8));
             dropdown.style.position = 'fixed';
-            dropdown.style.top = Math.max(10, rect.bottom + 8) + 'px';
-            const rightPos = Math.max(12, window.innerWidth - rect.right);
-            dropdown.style.right = rightPos + 'px';
-            dropdown.style.left = 'auto';
+            dropdown.style.top = topPx + 'px';
+
+            if (window.innerWidth <= 540) {
+                dropdown.style.left = '10px';
+                dropdown.style.right = '10px';
+                dropdown.style.width = 'auto';
+                dropdown.style.maxWidth = 'calc(100vw - 20px)';
+            } else {
+                const maxRightPos = Math.max(12, window.innerWidth - 396);
+                const rightPos = Math.min(Math.max(12, Math.round(window.innerWidth - rect.right)), maxRightPos);
+                dropdown.style.right = rightPos + 'px';
+                dropdown.style.left = 'auto';
+                dropdown.style.width = '';
+                dropdown.style.maxWidth = '';
+            }
         } else {
             dropdown.style.position = 'fixed';
             dropdown.style.top = '60px';
-            dropdown.style.right = '20px';
-            dropdown.style.left = 'auto';
+            if (window.innerWidth <= 540) {
+                dropdown.style.left = '10px';
+                dropdown.style.right = '10px';
+                dropdown.style.width = 'auto';
+                dropdown.style.maxWidth = 'calc(100vw - 20px)';
+            } else {
+                dropdown.style.right = '20px';
+                dropdown.style.left = 'auto';
+                dropdown.style.width = '';
+                dropdown.style.maxWidth = '';
+            }
         }
-
-        clearAppBadgeNative();
-        checkNotificationsThrottled();
-        updateNotificationBadge();
-        renderNotificationList();
+        dropdown.style.maxHeight = Math.max(240, window.innerHeight - topPx - 16) + 'px';
 
         dropdown.classList.remove('hidden');
         dropdown.classList.add('show');
@@ -289,6 +309,11 @@
         backdrop.style.display = 'block';
 
         isDropdownOpen = true;
+
+        try { clearAppBadgeNative(); } catch (_) {}
+        try { updateNotificationBadge(); } catch (_) {}
+        try { renderNotificationList(); } catch (_) {}
+        try { checkNotificationsThrottled(); } catch (_) {}
     }
 
     // Close Dropdown
@@ -320,13 +345,21 @@
     // Toggle Dropdown
     function toggleNotificationDropdown(event) {
         if (event) {
-            event.stopPropagation();
+            if (event === _lastToggleEvent) return;
+            if (typeof event.timeStamp === 'number' && event.timeStamp > 0 && Math.abs(event.timeStamp - _lastToggleTimestamp) < 60 && _lastToggleEvent && event.type === _lastToggleEvent.type) {
+                return;
+            }
+            _lastToggleEvent = event;
+            _lastToggleTimestamp = typeof event.timeStamp === 'number' ? event.timeStamp : Date.now();
+            if (typeof event.stopPropagation === 'function') {
+                event.stopPropagation();
+            }
             if (typeof event.preventDefault === 'function') {
                 event.preventDefault();
             }
         }
 
-        const trigger = (event && event.currentTarget) || (event && event.target && event.target.closest('#notifBellBtn, .notif-bell-btn')) || null;
+        const trigger = (event && event.currentTarget) || (event && event.target && event.target.closest && event.target.closest('#notifBellBtn, .notif-bell-btn')) || null;
 
         if (isDropdownOpen) {
             closeNotificationDropdown();
@@ -1919,7 +1952,7 @@
     document.addEventListener('click', (e) => {
         if (isDropdownOpen) {
             const dropdown = document.getElementById('notifDropdownMenu');
-            const bellBtn = e.target.closest('#notifBellBtn, .notif-bell-btn');
+            const bellBtn = e.target && e.target.closest ? e.target.closest('#notifBellBtn, .notif-bell-btn') : null;
             if (dropdown && !dropdown.contains(e.target) && !bellBtn) {
                 closeNotificationDropdown();
             }
@@ -1930,6 +1963,7 @@
     function attachBellListeners() {
         const bellButtons = document.querySelectorAll('#notifBellBtn, .notif-bell-btn');
         bellButtons.forEach(btn => {
+            btn.dataset.notifBound = 'true';
             btn.onclick = function (e) {
                 toggleNotificationDropdown(e);
             };
