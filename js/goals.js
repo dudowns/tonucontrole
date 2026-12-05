@@ -628,6 +628,7 @@ window.getLatestPortfolioValue = getLatestPortfolioValue;
 async function refreshPortfolioValueForGoals() {
     showToast('Atualizando patrimônio em custódia...', 'info');
     await getLatestPortfolioValue({ forceRefresh: true });
+    updateGoalsStats(allGoals);
     renderFilteredGoals();
     showToast('Patrimônio atualizado com sucesso!', 'success');
 }
@@ -1228,13 +1229,30 @@ function updateGoalsStats(goals) {
     if (elCycleScore) elCycleScore.textContent = `${cycleCompleted} / ${cycleTotal}`;
     if (elCyclePct) elCyclePct.textContent = `${cyclePct}% Conquistadas`;
 
-    // Métricas Globais (usam estritamente o saldo confirmado; metas de projeto/hábito não entram nos totais em R$)
+    // Métricas Globais (usam saldo confirmado; metas de hábito/projeto não entram em R$;
+    // metas de patrimônio compartilham a mesma custódia e são contadas uma única vez;
+    // metas de proventos medem fluxo mensal e não entram no total poupado)
     const safeGoals = Array.isArray(goals) ? goals : [];
-    const monetaryGoals = safeGoals.filter(g => g && g.type !== 'habit' && g.type !== 'project');
-    const totalAccumulated = monetaryGoals.reduce((acc, g) => acc + (Number(g._confirmedAmount ?? g.current_amount) || 0), 0);
-    const totalPendingDelta = monetaryGoals.reduce((acc, g) => acc + (Number(g._pendingNetDelta) || 0), 0);
+    const financialGoals = safeGoals.filter(g => g && (!g.type || g.type === 'financial'));
+    const wealthGoals = safeGoals.filter(g => g && (g.type === 'wealth' || g.type === 'net_worth'));
+    const dividendGoals = safeGoals.filter(g => g && g.type === 'dividends');
+
+    const financialAccumulated = financialGoals.reduce((acc, g) => acc + (Number(g._confirmedAmount ?? g.current_amount) || 0), 0);
+    const maxWealthStored = wealthGoals.reduce((mx, g) => Math.max(mx, Number(g._confirmedAmount ?? g.current_amount) || 0), 0);
+    const wealthAccumulated = wealthGoals.length > 0
+        ? ((isEquityLoaded && cachedTotalEquity > 0) ? roundGoalAmount(cachedTotalEquity) : maxWealthStored)
+        : 0;
+    const totalAccumulated = roundGoalAmount(financialAccumulated + wealthAccumulated);
+
+    const totalPendingDelta = financialGoals.reduce((acc, g) => acc + (Number(g._pendingNetDelta) || 0), 0);
     const hasPendingQueue = safeGoals.some(g => g && (g._hasPendingOps || g._hasFailedOps));
-    const globalTarget = monetaryGoals.reduce((acc, g) => acc + (Number(g.target_amount) || 0), 0);
+
+    const financialTarget = financialGoals.reduce((acc, g) => acc + (Number(g.target_amount) || 0), 0);
+    const wealthTarget = wealthGoals.reduce((mx, g) => Math.max(mx, Number(g.target_amount) || 0), 0);
+    const dividendTargetOnly = (financialGoals.length === 0 && wealthGoals.length === 0)
+        ? dividendGoals.reduce((mx, g) => Math.max(mx, Number(g.target_amount) || 0), 0)
+        : 0;
+    const globalTarget = roundGoalAmount(financialTarget + wealthTarget + dividendTargetOnly);
     const completedCount = safeGoals.filter(isGoalComplete).length;
 
     const globalPct = globalTarget > 0 ? Math.min(100, Math.round((totalAccumulated / globalTarget) * 100)) : 0;
@@ -1929,12 +1947,16 @@ async function renderGoals(goals) {
     const myRenderSeq = ++renderGoalsSeq;
 
     // Atualiza patrimônio e proventos em cache para metas automáticas
+    const prevEquity = cachedTotalEquity;
     await Promise.allSettled([
         getLatestPortfolioValue(),
         loadDividendsForGoals()
     ]);
 
     if (myRenderSeq !== renderGoalsSeq) return;
+    if (cachedTotalEquity !== prevEquity) {
+        updateGoalsStats(allGoals);
+    }
 
     if (goals.length === 0) {
         container.innerHTML = _emptyStateHtml();

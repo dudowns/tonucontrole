@@ -1704,9 +1704,6 @@ async function loadGlobalUserProfile() {
         var topbarAvatarEl = document.getElementById('topbarAvatar');
         if (topbarAvatarEl) renderAvatarElement(topbarAvatarEl, avatarUrl, initial);
 
-        var desktopTopAvatarEl = document.getElementById('desktopTopAvatarInner');
-        if (desktopTopAvatarEl) renderAvatarElement(desktopTopAvatarEl, avatarUrl, initial);
-
         console.log('✅ Perfil carregado com sucesso!');
 
     } catch (e) {
@@ -5152,10 +5149,9 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     function mountWidgets() {
         if (typeof document === 'undefined') return;
 
-        // 1. Desktop App Bar (.topbar .topbar-actions, imediatamente ao lado do Avatar)
+        // 1. Desktop App Bar (.topbar .topbar-actions)
         var desktopTopActions = typeof document.querySelector === 'function' ? document.querySelector('.topbar .topbar-actions') : null;
         if (desktopTopActions && !document.getElementById('tonuDesktopReserveBtn') && typeof document.createElement === 'function') {
-            var desktopAvatarEl = document.getElementById('desktopTopAvatar');
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.id = 'tonuDesktopReserveBtn';
@@ -5168,9 +5164,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                 '<strong class="tonu-topbar-reserve-val" id="tonuDesktopReserveVal" data-sensitive>R$ 0,00</strong>';
             btn.addEventListener('click', function () { openModal(); });
 
-            if (desktopAvatarEl && desktopAvatarEl.parentNode === desktopTopActions && typeof desktopTopActions.insertBefore === 'function') {
-                desktopTopActions.insertBefore(btn, desktopAvatarEl);
-            } else if (typeof desktopTopActions.appendChild === 'function') {
+            if (typeof desktopTopActions.appendChild === 'function') {
                 desktopTopActions.appendChild(btn);
             }
         }

@@ -358,11 +358,6 @@ async function loadUserProfile() {
             if (window.renderAvatarElement) window.renderAvatarElement(sidebarAvatarEl, avatarUrl, initial);
             else sidebarAvatarEl.textContent = initial;
         }
-        const desktopTopAvatarEl = document.getElementById('desktopTopAvatarInner');
-        if (desktopTopAvatarEl) {
-            if (window.renderAvatarElement) window.renderAvatarElement(desktopTopAvatarEl, avatarUrl, initial);
-            else desktopTopAvatarEl.textContent = initial;
-        }
         if (sidebarEmailEl) sidebarEmailEl.textContent = currentUser.email || 'Configuracoes';
 
     } catch (e) {

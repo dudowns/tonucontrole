@@ -1490,7 +1490,7 @@ body.dark-theme .tonu-reserve-cal-footer {
 }
 
 /* ============================================
-   10B. APP BAR DESKTOP UNIFICADA (OLHO, RESERVA E AVATAR)
+   10B. APP BAR DESKTOP UNIFICADA (OLHO, SINO E RESERVA)
    ============================================ */
 header.topbar .topbar-actions {
     display: flex !important;
@@ -1579,54 +1579,6 @@ header.topbar .topbar-actions .tonu-topbar-reserve-chip.is-empty i {
     color: #172554 !important;
 }
 
-header.topbar .topbar-actions .desktop-topbar-avatar {
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    max-width: 36px !important;
-    max-height: 36px !important;
-    border-radius: 50% !important;
-    background: var(--gradient-primary, linear-gradient(135deg, #1E40AF 0%, #2563EB 100%)) !important;
-    border: 2px solid rgba(37, 99, 235, 0.22) !important;
-    color: #FFFFFF !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    overflow: hidden !important;
-    flex-shrink: 0 !important;
-    text-decoration: none !important;
-    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2) !important;
-    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
-}
-
-header.topbar .topbar-actions .desktop-topbar-avatar:hover {
-    transform: translateY(-1px) scale(1.03) !important;
-    border-color: #2563EB !important;
-    box-shadow: 0 5px 14px rgba(37, 99, 235, 0.28) !important;
-}
-
-#desktopTopAvatarInner {
-    width: 100% !important;
-    height: 100% !important;
-    border-radius: 50% !important;
-    overflow: hidden !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-#desktopTopAvatarInner img,
-.desktop-topbar-avatar .avatar-img-element {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-    border-radius: 50% !important;
-    display: block !important;
-}
-
 /* Dark Theme Topbar Controls */
 html.dark header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn,
 html.dark-theme header.topbar .topbar-actions #toggleBalanceBtn.balance-toggle-btn,
@@ -1682,13 +1634,6 @@ html.dark-theme .tonu-topbar-reserve-val,
 body.dark-theme .tonu-topbar-reserve-val,
 [data-theme="dark"] .tonu-topbar-reserve-val {
     color: #F8FAFC !important;
-}
-
-html.dark header.topbar .topbar-actions .desktop-topbar-avatar,
-html.dark-theme header.topbar .topbar-actions .desktop-topbar-avatar,
-body.dark-theme header.topbar .topbar-actions .desktop-topbar-avatar,
-[data-theme="dark"] header.topbar .topbar-actions .desktop-topbar-avatar {
-    border-color: rgba(96, 165, 250, 0.38) !important;
 }
 
 @media (max-width: 1180px) {

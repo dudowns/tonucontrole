@@ -2660,20 +2660,25 @@ window.loadGoals = loadGoals;
 // ATUALIZAR ESTATÍSTICAS
 // ============================================
 function updateHeroStats() {
-    let totalAcumulado = 0;
-    let totalAlvo = 0;
-    let concluidas = 0;
+    const safeGoals = Array.isArray(goals) ? goals : [];
+    const financialGoals = safeGoals.filter(g => g && (!g.type || g.type === 'financial'));
+    const wealthGoals = safeGoals.filter(g => g && (g.type === 'wealth' || g.type === 'net_worth'));
+    const dividendGoals = safeGoals.filter(g => g && g.type === 'dividends');
 
-    goals.forEach(g => {
-        const type = g.type || 'financial';
-        const cur = type === 'financial' ? getGoalEffectiveAvailable(g) : (Number(g.current_amount) || 0);
-        const tgt = Number(g.target_amount) || 0;
-        totalAcumulado += cur;
-        totalAlvo += tgt;
-        if (isGoalCompleteMobile(g)) {
-            concluidas++;
-        }
-    });
+    const financialAccumulated = financialGoals.reduce((acc, g) => acc + getGoalEffectiveAvailable(g), 0);
+    const maxWealthStored = wealthGoals.reduce((mx, g) => Math.max(mx, Number(g.current_amount) || 0), 0);
+    const wealthAccumulated = wealthGoals.length > 0
+        ? ((isEquityLoadedMobile && cachedTotalEquityMobile > 0) ? roundGoalAmount(cachedTotalEquityMobile) : maxWealthStored)
+        : 0;
+    const totalAcumulado = roundGoalAmount(financialAccumulated + wealthAccumulated);
+
+    const financialTarget = financialGoals.reduce((acc, g) => acc + (Number(g.target_amount) || 0), 0);
+    const wealthTarget = wealthGoals.reduce((mx, g) => Math.max(mx, Number(g.target_amount) || 0), 0);
+    const dividendTargetOnly = (financialGoals.length === 0 && wealthGoals.length === 0)
+        ? dividendGoals.reduce((mx, g) => Math.max(mx, Number(g.target_amount) || 0), 0)
+        : 0;
+    const totalAlvo = roundGoalAmount(financialTarget + wealthTarget + dividendTargetOnly);
+    const concluidas = safeGoals.filter(isGoalCompleteMobile).length;
 
     const elTot = document.getElementById("heroTotalAcumulado");
     const elAlv = document.getElementById("heroTotalAlvo");
@@ -2681,11 +2686,11 @@ function updateHeroStats() {
     if (window.TonuMobileUI && typeof window.TonuMobileUI.animateValue === 'function') {
         window.TonuMobileUI.animateValue(elTot, totalAcumulado, formatCurrency);
         window.TonuMobileUI.animateValue(elAlv, totalAlvo, formatCurrency);
-        window.TonuMobileUI.animateValue(elCon, concluidas, v => `${Math.round(v)} de ${goals.length}`);
+        window.TonuMobileUI.animateValue(elCon, concluidas, v => `${Math.round(v)} de ${safeGoals.length}`);
     } else {
         if (elTot) elTot.textContent = formatCurrency(totalAcumulado);
         if (elAlv) elAlv.textContent = formatCurrency(totalAlvo);
-        if (elCon) elCon.textContent = `${concluidas} de ${goals.length}`;
+        if (elCon) elCon.textContent = `${concluidas} de ${safeGoals.length}`;
     }
     
     updateMobileTemporalHeader();

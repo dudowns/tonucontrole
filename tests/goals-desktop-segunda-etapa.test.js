@@ -655,8 +655,16 @@ async function runTests() {
         h.context.setTemporalMode('year');
         h.context.changeYear(1);
         assert.strictEqual(h.getEl('badgeFilterAll').textContent, '0', 'Ano futuro sem metas deve zerar badgeFilterAll');
+
+        // Múltiplas metas de patrimônio (10k e 50k) com R$ 1.350 não devem duplicar para R$ 2.700
+        h.context.updateGoalsStats([
+            { id: 'w1', user_id: uid, title: 'Patrimônio 10k', type: 'wealth', target_amount: 10000, current_amount: 1350, completed: false, target_year: null },
+            { id: 'w2', user_id: uid, title: 'Patrimônio 50k', type: 'wealth', target_amount: 50000, current_amount: 1350, completed: false, target_year: null }
+        ]);
+        assert(h.getEl('statsTotalAccumulated').textContent.includes('1.350,00'), 'Múltiplas metas de patrimônio devem contar o saldo uma única vez (R$ 1.350,00)');
+        assert(h.getEl('statsGlobalTarget').textContent.includes('50.000,00'), 'Objetivo Global de marcos de patrimônio deve considerar o maior marco (R$ 50.000,00)');
         passed++;
-        console.log('✓ 6. Estatísticas, exclusão de hábitos em R$ e sincronização temporal validados');
+        console.log('✓ 6. Estatísticas, deduplicação de patrimônio e sincronização temporal validados');
     }
 
     // 7. Busca insensível a acentos, categorias e valores formatados
