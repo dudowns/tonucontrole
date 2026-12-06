@@ -841,9 +841,10 @@
             const in7DaysStr = in7Days.toISOString().split('T')[0];
 
             const { data: upcomingBills } = await supabaseClient
-                .from('bills')
+                .from('transactions')
                 .select('*')
                 .eq('user_id', user.id)
+                .eq('is_bill', true)
                 .eq('paid', false)
                 .gte('due_date', todayStr)
                 .lte('due_date', in7DaysStr)
@@ -1189,6 +1190,142 @@
                 .tonu-ft-import-item-date { font-size:11px; color:#64748b; }
                 .tonu-ft-import-item-amt { font-weight:700; font-size:14px; }
                 .tonu-ft-import-footer { padding:16px 24px; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:12px; background:#f8fafc; }
+
+                body.dark-theme #tonuCategoriesModal .tonu-ft-card,
+                [data-theme="dark"] #tonuCategoriesModal .tonu-ft-card,
+                body.dark-theme #categoryEditSubModal .tonu-ft-card-sub,
+                [data-theme="dark"] #categoryEditSubModal .tonu-ft-card-sub,
+                body.dark-theme #tonuCategoryEditModal .tonu-ft-card-sub,
+                [data-theme="dark"] #tonuCategoryEditModal .tonu-ft-card-sub,
+                body.dark-theme #importPreviewModal .tonu-ft-card-import,
+                [data-theme="dark"] #importPreviewModal .tonu-ft-card-import,
+                body.dark-theme .tonu-ft-card,
+                body.dark-theme .tonu-ft-card-sub,
+                body.dark-theme .tonu-ft-card-import {
+                    background:#131C31;
+                    border-color:#223254;
+                    color:#F1F5F9;
+                }
+                body.dark-theme .tonu-ft-header,
+                [data-theme="dark"] .tonu-ft-header,
+                body.dark-theme .tonu-ft-header-import,
+                [data-theme="dark"] .tonu-ft-header-import,
+                body.dark-theme .tonu-ft-sub-footer,
+                [data-theme="dark"] .tonu-ft-sub-footer {
+                    border-color:#223254;
+                }
+                body.dark-theme .tonu-ft-title,
+                [data-theme="dark"] .tonu-ft-title,
+                body.dark-theme .tonu-ft-title-sub,
+                [data-theme="dark"] .tonu-ft-title-sub,
+                body.dark-theme .tonu-ft-title-import,
+                [data-theme="dark"] .tonu-ft-title-import,
+                body.dark-theme .tonu-ft-cat-name,
+                [data-theme="dark"] .tonu-ft-cat-name,
+                body.dark-theme .tonu-ft-import-item-desc,
+                [data-theme="dark"] .tonu-ft-import-item-desc,
+                body.dark-theme .tonu-ft-import-select-label,
+                [data-theme="dark"] .tonu-ft-import-select-label {
+                    color:#F1F5F9;
+                }
+                body.dark-theme .tonu-ft-title-icon,
+                [data-theme="dark"] .tonu-ft-title-icon,
+                body.dark-theme .tonu-ft-title-icon-import,
+                [data-theme="dark"] .tonu-ft-title-icon-import {
+                    color:#60A5FA;
+                }
+                body.dark-theme .tonu-ft-subtitle,
+                [data-theme="dark"] .tonu-ft-subtitle,
+                body.dark-theme .tonu-ft-subtitle-import,
+                [data-theme="dark"] .tonu-ft-subtitle-import,
+                body.dark-theme .tonu-ft-count,
+                [data-theme="dark"] .tonu-ft-count,
+                body.dark-theme .tonu-ft-cat-type,
+                [data-theme="dark"] .tonu-ft-cat-type,
+                body.dark-theme .tonu-ft-field-label,
+                [data-theme="dark"] .tonu-ft-field-label,
+                body.dark-theme .tonu-ft-field-label-sp,
+                [data-theme="dark"] .tonu-ft-field-label-sp,
+                body.dark-theme .tonu-ft-import-item-date,
+                [data-theme="dark"] .tonu-ft-import-item-date {
+                    color:#94A3B8;
+                }
+                body.dark-theme .tonu-ft-close-btn,
+                [data-theme="dark"] .tonu-ft-close-btn,
+                body.dark-theme .tonu-ft-toolbar,
+                [data-theme="dark"] .tonu-ft-toolbar,
+                body.dark-theme .tonu-ft-summary-import,
+                [data-theme="dark"] .tonu-ft-summary-import,
+                body.dark-theme .tonu-ft-footer,
+                [data-theme="dark"] .tonu-ft-footer,
+                body.dark-theme .tonu-ft-import-footer,
+                [data-theme="dark"] .tonu-ft-import-footer {
+                    background:#0F172A;
+                    border-color:#223254;
+                }
+                body.dark-theme .tonu-ft-close-btn,
+                [data-theme="dark"] .tonu-ft-close-btn,
+                body.dark-theme .tonu-ft-close-import,
+                [data-theme="dark"] .tonu-ft-close-import {
+                    color:#CBD5E1;
+                }
+                body.dark-theme .tonu-ft-cat-row,
+                [data-theme="dark"] .tonu-ft-cat-row,
+                body.dark-theme .tonu-ft-import-item,
+                [data-theme="dark"] .tonu-ft-import-item {
+                    background:#1A2744;
+                    border-color:#223254;
+                }
+                body.dark-theme .tonu-ft-input,
+                [data-theme="dark"] .tonu-ft-input {
+                    background:#0B1120;
+                    border-color:#223254;
+                    color:#F1F5F9;
+                }
+                body.dark-theme .tonu-ft-input::placeholder,
+                [data-theme="dark"] .tonu-ft-input::placeholder {
+                    color:#64748B;
+                }
+                body.dark-theme .cat-color-choice.selected,
+                [data-theme="dark"] .cat-color-choice.selected {
+                    outline:2.5px solid #F8FAFC;
+                }
+                body.dark-theme .cat-icon-choice,
+                [data-theme="dark"] .cat-icon-choice {
+                    background:#1A2744;
+                    border-color:#223254;
+                    color:#F1F5F9;
+                }
+                body.dark-theme .cat-icon-choice.selected,
+                [data-theme="dark"] .cat-icon-choice.selected {
+                    border-color:#60A5FA;
+                    background:rgba(59,130,246,0.22);
+                    color:#93C5FD;
+                }
+                body.dark-theme .tonu-ft-cat-action-btn.btn-ghost,
+                [data-theme="dark"] .tonu-ft-cat-action-btn.btn-ghost {
+                    color:#CBD5E1;
+                }
+                body.dark-theme .tonu-ft-cat-action-btn.btn-ghost:hover,
+                [data-theme="dark"] .tonu-ft-cat-action-btn.btn-ghost:hover {
+                    background:#223254;
+                    color:#FFFFFF;
+                }
+                body.dark-theme .tonu-ft-footer-btn,
+                [data-theme="dark"] .tonu-ft-footer-btn,
+                body.dark-theme .tonu-ft-import-footer .btn-outline,
+                [data-theme="dark"] .tonu-ft-import-footer .btn-outline {
+                    background:#1A2744;
+                    border:1px solid #334155;
+                    color:#E2E8F0;
+                }
+                body.dark-theme .tonu-ft-footer-btn:hover,
+                [data-theme="dark"] .tonu-ft-footer-btn:hover,
+                body.dark-theme .tonu-ft-import-footer .btn-outline:hover,
+                [data-theme="dark"] .tonu-ft-import-footer .btn-outline:hover {
+                    background:#223254;
+                    color:#FFFFFF;
+                }
             `;
             document.head.appendChild(style);
         }
@@ -1812,6 +1949,52 @@
     // 6. BACKUP INTEGRAL JSON (TonuBackup)
     // ==========================================================================
     class TonuBackupManager {
+        _normalizeReserveData(raw) {
+            if (!raw || typeof raw !== 'object') return null;
+            const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+            const bal = round2(Math.max(0, Number(raw.balance) || 0));
+            const hist = Array.isArray(raw.history) ? raw.history.slice(0, 120).map((h, i) => ({
+                id: String(h?.id || ('res-' + i + '-' + Date.now())),
+                type: (h?.type === 'deposit' || h?.type === 'withdraw' || h?.type === 'adjust') ? h.type : 'adjust',
+                amount: round2(Math.max(0, Number(h?.amount) || 0)),
+                previousBalance: round2(Math.max(0, Number(h?.previousBalance) || 0)),
+                newBalance: round2(Math.max(0, Number(h?.newBalance) || 0)),
+                monthKey: String(h?.monthKey || (h?.date ? String(h.date).slice(0, 7) : '')).slice(0, 7),
+                date: String(h?.date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+                note: String(h?.note || '').trim().slice(0, 120),
+                createdAt: String(h?.createdAt || new Date().toISOString())
+            })) : [];
+            return {
+                balance: bal,
+                updatedAt: raw.updatedAt ? String(raw.updatedAt) : new Date().toISOString(),
+                history: hist
+            };
+        }
+
+        _resolveReserveForExport(user, profileData) {
+            const profileRes = this._normalizeReserveData(profileData?.reserve_data);
+            const localRes = (window.TonuReserve && typeof window.TonuReserve.getState === 'function')
+                ? this._normalizeReserveData(window.TonuReserve.getState(user.id))
+                : (() => {
+                    try {
+                        const raw = localStorage.getItem('tonu_reserve_cash_' + user.id);
+                        return raw ? this._normalizeReserveData(JSON.parse(raw)) : null;
+                    } catch (_) {
+                        return null;
+                    }
+                })();
+            const authRes = this._normalizeReserveData(user?.user_metadata?.tonu_reserve_data);
+            const candidates = [profileRes, localRes, authRes].filter(Boolean);
+            if (candidates.length === 0) return null;
+            candidates.sort((a, b) => {
+                const ta = Date.parse(a.updatedAt || '') || 0;
+                const tb = Date.parse(b.updatedAt || '') || 0;
+                if (tb !== ta) return tb - ta;
+                return (b.balance || 0) - (a.balance || 0);
+            });
+            return candidates[0];
+        }
+
         async exportFullJsonBackup() {
             try {
                 if (window.showToast) window.showToast('Gerando backup completo dos dados...', 'info');
@@ -1858,22 +2041,41 @@
                 const bills = allTransactions.filter(t => t && t.is_bill === true);
 
                 let parsedBudgets = {};
+                let parsedBudgetNameMap = {};
+                let parsedBudgetThreshold = 80;
                 try {
                     parsedBudgets = JSON.parse(localStorage.getItem('tonu_budget_limits_' + user.id) || '{}');
                 } catch (_) {
                     parsedBudgets = {};
                 }
+                try {
+                    parsedBudgetNameMap = JSON.parse(localStorage.getItem('tonu_budget_namemap_' + user.id) || '{}');
+                } catch (_) {
+                    parsedBudgetNameMap = {};
+                }
+                try {
+                    const thr = parseFloat(localStorage.getItem('tonu_budget_threshold_' + user.id));
+                    if (!isNaN(thr)) parsedBudgetThreshold = thr;
+                } catch (_) {}
+
+                const resolvedReserve = this._resolveReserveForExport(user, profileRes?.data || null);
+                const exportedProfile = profileRes?.data
+                    ? { ...profileRes.data, ...(resolvedReserve ? { reserve_data: resolvedReserve } : {}) }
+                    : (resolvedReserve ? { id: user.id, reserve_data: resolvedReserve } : null);
 
                 const backupData = {
-                    version: '2.1.0',
+                    version: '2.2.0',
                     appName: 'TonuControle',
                     exportedAt: new Date().toISOString(),
                     user: {
                         id: user.id,
                         email: user.email
                     },
-                    profile: profileRes?.data || null,
+                    profile: exportedProfile,
+                    reserve_data: resolvedReserve,
                     budgets: parsedBudgets,
+                    budget_namemap: parsedBudgetNameMap,
+                    budget_threshold: parsedBudgetThreshold,
                     categories: categoriesRes?.data || [],
                     transactions: regularTransactions,
                     bills: bills,
@@ -1925,6 +2127,7 @@
                 const countBills = (data.bills || []).length;
                 const countGoals = (data.goals || []).length;
                 const countInv = (data.investments || []).length;
+                const reservePayload = this._normalizeReserveData(data.reserve_data || data.profile?.reserve_data);
 
                 const confirmMsg =
                     `Deseja restaurar este backup?\n\n` +
@@ -1932,6 +2135,7 @@
                     `• ${countBills} Contas\n` +
                     `• ${countGoals} Metas` +
                     (countInv > 0 ? `\n• ${countInv} Investimentos` : '') +
+                    (reservePayload ? `\n• Caixa Reserva: ${formatMoney(reservePayload.balance)}` : '') +
                     `\n\nData do backup: ${data.exportedAt ? new Date(data.exportedAt).toLocaleDateString() : 'N/A'}`;
 
                 const confirmed = typeof window.TonuConfirm === 'function'
@@ -1958,60 +2162,403 @@
                 }
 
                 const restoreWarnings = [];
+                const normText = (v) => String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const normDate = (v) => String(v || '').trim().slice(0, 10);
+                const normCents = (v) => Math.round((Number(v) || 0) * 100);
+                const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+                const categoryIdMap = new Map();
+                const catById = new Map();
+                const catByKey = new Map();
 
                 if (window.supabaseClient && userId) {
+                    const safeFetchUserRows = async (table) => {
+                        try {
+                            const { data: rows, error } = await window.supabaseClient
+                                .from(table)
+                                .select('*')
+                                .eq('user_id', userId);
+                            return (!error && Array.isArray(rows)) ? rows : [];
+                        } catch (_) {
+                            return [];
+                        }
+                    };
+
+                    // 1. Categorias: reutiliza/atualiza existentes e mapeia IDs antigos -> novos UUIDs
+                    const existingCats = await safeFetchUserRows('categories');
+                    existingCats.forEach((c) => {
+                        if (!c || !c.id) return;
+                        catById.set(String(c.id), c);
+                        const k = `${normText(c.name)}|${c.type || 'expense'}`;
+                        if (!catByKey.has(k)) catByKey.set(k, c);
+                    });
+
                     if (Array.isArray(data.categories) && data.categories.length > 0) {
-                        const catsToInsert = data.categories.map(({ id, ...rest }) => ({ ...rest, user_id: userId }));
-                        const { error } = await window.supabaseClient.from('categories').insert(catsToInsert);
-                        if (error) restoreWarnings.push('Categorias: ' + error.message);
+                        for (const oldCat of data.categories) {
+                            if (!oldCat || !oldCat.name) continue;
+                            const oldId = oldCat.id ? String(oldCat.id) : null;
+                            const catKey = `${normText(oldCat.name)}|${oldCat.type || 'expense'}`;
+                            const { id: _cid, user_id: _cuid, created_at: _ccreated, ...catFields } = oldCat;
+                            const existing = (oldId && catById.get(oldId)) || catByKey.get(catKey) || null;
+
+                            if (existing) {
+                                const { error: updErr } = await window.supabaseClient
+                                    .from('categories')
+                                    .update(catFields)
+                                    .eq('id', existing.id)
+                                    .eq('user_id', userId);
+                                if (updErr) restoreWarnings.push(`Categoria "${oldCat.name}": ${updErr.message}`);
+                                if (oldId) categoryIdMap.set(oldId, existing.id);
+                            } else {
+                                const { data: insertedCat, error: insErr } = await window.supabaseClient
+                                    .from('categories')
+                                    .insert({ ...catFields, user_id: userId })
+                                    .select('*')
+                                    .single();
+                                if (insErr) {
+                                    restoreWarnings.push(`Categoria "${oldCat.name}": ${insErr.message}`);
+                                } else if (insertedCat?.id) {
+                                    if (oldId) categoryIdMap.set(oldId, insertedCat.id);
+                                    catById.set(String(insertedCat.id), insertedCat);
+                                    catByKey.set(catKey, insertedCat);
+                                }
+                            }
+                        }
                     }
 
-                    const txBatch = [];
+                    // 2. Transações e Contas: reescreve category_id e faz update se já existir (sem duplicar)
+                    const txCombined = [];
                     if (Array.isArray(data.transactions) && data.transactions.length > 0) {
-                        data.transactions.forEach(({ id, ...rest }) => {
-                            txBatch.push({ ...rest, user_id: userId });
-                        });
+                        data.transactions.forEach((t) => txCombined.push({ ...t }));
                     }
                     if (Array.isArray(data.bills) && data.bills.length > 0) {
-                        data.bills.forEach(({ id, ...rest }) => {
-                            txBatch.push({ ...rest, user_id: userId, is_bill: true });
+                        data.bills.forEach((b) => txCombined.push({ ...b, is_bill: true }));
+                    }
+
+                    if (txCombined.length > 0) {
+                        const existingTxs = await safeFetchUserRows('transactions');
+                        const txById = new Map();
+                        const txByKey = new Map();
+                        const makeTxKey = (item) => [
+                            item.type || 'expense',
+                            normCents(item.amount),
+                            normDate(item.date),
+                            normDate(item.due_date),
+                            normText(item.description),
+                            item.is_bill ? '1' : '0',
+                            Number(item.current_installment || 0),
+                            Number(item.installments || 0)
+                        ].join('|');
+
+                        existingTxs.forEach((t) => {
+                            if (!t) return;
+                            if (t.id) txById.set(String(t.id), t);
+                            const k = makeTxKey(t);
+                            if (!txByKey.has(k)) txByKey.set(k, t);
                         });
-                    }
-                    if (txBatch.length > 0) {
-                        const { error } = await window.supabaseClient.from('transactions').insert(txBatch);
-                        if (error) throw new Error('Falha ao restaurar transações/contas: ' + error.message);
+
+                        const txsToInsert = [];
+                        for (const rawTx of txCombined) {
+                            if (!rawTx) continue;
+                            const oldId = rawTx.id ? String(rawTx.id) : null;
+                            const { id: _tid, user_id: _tuid, categories: joinedCat, ...txFields } = rawTx;
+
+                            if (txFields.category_id !== undefined && txFields.category_id !== null && txFields.category_id !== '') {
+                                const oldCatId = String(txFields.category_id);
+                                if (categoryIdMap.has(oldCatId)) {
+                                    txFields.category_id = categoryIdMap.get(oldCatId);
+                                } else if (!catById.has(oldCatId)) {
+                                    const fallbackName = joinedCat?.name || txFields.category || '';
+                                    const matchedCat = fallbackName
+                                        ? catByKey.get(`${normText(fallbackName)}|${txFields.type || 'expense'}`)
+                                        : null;
+                                    txFields.category_id = matchedCat ? matchedCat.id : null;
+                                }
+                            }
+
+                            const txKey = makeTxKey(txFields);
+                            const existing = (oldId && txById.get(oldId)) || txByKey.get(txKey) || null;
+
+                            if (existing) {
+                                const { created_at: _tcreated, ...updateFields } = txFields;
+                                const { error: updErr } = await window.supabaseClient
+                                    .from('transactions')
+                                    .update({ ...updateFields, user_id: userId })
+                                    .eq('id', existing.id)
+                                    .eq('user_id', userId);
+                                if (updErr) restoreWarnings.push(`Transação "${txFields.description || existing.id}": ${updErr.message}`);
+                            } else {
+                                const insertRow = { ...txFields, user_id: userId };
+                                txsToInsert.push(insertRow);
+                                txByKey.set(txKey, insertRow);
+                            }
+                        }
+
+                        if (txsToInsert.length > 0) {
+                            const { error } = await window.supabaseClient.from('transactions').insert(txsToInsert);
+                            if (error) throw new Error('Falha ao restaurar transações/contas: ' + error.message);
+                        }
                     }
 
+                    // 3. Investimentos: update se já existir, insert se novo
                     if (Array.isArray(data.investments) && data.investments.length > 0) {
-                        const invToInsert = data.investments.map(({ id, ...rest }) => ({ ...rest, user_id: userId }));
-                        const { error } = await window.supabaseClient.from('investments').insert(invToInsert);
-                        if (error) restoreWarnings.push('Investimentos: ' + error.message);
+                        const existingInvs = await safeFetchUserRows('investments');
+                        const invById = new Map();
+                        const invByKey = new Map();
+                        const makeInvKey = (inv) => [
+                            normText(inv.ticker),
+                            normText(inv.type),
+                            normText(inv.operation),
+                            normDate(inv.date),
+                            Number(inv.quantity || 0),
+                            normCents(inv.price)
+                        ].join('|');
+
+                        existingInvs.forEach((inv) => {
+                            if (!inv) return;
+                            if (inv.id) invById.set(String(inv.id), inv);
+                            const k = makeInvKey(inv);
+                            if (!invByKey.has(k)) invByKey.set(k, inv);
+                        });
+
+                        const invToInsert = [];
+                        for (const rawInv of data.investments) {
+                            if (!rawInv) continue;
+                            const oldId = rawInv.id ? String(rawInv.id) : null;
+                            const { id: _iid, user_id: _iuid, ...invFields } = rawInv;
+                            const invKey = makeInvKey(invFields);
+                            const existing = (oldId && invById.get(oldId)) || invByKey.get(invKey) || null;
+
+                            if (existing) {
+                                const { created_at: _icreated, ...updateFields } = invFields;
+                                const { error: updErr } = await window.supabaseClient
+                                    .from('investments')
+                                    .update({ ...updateFields, user_id: userId })
+                                    .eq('id', existing.id)
+                                    .eq('user_id', userId);
+                                if (updErr) restoreWarnings.push(`Investimento "${invFields.ticker || ''}": ${updErr.message}`);
+                            } else {
+                                const insertRow = { ...invFields, user_id: userId };
+                                invToInsert.push(insertRow);
+                                invByKey.set(invKey, insertRow);
+                            }
+                        }
+
+                        if (invToInsert.length > 0) {
+                            const { error } = await window.supabaseClient.from('investments').insert(invToInsert);
+                            if (error) restoreWarnings.push('Investimentos: ' + error.message);
+                        }
                     }
 
+                    // 4. Proventos: update se já existir, insert se novo
                     if (Array.isArray(data.dividends) && data.dividends.length > 0) {
-                        const divToInsert = data.dividends.map(({ id, ...rest }) => ({ ...rest, user_id: userId }));
-                        const { error } = await window.supabaseClient.from('dividends').insert(divToInsert);
-                        if (error) restoreWarnings.push('Proventos: ' + error.message);
+                        const existingDivs = await safeFetchUserRows('dividends');
+                        const divById = new Map();
+                        const divByKey = new Map();
+                        const makeDivKey = (d) => [
+                            normText(d.ticker),
+                            normText(d.type),
+                            normDate(d.payment_date || d.date),
+                            normCents(d.total_value ?? d.net_value)
+                        ].join('|');
+
+                        existingDivs.forEach((d) => {
+                            if (!d) return;
+                            if (d.id) divById.set(String(d.id), d);
+                            const k = makeDivKey(d);
+                            if (!divByKey.has(k)) divByKey.set(k, d);
+                        });
+
+                        const divToInsert = [];
+                        for (const rawDiv of data.dividends) {
+                            if (!rawDiv) continue;
+                            const oldId = rawDiv.id ? String(rawDiv.id) : null;
+                            const { id: _did, user_id: _duid, ...divFields } = rawDiv;
+                            const divKey = makeDivKey(divFields);
+                            const existing = (oldId && divById.get(oldId)) || divByKey.get(divKey) || null;
+
+                            if (existing) {
+                                const { created_at: _dcreated, ...updateFields } = divFields;
+                                const { error: updErr } = await window.supabaseClient
+                                    .from('dividends')
+                                    .update({ ...updateFields, user_id: userId })
+                                    .eq('id', existing.id)
+                                    .eq('user_id', userId);
+                                if (updErr) restoreWarnings.push(`Provento "${divFields.ticker || ''}": ${updErr.message}`);
+                            } else {
+                                const insertRow = { ...divFields, user_id: userId };
+                                divToInsert.push(insertRow);
+                                divByKey.set(divKey, insertRow);
+                            }
+                        }
+
+                        if (divToInsert.length > 0) {
+                            const { error } = await window.supabaseClient.from('dividends').insert(divToInsert);
+                            if (error) restoreWarnings.push('Proventos: ' + error.message);
+                        }
                     }
 
+                    // 5. Eventos corporativos: update se já existir, insert se novo
                     if (Array.isArray(data.corporate_events) && data.corporate_events.length > 0) {
-                        const evToInsert = data.corporate_events.map(({ id, ...rest }) => ({ ...rest, user_id: userId }));
-                        const { error } = await window.supabaseClient.from('corporate_events').insert(evToInsert);
-                        if (error) restoreWarnings.push('Eventos corporativos: ' + error.message);
+                        const existingEvs = await safeFetchUserRows('corporate_events');
+                        const evById = new Map();
+                        const evByKey = new Map();
+                        const makeEvKey = (ev) => [
+                            normText(ev.ticker),
+                            normText(ev.event_type || ev.type),
+                            normDate(ev.event_date || ev.date)
+                        ].join('|');
+
+                        existingEvs.forEach((ev) => {
+                            if (!ev) return;
+                            if (ev.id) evById.set(String(ev.id), ev);
+                            const k = makeEvKey(ev);
+                            if (!evByKey.has(k)) evByKey.set(k, ev);
+                        });
+
+                        const evToInsert = [];
+                        for (const rawEv of data.corporate_events) {
+                            if (!rawEv) continue;
+                            const oldId = rawEv.id ? String(rawEv.id) : null;
+                            const { id: _eid, user_id: _euid, ...evFields } = rawEv;
+                            const evKey = makeEvKey(evFields);
+                            const existing = (oldId && evById.get(oldId)) || evByKey.get(evKey) || null;
+
+                            if (existing) {
+                                const { created_at: _ecreated, ...updateFields } = evFields;
+                                const { error: updErr } = await window.supabaseClient
+                                    .from('corporate_events')
+                                    .update({ ...updateFields, user_id: userId })
+                                    .eq('id', existing.id)
+                                    .eq('user_id', userId);
+                                if (updErr) restoreWarnings.push(`Evento "${evFields.ticker || ''}": ${updErr.message}`);
+                            } else {
+                                const insertRow = { ...evFields, user_id: userId };
+                                evToInsert.push(insertRow);
+                                evByKey.set(evKey, insertRow);
+                            }
+                        }
+
+                        if (evToInsert.length > 0) {
+                            const { error } = await window.supabaseClient.from('corporate_events').insert(evToInsert);
+                            if (error) restoreWarnings.push('Eventos corporativos: ' + error.message);
+                        }
                     }
 
+                    // 6. Orçamentos mensais: remapeia category_id e faz update se já existir
                     if (Array.isArray(data.monthly_budgets) && data.monthly_budgets.length > 0) {
-                        const mbToInsert = data.monthly_budgets.map(({ id, ...rest }) => ({ ...rest, user_id: userId }));
-                        const { error } = await window.supabaseClient.from('monthly_budgets').insert(mbToInsert);
-                        if (error) restoreWarnings.push('Orçamentos mensais: ' + error.message);
+                        const existingMbs = await safeFetchUserRows('monthly_budgets');
+                        const mbById = new Map();
+                        const mbByKey = new Map();
+                        const makeMbKey = (mb) => `${String(mb.month || mb.month_key || '')}|${String(mb.category_id || '')}`;
+
+                        existingMbs.forEach((mb) => {
+                            if (!mb) return;
+                            if (mb.id) mbById.set(String(mb.id), mb);
+                            const k = makeMbKey(mb);
+                            if (!mbByKey.has(k)) mbByKey.set(k, mb);
+                        });
+
+                        const mbToInsert = [];
+                        for (const rawMb of data.monthly_budgets) {
+                            if (!rawMb) continue;
+                            const oldId = rawMb.id ? String(rawMb.id) : null;
+                            const { id: _mid, user_id: _muid, ...mbFields } = rawMb;
+                            if (mbFields.category_id !== undefined && mbFields.category_id !== null && mbFields.category_id !== '') {
+                                const oldMbCatId = String(mbFields.category_id);
+                                if (categoryIdMap.has(oldMbCatId)) {
+                                    mbFields.category_id = categoryIdMap.get(oldMbCatId);
+                                } else if (!catById.has(oldMbCatId)) {
+                                    mbFields.category_id = null;
+                                }
+                            }
+                            const mbKey = makeMbKey(mbFields);
+                            const existing = (oldId && mbById.get(oldId)) || mbByKey.get(mbKey) || null;
+
+                            if (existing) {
+                                const { created_at: _mcreated, ...updateFields } = mbFields;
+                                const { error: updErr } = await window.supabaseClient
+                                    .from('monthly_budgets')
+                                    .update({ ...updateFields, user_id: userId })
+                                    .eq('id', existing.id)
+                                    .eq('user_id', userId);
+                                if (updErr) restoreWarnings.push(`Orçamento mensal: ${updErr.message}`);
+                            } else {
+                                const insertRow = { ...mbFields, user_id: userId };
+                                mbToInsert.push(insertRow);
+                                mbByKey.set(mbKey, insertRow);
+                            }
+                        }
+
+                        if (mbToInsert.length > 0) {
+                            const { error } = await window.supabaseClient.from('monthly_budgets').insert(mbToInsert);
+                            if (error) restoreWarnings.push('Orçamentos mensais: ' + error.message);
+                        }
                     }
 
+                    // 7. Metas: update se já existir (sem violar trigger V3 de current_amount), insert se nova
                     if (Array.isArray(data.goals) && data.goals.length > 0) {
+                        const existingGoals = await safeFetchUserRows('goals');
+                        const goalById = new Map();
+                        const goalByKey = new Map();
+                        const makeGoalKey = (g) => `${normText(g.title || g.name)}|${g.type || 'financial'}|${g.target_year || ''}`;
+
+                        existingGoals.forEach((g) => {
+                            if (!g) return;
+                            if (g.id) goalById.set(String(g.id), g);
+                            const k = makeGoalKey(g);
+                            if (!goalByKey.has(k)) goalByKey.set(k, g);
+                        });
+
                         for (const g of data.goals) {
-                            const { id, ...rest } = g;
+                            if (!g) continue;
+                            const oldId = g.id ? String(g.id) : null;
+                            const { id: _gid, user_id: _guid, ...rest } = g;
                             const goalType = rest.type || 'financial';
-                            const initialAmt = Number(rest.current_amount || 0);
-                            if (goalType === 'financial' && initialAmt > 0) {
+                            const initialAmt = round2(Math.max(0, Number(rest.current_amount || 0)));
+                            const gKey = makeGoalKey({ ...rest, type: goalType });
+                            const existingGoal = (oldId && goalById.get(oldId)) || goalByKey.get(gKey) || null;
+
+                            if (existingGoal) {
+                                if (goalType === 'financial') {
+                                    const { current_amount: _ca, completed: _comp, created_at: _gcreated, ...safeMetaUpdates } = rest;
+                                    const { error: updErr } = await window.supabaseClient
+                                        .from('goals')
+                                        .update({ ...safeMetaUpdates, type: 'financial', user_id: userId })
+                                        .eq('id', existingGoal.id)
+                                        .eq('user_id', userId);
+                                    if (updErr) {
+                                        restoreWarnings.push(`Meta "${rest.title || ''}": ${updErr.message}`);
+                                        continue;
+                                    }
+                                    const currentExistingAmt = round2(Math.max(0, Number(existingGoal.current_amount || 0)));
+                                    const deltaAmt = round2(initialAmt - currentExistingAmt);
+                                    if (deltaAmt > 0) {
+                                        const movementId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+                                            ? crypto.randomUUID()
+                                            : 'restore-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+                                        const { error: rpcErr } = await window.supabaseClient.rpc('register_goal_deposit', {
+                                            p_movement_id: movementId,
+                                            p_goal_id: existingGoal.id,
+                                            p_amount: deltaAmt,
+                                            p_deposit_date: new Date().toISOString().split('T')[0],
+                                            p_source: 'manual',
+                                            p_note: 'Restauração de backup'
+                                        });
+                                        if (rpcErr) {
+                                            restoreWarnings.push(`Saldo da meta "${rest.title || ''}": ${rpcErr.message}`);
+                                        }
+                                    }
+                                } else {
+                                    const { created_at: _gcreated, ...nonFinUpdates } = rest;
+                                    const { error: updErr } = await window.supabaseClient
+                                        .from('goals')
+                                        .update({ ...nonFinUpdates, type: goalType, user_id: userId })
+                                        .eq('id', existingGoal.id)
+                                        .eq('user_id', userId);
+                                    if (updErr) restoreWarnings.push(`Meta "${rest.title || ''}": ${updErr.message}`);
+                                }
+                            } else if (goalType === 'financial' && initialAmt > 0) {
                                 const payload = {
                                     ...rest,
                                     type: 'financial',
@@ -2022,13 +2569,15 @@
                                 const { data: insertedGoal, error: insErr } = await window.supabaseClient
                                     .from('goals')
                                     .insert(payload)
-                                    .select('id')
+                                    .select('*')
                                     .single();
                                 if (insErr) {
                                     restoreWarnings.push(`Meta "${rest.title || ''}": ${insErr.message}`);
                                     continue;
                                 }
                                 if (insertedGoal?.id) {
+                                    goalById.set(String(insertedGoal.id), insertedGoal);
+                                    goalByKey.set(gKey, insertedGoal);
                                     const movementId = (typeof crypto !== 'undefined' && crypto.randomUUID)
                                         ? crypto.randomUUID()
                                         : 'restore-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
@@ -2046,20 +2595,101 @@
                                             .update({ current_amount: initialAmt, completed: !!rest.completed })
                                             .eq('id', insertedGoal.id);
                                         if (updErr) restoreWarnings.push(`Saldo da meta "${rest.title || ''}": ${updErr.message}`);
+                                    } else {
+                                        insertedGoal.current_amount = initialAmt;
                                     }
                                 }
                             } else {
-                                const { error: insErr } = await window.supabaseClient
+                                const { data: insertedGoal, error: insErr } = await window.supabaseClient
                                     .from('goals')
-                                    .insert({ ...rest, type: goalType, user_id: userId });
-                                if (insErr) restoreWarnings.push(`Meta "${rest.title || ''}": ${insErr.message}`);
+                                    .insert({ ...rest, type: goalType, user_id: userId })
+                                    .select('*')
+                                    .single();
+                                if (insErr) {
+                                    restoreWarnings.push(`Meta "${rest.title || ''}": ${insErr.message}`);
+                                } else if (insertedGoal?.id) {
+                                    goalById.set(String(insertedGoal.id), insertedGoal);
+                                    goalByKey.set(gKey, insertedGoal);
+                                }
                             }
+                        }
+                    }
+
+                    // 8. Caixa Reserva (profiles.reserve_data + Auth metadata + cache local)
+                    if (reservePayload) {
+                        try {
+                            localStorage.setItem('tonu_reserve_cash_' + userId, JSON.stringify(reservePayload));
+                        } catch (_) {}
+
+                        try {
+                            const { data: profUpd, error: profErr } = await window.supabaseClient
+                                .from('profiles')
+                                .update({ reserve_data: reservePayload })
+                                .eq('id', userId)
+                                .select('id');
+
+                            if (profErr) {
+                                const msg = String(profErr.message || '');
+                                const code = String(profErr.code || '');
+                                if (code !== '42703' && code !== 'PGRST204' && !msg.includes('reserve_data')) {
+                                    restoreWarnings.push('Caixa Reserva (perfil): ' + profErr.message);
+                                }
+                            } else if (!Array.isArray(profUpd) || profUpd.length === 0) {
+                                const fallbackName = data.profile?.full_name || 'Usuário';
+                                const { error: profInsErr } = await window.supabaseClient
+                                    .from('profiles')
+                                    .insert([{
+                                        id: userId,
+                                        full_name: fallbackName,
+                                        currency: data.profile?.currency || 'BRL',
+                                        reserve_data: reservePayload
+                                    }]);
+                                if (profInsErr) restoreWarnings.push('Caixa Reserva (novo perfil): ' + profInsErr.message);
+                            }
+                        } catch (resDbErr) {
+                            restoreWarnings.push('Caixa Reserva: ' + (resDbErr?.message || String(resDbErr)));
+                        }
+
+                        if (window.supabaseClient.auth && typeof window.supabaseClient.auth.updateUser === 'function') {
+                            try {
+                                await window.supabaseClient.auth.updateUser({
+                                    data: {
+                                        tonu_reserve_data: {
+                                            balance: reservePayload.balance,
+                                            updatedAt: reservePayload.updatedAt,
+                                            history: (reservePayload.history || []).slice(0, 20)
+                                        }
+                                    }
+                                });
+                            } catch (_) {}
+                        }
+
+                        if (window.TonuReserve && typeof window.TonuReserve.saveState === 'function') {
+                            try {
+                                window.TonuReserve.saveState(reservePayload, userId, { skipCloud: true });
+                            } catch (_) {}
                         }
                     }
                 }
 
-                if (data.budgets && userId) {
-                    localStorage.setItem('tonu_budget_limits_' + userId, JSON.stringify(data.budgets));
+                // 9. Limites de orçamento locais (remapeia chaves de categorias antigas -> novas)
+                if (data.budgets && typeof data.budgets === 'object' && userId) {
+                    const remappedBudgets = {};
+                    Object.entries(data.budgets).forEach(([k, v]) => {
+                        const nextKey = categoryIdMap.has(String(k)) ? categoryIdMap.get(String(k)) : k;
+                        remappedBudgets[nextKey] = v;
+                    });
+                    localStorage.setItem('tonu_budget_limits_' + userId, JSON.stringify(remappedBudgets));
+                }
+                if (data.budget_namemap && typeof data.budget_namemap === 'object' && userId) {
+                    const remappedMap = {};
+                    Object.entries(data.budget_namemap).forEach(([nameKey, catIdVal]) => {
+                        remappedMap[nameKey] = categoryIdMap.has(String(catIdVal)) ? categoryIdMap.get(String(catIdVal)) : catIdVal;
+                    });
+                    localStorage.setItem('tonu_budget_namemap_' + userId, JSON.stringify(remappedMap));
+                }
+                if (data.budget_threshold !== undefined && userId) {
+                    localStorage.setItem('tonu_budget_threshold_' + userId, String(data.budget_threshold));
                 }
 
                 if (window.showToast) {

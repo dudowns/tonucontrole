@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.33">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.33">
     <link rel="stylesheet" href="../../css/mobile.css?v=4.3.16">
-    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.33">
+    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.38">
     <link rel="stylesheet" href="../../css/post-login-transition.css?v=3.2.33">
 </head>
 <body class="has-bottom-nav mobile-settings-page">
@@ -428,7 +428,7 @@
     <div class="mobile-modal-sheet">
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
-            <div class="sheet-title"><i class="fas fa-wallet" style="color:var(--mob-primary);"></i> Teto Mensal Geral</div>
+            <div class="sheet-title"><i class="fas fa-wallet mob-sheet-icon-primary"></i> Teto Mensal Geral</div>
             <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileBudgetSheet')"><i class="fas fa-times"></i></button>
         </div>
         <div class="mob-sheet-body">
@@ -464,11 +464,11 @@
     <div class="mobile-modal-sheet">
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
-            <div class="sheet-title"><i class="fas fa-chart-pie" style="color:var(--mob-primary);"></i> Tetos por Categoria</div>
+            <div class="sheet-title"><i class="fas fa-chart-pie mob-sheet-icon-primary"></i> Tetos por Categoria</div>
             <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileCategoryBudgetsSheet')"><i class="fas fa-times"></i></button>
         </div>
         <div class="mob-sheet-body">
-            <div id="mobileCategoryBudgetsContainer" style="max-height:60vh; overflow-y:auto;"></div>
+            <div id="mobileCategoryBudgetsContainer" class="mob-cat-budgets-scroll"></div>
         </div>
     </div>
 </div>
@@ -478,10 +478,10 @@
     <div class="mobile-modal-sheet">
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
-            <div class="sheet-title"><i class="fas fa-bell" style="color:var(--mob-primary);"></i> Notificações & Histórico</div>
+            <div class="sheet-title"><i class="fas fa-bell mob-sheet-icon-primary"></i> Notificações & Histórico</div>
             <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileNotifSheet')"><i class="fas fa-times"></i></button>
         </div>
-        <div class="mob-sheet-body" style="max-height:76vh; overflow-y:auto;">
+        <div class="mob-sheet-body mob-sheet-body--scroll">
             <div class="settings-list-card">
                 <button type="button" class="settings-row" onclick="activateMobilePushSubscription()">
                     <div class="settings-row-left">
@@ -579,8 +579,8 @@
 
             <div>
                 <div class="mob-history-toolbar">
-                    <span class="settings-group-title" style="padding:0;">Histórico Recente</span>
-                    <div style="display:flex; gap:8px;">
+                    <span class="settings-group-title mob-history-title-reset">Histórico Recente</span>
+                    <div class="mob-history-actions">
                         <button type="button" class="mob-settings-action-btn" onclick="window.markAllHistoryRead()">
                             <i class="fas fa-check-double"></i> Lidas
                         </button>
@@ -589,9 +589,9 @@
                         </button>
                     </div>
                 </div>
-                <div class="settings-list-card" style="padding:10px 12px;">
+                <div class="settings-list-card mob-history-card">
                     <div id="mobileNotifHistoryListContainer" class="mob-history-scroll">
-                        <div style="text-align:center; padding:16px; font-size:12px; color:var(--mob-text-muted);">
+                        <div class="mob-history-loading">
                             <i class="fas fa-spinner fa-spin"></i> Carregando...
                         </div>
                     </div>
@@ -606,7 +606,7 @@
     <div class="mobile-modal-sheet">
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
-            <div class="sheet-title"><i class="fas fa-database" style="color:var(--mob-primary);"></i> Backup, PWA & Sistema</div>
+            <div class="sheet-title"><i class="fas fa-database mob-sheet-icon-primary"></i> Backup, PWA & Sistema</div>
             <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileBackupPwaSheet')"><i class="fas fa-times"></i></button>
         </div>
         <div class="mob-sheet-body">
@@ -681,29 +681,29 @@
     <div class="mobile-modal-sheet">
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
-            <div class="sheet-title" style="color:var(--mob-danger); display:flex; align-items:center; gap:8px;">
+            <div class="sheet-title mob-sheet-title--danger">
                 <i class="fas fa-shield-alt"></i> Limpeza de Dados Locais
             </div>
             <button type="button" class="sheet-close-btn" onclick="closeRiskZoneModal()"><i class="fas fa-times"></i></button>
         </div>
         <div class="mob-sheet-body">
-            <p style="font-size:13px; color:var(--mob-text); line-height:1.5; margin:0;">
+            <p class="mob-risk-desc">
                 Esta ação irá <strong>limpar todo o armazenamento local e cache</strong> deste aparelho (IndexedDB, fila offline e preferências locais).
             </p>
-            <div style="background:var(--mob-danger-soft); border:1px solid rgba(239,68,68,0.28); border-radius:12px; padding:12px; font-size:12px; color:var(--mob-danger); line-height:1.45;">
+            <div class="mob-risk-alert">
                 <i class="fas fa-info-circle"></i> <strong>Seus dados no Supabase não serão apagados.</strong> Eles permanecem salvos na sua conta em nuvem.
             </div>
             <div>
-                <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px; color:var(--mob-text-muted);">
-                    Digite <span style="color:var(--mob-danger); font-weight:800; user-select:all;">APAGAR</span> para confirmar:
+                <label class="mob-risk-label">
+                    Digite <span class="mob-risk-keyword">APAGAR</span> para confirmar:
                 </label>
-                <input type="text" id="confirmDeleteInput" placeholder="APAGAR" oninput="checkDeleteConfirmation(this.value)" autocomplete="off" autocapitalize="characters" class="mob-budget-input" style="width:100%; text-transform:uppercase; letter-spacing:1px;">
+                <input type="text" id="confirmDeleteInput" placeholder="APAGAR" oninput="checkDeleteConfirmation(this.value)" autocomplete="off" autocapitalize="characters" class="mob-budget-input mob-risk-input">
             </div>
-            <div style="display:flex; gap:10px;">
-                <button type="button" onclick="closeRiskZoneModal()" class="mob-settings-action-btn" style="flex:1; min-height:44px; justify-content:center;">
+            <div class="mob-risk-actions">
+                <button type="button" onclick="closeRiskZoneModal()" class="mob-settings-action-btn mob-risk-cancel-btn">
                     Cancelar
                 </button>
-                <button type="button" id="btnConfirmDeleteData" onclick="executeFullDataWipe()" disabled style="flex:1; min-height:44px; border-radius:12px; border:none; background:var(--mob-danger); color:#fff; font-weight:700; font-size:13px; opacity:0.4; cursor:not-allowed;">
+                <button type="button" id="btnConfirmDeleteData" onclick="executeFullDataWipe()" disabled class="mob-risk-confirm-btn">
                     <i class="fas fa-trash-alt"></i> Limpar Local
                 </button>
             </div>
@@ -719,7 +719,7 @@
 <script src="../../js/core.js?v=3.3.4"></script>
 <script src="../../js/auth.js"></script>
 <script src="../../js/security.js"></script>
-<script src="../../js/notifications.js"></script>
+<script src="../../js/notifications.js?v=3.2.13"></script>
 <script src="../../js/sync.js"></script>
 <script src="../../js/financial-tools.js"></script>
 <script src="../../js/sw-register.js"></script>
@@ -1222,7 +1222,7 @@ function openMobileCategoryManager() {
 async function loadMobileCategoriesAndBudgets() {
     const container = document.getElementById("mobileCategoryBudgetsContainer");
     if (!container) return;
-    container.innerHTML = '<div style="text-align:center; padding:16px; font-size:12.5px; color:var(--mob-text-muted);"><i class="fas fa-spinner fa-spin"></i> Carregando...</div>';
+    container.innerHTML = '<p class="mob-cat-budgets-msg"><i class="fas fa-spinner fa-spin"></i> Carregando...</p>';
 
     try {
         const userId = currentUser ? currentUser.id : 'offline_user';
@@ -1250,12 +1250,12 @@ async function loadMobileCategoriesAndBudgets() {
 
         const expenseCats = cats.filter(c => c.type !== 'income');
         if (expenseCats.length === 0) {
-            container.innerHTML = '<p style="font-size:12.5px; color:var(--mob-text-muted); text-align:center;">Nenhuma categoria de despesa cadastrada.</p>';
+            container.innerHTML = '<p class="mob-cat-budgets-msg">Nenhuma categoria de despesa cadastrada.</p>';
             return;
         }
 
         container.innerHTML = `
-            <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="mob-cat-budgets-stack">
                 ${expenseCats.map(c => {
                     const currentLimit = window.TonuBudget ? window.TonuBudget.getLimitForCategory(userId, c.id, c.name) : 0;
                     return `
@@ -1271,14 +1271,14 @@ async function loadMobileCategoriesAndBudgets() {
                     </div>
                     `;
                 }).join('')}
-                <button type="button" class="mob-sheet-primary-btn" onclick="saveMobileCategoryBudgets()" style="margin-top:6px; width:100%;">
+                <button type="button" class="mob-sheet-primary-btn mob-cat-budgets-save-btn" onclick="saveMobileCategoryBudgets()">
                     <i class="fas fa-save"></i> Salvar Tetos de Categorias
                 </button>
             </div>
         `;
     } catch (e) {
         console.error(e);
-        container.innerHTML = '<p style="font-size:12.5px; color:var(--mob-danger); text-align:center;">Erro ao carregar orçamentos.</p>';
+        container.innerHTML = '<p class="mob-cat-budgets-msg mob-cat-budgets-msg--err">Erro ao carregar orçamentos.</p>';
     }
 }
 
@@ -1554,20 +1554,20 @@ function showMobileIframeBioNotice() {
 
     const currentUrl = window.location.href;
     const modalHtml = `
-    <div id="mobileBioIframeModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.7); z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(5px); font-family:'Plus Jakarta Sans','Inter',sans-serif;">
-        <div style="background:var(--mob-surface,#ffffff); border-radius:18px; max-width:380px; width:100%; padding:20px; box-shadow:0 20px 40px rgba(0,0,0,0.25); border:1px solid var(--mob-border,#DBEAFE); text-align:center;">
-            <div style="width:52px; height:52px; border-radius:50%; background:rgba(37,99,235,0.12); color:#2563EB; display:flex; align-items:center; justify-content:center; font-size:24px; margin:0 auto 12px auto;">
+    <div id="mobileBioIframeModal" class="mob-bio-modal-overlay">
+        <div class="mob-bio-modal-card">
+            <div class="mob-bio-modal-icon">
                 <i class="fas fa-fingerprint"></i>
             </div>
-            <h3 style="font-size:16px; font-weight:800; color:var(--mob-text,#0f172a); margin:0 0 8px 0;">Abrir em Nova Aba</h3>
-            <p style="font-size:12px; color:var(--mob-text-muted,#64748b); line-height:1.5; margin:0 0 16px 0;">
+            <h3 class="mob-bio-modal-title">Abrir em Nova Aba</h3>
+            <p class="mob-bio-modal-desc">
                 Por políticas de segurança WebAuthn do navegador, a leitura biométrica não pode ser iniciada em quadros embutidos.
                 <br><br>
                 Abra em uma <strong>nova aba</strong> ou instale o app PWA para ativar sua biometria.
             </p>
-            <div style="display:flex; gap:8px; justify-content:center;">
-                <button type="button" class="mob-settings-action-btn" onclick="document.getElementById('mobileBioIframeModal').remove()" style="flex:1; justify-content:center; min-height:42px;">Fechar</button>
-                <a href="${currentUrl}" target="_blank" rel="noopener noreferrer" class="mob-sheet-primary-btn" style="flex:1; text-decoration:none; min-height:42px;">
+            <div class="mob-bio-modal-actions">
+                <button type="button" class="mob-settings-action-btn mob-bio-modal-btn" onclick="document.getElementById('mobileBioIframeModal').remove()">Fechar</button>
+                <a href="${currentUrl}" target="_blank" rel="noopener noreferrer" class="mob-sheet-primary-btn mob-bio-modal-btn">
                     <i class="fas fa-external-link-alt"></i> Nova Aba
                 </a>
             </div>
@@ -1626,20 +1626,75 @@ async function forceSyncNow() {
     }
 }
 
+function normalizeBackupReserveData(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const bal = round2(Math.max(0, Number(raw.balance) || 0));
+    const hist = Array.isArray(raw.history) ? raw.history.slice(0, 120).map((h, i) => ({
+        id: String(h?.id || ('res-' + i + '-' + Date.now())),
+        type: (h?.type === 'deposit' || h?.type === 'withdraw' || h?.type === 'adjust') ? h.type : 'adjust',
+        amount: round2(Math.max(0, Number(h?.amount) || 0)),
+        previousBalance: round2(Math.max(0, Number(h?.previousBalance) || 0)),
+        newBalance: round2(Math.max(0, Number(h?.newBalance) || 0)),
+        monthKey: String(h?.monthKey || (h?.date ? String(h.date).slice(0, 7) : '')).slice(0, 7),
+        date: String(h?.date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+        note: String(h?.note || '').trim().slice(0, 120),
+        createdAt: String(h?.createdAt || new Date().toISOString())
+    })) : [];
+    return {
+        balance: bal,
+        updatedAt: raw.updatedAt ? String(raw.updatedAt) : new Date().toISOString(),
+        history: hist
+    };
+}
+
+function resolveMobileReserveForBackup(user, profileData) {
+    const profileRes = normalizeBackupReserveData(profileData?.reserve_data);
+    const localRes = (window.TonuReserve && typeof window.TonuReserve.getState === 'function')
+        ? normalizeBackupReserveData(window.TonuReserve.getState(user.id))
+        : (() => {
+            try {
+                const raw = localStorage.getItem('tonu_reserve_cash_' + user.id);
+                return raw ? normalizeBackupReserveData(JSON.parse(raw)) : null;
+            } catch (_) {
+                return null;
+            }
+        })();
+    const authRes = normalizeBackupReserveData(user?.user_metadata?.tonu_reserve_data);
+    const candidates = [profileRes, localRes, authRes].filter(Boolean);
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => {
+        const ta = Date.parse(a.updatedAt || '') || 0;
+        const tb = Date.parse(b.updatedAt || '') || 0;
+        if (tb !== ta) return tb - ta;
+        return (b.balance || 0) - (a.balance || 0);
+    });
+    return candidates[0];
+}
+
 async function exportDataJson() {
     showMobileToast("Gerando cópia de segurança...", "info");
     try {
-        if (!currentUser) return;
-        const safeSelect = async (table) => {
+        if (!currentUser && supabaseClient?.auth?.getUser) {
             try {
-                const { data, error } = await supabaseClient.from(table).select("*").eq("user_id", currentUser.id);
-                return error ? [] : (data || []);
+                const { data: authData } = await supabaseClient.auth.getUser();
+                if (authData?.user) currentUser = authData.user;
+            } catch (_) {}
+        }
+        if (!currentUser && window.currentUser) currentUser = window.currentUser;
+        if (!currentUser) return;
+        const safeSelect = async (table, col = "user_id", single = false) => {
+            try {
+                const q = supabaseClient.from(table).select("*").eq(col, currentUser.id);
+                const { data, error } = single ? await q.maybeSingle() : await q;
+                return error ? (single ? null : []) : (data || (single ? null : []));
             } catch (_) {
-                return [];
+                return single ? null : [];
             }
         };
 
-        const [txRes, goalsRes, categories, investments, dividends, corporateEvents, monthlyBudgets] = await Promise.all([
+        const [profileData, txRes, goalsRes, categories, investments, dividends, corporateEvents, monthlyBudgets] = await Promise.all([
+            safeSelect("profiles", "id", true),
             supabaseClient.from("transactions").select("*").eq("user_id", currentUser.id),
             supabaseClient.from("goals").select("*").eq("user_id", currentUser.id),
             safeSelect("categories"),
@@ -1657,19 +1712,39 @@ async function exportDataJson() {
         const bills = allTxs.filter(t => t && t.is_bill === true);
 
         let parsedBudgets = {};
+        let parsedBudgetNameMap = {};
+        let parsedBudgetThreshold = 80;
         try {
             parsedBudgets = JSON.parse(localStorage.getItem("tonu_budget_limits_" + currentUser.id) || "{}");
         } catch (_) {
             parsedBudgets = {};
         }
+        try {
+            parsedBudgetNameMap = JSON.parse(localStorage.getItem("tonu_budget_namemap_" + currentUser.id) || "{}");
+        } catch (_) {
+            parsedBudgetNameMap = {};
+        }
+        try {
+            const thr = parseFloat(localStorage.getItem("tonu_budget_threshold_" + currentUser.id));
+            if (!isNaN(thr)) parsedBudgetThreshold = thr;
+        } catch (_) {}
+
+        const resolvedReserve = resolveMobileReserveForBackup(currentUser, profileData);
+        const exportedProfile = profileData
+            ? { ...profileData, ...(resolvedReserve ? { reserve_data: resolvedReserve } : {}) }
+            : (resolvedReserve ? { id: currentUser.id, reserve_data: resolvedReserve } : null);
 
         const backup = {
-            version: "2.1.0",
+            version: "2.2.0",
             appName: 'TonuControle',
             exportDate: new Date().toISOString(),
             exportedAt: new Date().toISOString(),
             user: currentUser.email,
+            profile: exportedProfile,
+            reserve_data: resolvedReserve,
             budgets: parsedBudgets,
+            budget_namemap: parsedBudgetNameMap,
+            budget_threshold: parsedBudgetThreshold,
             categories: categories,
             transactions: regularTxs,
             bills: bills,
@@ -1696,6 +1771,568 @@ async function exportDataJson() {
     }
 }
 
+async function restoreMobileBackupJson(data) {
+    if (!data || (!data.transactions && !data.bills && !data.goals && !data.investments && !data.categories && !data.reserve_data && !data.profile?.reserve_data)) {
+        showMobileToast("Arquivo inválido para restauração.", "error");
+        return false;
+    }
+
+    const countTx = (data.transactions || []).length;
+    const countBills = (data.bills || []).length;
+    const countGoals = (data.goals || []).length;
+    const countInv = (data.investments || []).length;
+    const reservePayload = normalizeBackupReserveData(data.reserve_data || data.profile?.reserve_data);
+
+    const ok = await window.TonuConfirm({
+        title: "Restaurar backup",
+        message: `Deseja restaurar este backup?\n\n• ${countTx} Transações\n• ${countBills} Contas\n• ${countGoals} Metas` +
+            (countInv > 0 ? `\n• ${countInv} Investimentos` : "") +
+            (reservePayload ? `\n• Caixa Reserva: ${formatCurrency(reservePayload.balance)}` : ""),
+        confirmText: "Restaurar"
+    });
+    if (!ok) return false;
+
+    showMobileToast("Restaurando dados...", "info");
+    const restoreWarnings = [];
+    const normText = (v) => String(v || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const normDate = (v) => String(v || "").trim().slice(0, 10);
+    const normCents = (v) => Math.round((Number(v) || 0) * 100);
+    const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+    const categoryIdMap = new Map();
+    const catById = new Map();
+    const catByKey = new Map();
+
+    if (!currentUser && supabaseClient?.auth?.getUser) {
+        try {
+            const { data: authData } = await supabaseClient.auth.getUser();
+            if (authData?.user) currentUser = authData.user;
+        } catch (_) {}
+    }
+    if (!currentUser && window.currentUser) currentUser = window.currentUser;
+
+    if (supabaseClient && currentUser) {
+        const safeFetchUserRows = async (table) => {
+            try {
+                const { data: rows, error } = await supabaseClient
+                    .from(table)
+                    .select("*")
+                    .eq("user_id", currentUser.id);
+                return (!error && Array.isArray(rows)) ? rows : [];
+            } catch (_) {
+                return [];
+            }
+        };
+
+        // 1. Categorias: reutiliza/atualiza existentes e mapeia IDs antigos -> novos UUIDs
+        const existingCats = await safeFetchUserRows("categories");
+        existingCats.forEach((c) => {
+            if (!c || !c.id) return;
+            catById.set(String(c.id), c);
+            const k = `${normText(c.name)}|${c.type || "expense"}`;
+            if (!catByKey.has(k)) catByKey.set(k, c);
+        });
+
+        if (Array.isArray(data.categories) && data.categories.length) {
+            for (const oldCat of data.categories) {
+                if (!oldCat || !oldCat.name) continue;
+                const oldId = oldCat.id ? String(oldCat.id) : null;
+                const catKey = `${normText(oldCat.name)}|${oldCat.type || "expense"}`;
+                const { id: _cid, user_id: _cuid, created_at: _ccreated, ...catFields } = oldCat;
+                const existing = (oldId && catById.get(oldId)) || catByKey.get(catKey) || null;
+
+                if (existing) {
+                    const { error: updErr } = await supabaseClient
+                        .from("categories")
+                        .update(catFields)
+                        .eq("id", existing.id)
+                        .eq("user_id", currentUser.id);
+                    if (updErr) restoreWarnings.push(`Categoria "${oldCat.name}": ${updErr.message}`);
+                    if (oldId) categoryIdMap.set(oldId, existing.id);
+                } else {
+                    const { data: insertedCat, error: insErr } = await supabaseClient
+                        .from("categories")
+                        .insert({ ...catFields, user_id: currentUser.id })
+                        .select("*")
+                        .single();
+                    if (insErr) {
+                        restoreWarnings.push(`Categoria "${oldCat.name}": ${insErr.message}`);
+                    } else if (insertedCat?.id) {
+                        if (oldId) categoryIdMap.set(oldId, insertedCat.id);
+                        catById.set(String(insertedCat.id), insertedCat);
+                        catByKey.set(catKey, insertedCat);
+                    }
+                }
+            }
+        }
+
+        // 2. Transações e Contas: reescreve category_id e faz update se já existir (sem duplicar)
+        const txCombined = [];
+        if (Array.isArray(data.transactions) && data.transactions.length) {
+            data.transactions.forEach((t) => txCombined.push({ ...t }));
+        }
+        if (Array.isArray(data.bills) && data.bills.length) {
+            data.bills.forEach((b) => txCombined.push({ ...b, is_bill: true }));
+        }
+
+        if (txCombined.length) {
+            const existingTxs = await safeFetchUserRows("transactions");
+            const txById = new Map();
+            const txByKey = new Map();
+            const makeTxKey = (item) => [
+                item.type || "expense",
+                normCents(item.amount),
+                normDate(item.date),
+                normDate(item.due_date),
+                normText(item.description),
+                item.is_bill ? "1" : "0",
+                Number(item.current_installment || 0),
+                Number(item.installments || 0)
+            ].join("|");
+
+            existingTxs.forEach((t) => {
+                if (!t) return;
+                if (t.id) txById.set(String(t.id), t);
+                const k = makeTxKey(t);
+                if (!txByKey.has(k)) txByKey.set(k, t);
+            });
+
+            const txsToInsert = [];
+            for (const rawTx of txCombined) {
+                if (!rawTx) continue;
+                const oldId = rawTx.id ? String(rawTx.id) : null;
+                const { id: _tid, user_id: _tuid, categories: joinedCat, ...txFields } = rawTx;
+
+                if (txFields.category_id !== undefined && txFields.category_id !== null && txFields.category_id !== "") {
+                    const oldCatId = String(txFields.category_id);
+                    if (categoryIdMap.has(oldCatId)) {
+                        txFields.category_id = categoryIdMap.get(oldCatId);
+                    } else if (!catById.has(oldCatId)) {
+                        const fallbackName = joinedCat?.name || txFields.category || "";
+                        const matchedCat = fallbackName
+                            ? catByKey.get(`${normText(fallbackName)}|${txFields.type || "expense"}`)
+                            : null;
+                        txFields.category_id = matchedCat ? matchedCat.id : null;
+                    }
+                }
+
+                const txKey = makeTxKey(txFields);
+                const existing = (oldId && txById.get(oldId)) || txByKey.get(txKey) || null;
+
+                if (existing) {
+                    const { created_at: _tcreated, ...updateFields } = txFields;
+                    const { error: updErr } = await supabaseClient
+                        .from("transactions")
+                        .update({ ...updateFields, user_id: currentUser.id })
+                        .eq("id", existing.id)
+                        .eq("user_id", currentUser.id);
+                    if (updErr) restoreWarnings.push(`Transação "${txFields.description || existing.id}": ${updErr.message}`);
+                } else {
+                    const insertRow = { ...txFields, user_id: currentUser.id };
+                    txsToInsert.push(insertRow);
+                    txByKey.set(txKey, insertRow);
+                }
+            }
+
+            if (txsToInsert.length) {
+                const { error } = await supabaseClient.from("transactions").insert(txsToInsert);
+                if (error) throw new Error("Falha ao restaurar transações/contas: " + error.message);
+            }
+        }
+
+        // 3. Investimentos: update se já existir, insert se novo
+        if (Array.isArray(data.investments) && data.investments.length) {
+            const existingInvs = await safeFetchUserRows("investments");
+            const invById = new Map();
+            const invByKey = new Map();
+            const makeInvKey = (inv) => [
+                normText(inv.ticker),
+                normText(inv.type),
+                normText(inv.operation),
+                normDate(inv.date),
+                Number(inv.quantity || 0),
+                normCents(inv.price)
+            ].join("|");
+
+            existingInvs.forEach((inv) => {
+                if (!inv) return;
+                if (inv.id) invById.set(String(inv.id), inv);
+                const k = makeInvKey(inv);
+                if (!invByKey.has(k)) invByKey.set(k, inv);
+            });
+
+            const invToInsert = [];
+            for (const rawInv of data.investments) {
+                if (!rawInv) continue;
+                const oldId = rawInv.id ? String(rawInv.id) : null;
+                const { id: _iid, user_id: _iuid, ...invFields } = rawInv;
+                const invKey = makeInvKey(invFields);
+                const existing = (oldId && invById.get(oldId)) || invByKey.get(invKey) || null;
+
+                if (existing) {
+                    const { created_at: _icreated, ...updateFields } = invFields;
+                    const { error: updErr } = await supabaseClient
+                        .from("investments")
+                        .update({ ...updateFields, user_id: currentUser.id })
+                        .eq("id", existing.id)
+                        .eq("user_id", currentUser.id);
+                    if (updErr) restoreWarnings.push(`Investimento "${invFields.ticker || ""}": ${updErr.message}`);
+                } else {
+                    const insertRow = { ...invFields, user_id: currentUser.id };
+                    invToInsert.push(insertRow);
+                    invByKey.set(invKey, insertRow);
+                }
+            }
+
+            if (invToInsert.length) {
+                const { error } = await supabaseClient.from("investments").insert(invToInsert);
+                if (error) restoreWarnings.push("Investimentos: " + error.message);
+            }
+        }
+
+        // 4. Proventos: update se já existir, insert se novo
+        if (Array.isArray(data.dividends) && data.dividends.length) {
+            const existingDivs = await safeFetchUserRows("dividends");
+            const divById = new Map();
+            const divByKey = new Map();
+            const makeDivKey = (d) => [
+                normText(d.ticker),
+                normText(d.type),
+                normDate(d.payment_date || d.date),
+                normCents(d.total_value ?? d.net_value)
+            ].join("|");
+
+            existingDivs.forEach((d) => {
+                if (!d) return;
+                if (d.id) divById.set(String(d.id), d);
+                const k = makeDivKey(d);
+                if (!divByKey.has(k)) divByKey.set(k, d);
+            });
+
+            const divToInsert = [];
+            for (const rawDiv of data.dividends) {
+                if (!rawDiv) continue;
+                const oldId = rawDiv.id ? String(rawDiv.id) : null;
+                const { id: _did, user_id: _duid, ...divFields } = rawDiv;
+                const divKey = makeDivKey(divFields);
+                const existing = (oldId && divById.get(oldId)) || divByKey.get(divKey) || null;
+
+                if (existing) {
+                    const { created_at: _dcreated, ...updateFields } = divFields;
+                    const { error: updErr } = await supabaseClient
+                        .from("dividends")
+                        .update({ ...updateFields, user_id: currentUser.id })
+                        .eq("id", existing.id)
+                        .eq("user_id", currentUser.id);
+                    if (updErr) restoreWarnings.push(`Provento "${divFields.ticker || ""}": ${updErr.message}`);
+                } else {
+                    const insertRow = { ...divFields, user_id: currentUser.id };
+                    divToInsert.push(insertRow);
+                    divByKey.set(divKey, insertRow);
+                }
+            }
+
+            if (divToInsert.length) {
+                const { error } = await supabaseClient.from("dividends").insert(divToInsert);
+                if (error) restoreWarnings.push("Proventos: " + error.message);
+            }
+        }
+
+        // 5. Eventos corporativos: update se já existir, insert se novo
+        if (Array.isArray(data.corporate_events) && data.corporate_events.length) {
+            const existingEvs = await safeFetchUserRows("corporate_events");
+            const evById = new Map();
+            const evByKey = new Map();
+            const makeEvKey = (ev) => [
+                normText(ev.ticker),
+                normText(ev.event_type || ev.type),
+                normDate(ev.event_date || ev.date)
+            ].join("|");
+
+            existingEvs.forEach((ev) => {
+                if (!ev) return;
+                if (ev.id) evById.set(String(ev.id), ev);
+                const k = makeEvKey(ev);
+                if (!evByKey.has(k)) evByKey.set(k, ev);
+            });
+
+            const evToInsert = [];
+            for (const rawEv of data.corporate_events) {
+                if (!rawEv) continue;
+                const oldId = rawEv.id ? String(rawEv.id) : null;
+                const { id: _eid, user_id: _euid, ...evFields } = rawEv;
+                const evKey = makeEvKey(evFields);
+                const existing = (oldId && evById.get(oldId)) || evByKey.get(evKey) || null;
+
+                if (existing) {
+                    const { created_at: _ecreated, ...updateFields } = evFields;
+                    const { error: updErr } = await supabaseClient
+                        .from("corporate_events")
+                        .update({ ...updateFields, user_id: currentUser.id })
+                        .eq("id", existing.id)
+                        .eq("user_id", currentUser.id);
+                    if (updErr) restoreWarnings.push(`Evento "${evFields.ticker || ""}": ${updErr.message}`);
+                } else {
+                    const insertRow = { ...evFields, user_id: currentUser.id };
+                    evToInsert.push(insertRow);
+                    evByKey.set(evKey, insertRow);
+                }
+            }
+
+            if (evToInsert.length) {
+                const { error } = await supabaseClient.from("corporate_events").insert(evToInsert);
+                if (error) restoreWarnings.push("Eventos corporativos: " + error.message);
+            }
+        }
+
+        // 6. Orçamentos mensais: remapeia category_id e faz update se já existir
+        if (Array.isArray(data.monthly_budgets) && data.monthly_budgets.length) {
+            const existingMbs = await safeFetchUserRows("monthly_budgets");
+            const mbById = new Map();
+            const mbByKey = new Map();
+            const makeMbKey = (mb) => `${String(mb.month || mb.month_key || "")}|${String(mb.category_id || "")}`;
+
+            existingMbs.forEach((mb) => {
+                if (!mb) return;
+                if (mb.id) mbById.set(String(mb.id), mb);
+                const k = makeMbKey(mb);
+                if (!mbByKey.has(k)) mbByKey.set(k, mb);
+            });
+
+            const mbToInsert = [];
+            for (const rawMb of data.monthly_budgets) {
+                if (!rawMb) continue;
+                const oldId = rawMb.id ? String(rawMb.id) : null;
+                const { id: _mid, user_id: _muid, ...mbFields } = rawMb;
+                if (mbFields.category_id !== undefined && mbFields.category_id !== null && mbFields.category_id !== "") {
+                    const oldMbCatId = String(mbFields.category_id);
+                    if (categoryIdMap.has(oldMbCatId)) {
+                        mbFields.category_id = categoryIdMap.get(oldMbCatId);
+                    } else if (!catById.has(oldMbCatId)) {
+                        mbFields.category_id = null;
+                    }
+                }
+                const mbKey = makeMbKey(mbFields);
+                const existing = (oldId && mbById.get(oldId)) || mbByKey.get(mbKey) || null;
+
+                if (existing) {
+                    const { created_at: _mcreated, ...updateFields } = mbFields;
+                    const { error: updErr } = await supabaseClient
+                        .from("monthly_budgets")
+                        .update({ ...updateFields, user_id: currentUser.id })
+                        .eq("id", existing.id)
+                        .eq("user_id", currentUser.id);
+                    if (updErr) restoreWarnings.push(`Orçamento mensal: ${updErr.message}`);
+                } else {
+                    const insertRow = { ...mbFields, user_id: currentUser.id };
+                    mbToInsert.push(insertRow);
+                    mbByKey.set(mbKey, insertRow);
+                }
+            }
+
+            if (mbToInsert.length) {
+                const { error } = await supabaseClient.from("monthly_budgets").insert(mbToInsert);
+                if (error) restoreWarnings.push("Orçamentos mensais: " + error.message);
+            }
+        }
+
+        // 7. Metas: update se já existir (sem violar trigger V3 de current_amount), insert se nova
+        if (Array.isArray(data.goals) && data.goals.length) {
+            const existingGoals = await safeFetchUserRows("goals");
+            const goalById = new Map();
+            const goalByKey = new Map();
+            const makeGoalKey = (g) => `${normText(g.title || g.name)}|${g.type || "financial"}|${g.target_year || ""}`;
+
+            existingGoals.forEach((g) => {
+                if (!g) return;
+                if (g.id) goalById.set(String(g.id), g);
+                const k = makeGoalKey(g);
+                if (!goalByKey.has(k)) goalByKey.set(k, g);
+            });
+
+            for (const g of data.goals) {
+                if (!g) continue;
+                const oldId = g.id ? String(g.id) : null;
+                const { id: _gid, user_id: _guid, ...rest } = g;
+                const goalType = rest.type || "financial";
+                const initialAmt = round2(Math.max(0, Number(rest.current_amount || 0)));
+                const gKey = makeGoalKey({ ...rest, type: goalType });
+                const existingGoal = (oldId && goalById.get(oldId)) || goalByKey.get(gKey) || null;
+
+                if (existingGoal) {
+                    if (goalType === "financial") {
+                        const { current_amount: _ca, completed: _comp, created_at: _gcreated, ...safeMetaUpdates } = rest;
+                        const { error: updErr } = await supabaseClient
+                            .from("goals")
+                            .update({ ...safeMetaUpdates, type: "financial", user_id: currentUser.id })
+                            .eq("id", existingGoal.id)
+                            .eq("user_id", currentUser.id);
+                        if (updErr) {
+                            restoreWarnings.push(`Meta "${rest.title || ""}": ${updErr.message}`);
+                            continue;
+                        }
+                        const currentExistingAmt = round2(Math.max(0, Number(existingGoal.current_amount || 0)));
+                        const deltaAmt = round2(initialAmt - currentExistingAmt);
+                        if (deltaAmt > 0) {
+                            const movementId = (typeof crypto !== "undefined" && crypto.randomUUID)
+                                ? crypto.randomUUID()
+                                : "restore-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+                            const { error: rpcErr } = await supabaseClient.rpc("register_goal_deposit", {
+                                p_movement_id: movementId,
+                                p_goal_id: existingGoal.id,
+                                p_amount: deltaAmt,
+                                p_deposit_date: new Date().toISOString().split("T")[0],
+                                p_source: "manual",
+                                p_note: "Restauração de backup"
+                            });
+                            if (rpcErr) restoreWarnings.push(`Saldo da meta "${rest.title || ""}": ${rpcErr.message}`);
+                        }
+                    } else {
+                        const { created_at: _gcreated, ...nonFinUpdates } = rest;
+                        const { error: updErr } = await supabaseClient
+                            .from("goals")
+                            .update({ ...nonFinUpdates, type: goalType, user_id: currentUser.id })
+                            .eq("id", existingGoal.id)
+                            .eq("user_id", currentUser.id);
+                        if (updErr) restoreWarnings.push(`Meta "${rest.title || ""}": ${updErr.message}`);
+                    }
+                } else if (goalType === "financial" && initialAmt > 0) {
+                    const payload = { ...rest, type: "financial", user_id: currentUser.id, current_amount: 0, completed: false };
+                    const { data: insertedGoal, error: insErr } = await supabaseClient
+                        .from("goals")
+                        .insert(payload)
+                        .select("*")
+                        .single();
+                    if (insErr) {
+                        restoreWarnings.push(`Meta "${rest.title || ""}": ${insErr.message}`);
+                        continue;
+                    }
+                    if (insertedGoal?.id) {
+                        goalById.set(String(insertedGoal.id), insertedGoal);
+                        goalByKey.set(gKey, insertedGoal);
+                        const movementId = (typeof crypto !== "undefined" && crypto.randomUUID)
+                            ? crypto.randomUUID()
+                            : "restore-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+                        const { error: rpcErr } = await supabaseClient.rpc("register_goal_deposit", {
+                            p_movement_id: movementId,
+                            p_goal_id: insertedGoal.id,
+                            p_amount: initialAmt,
+                            p_deposit_date: new Date().toISOString().split("T")[0],
+                            p_source: "manual",
+                            p_note: "Restauração de backup"
+                        });
+                        if (rpcErr) {
+                            const { error: updErr } = await supabaseClient
+                                .from("goals")
+                                .update({ current_amount: initialAmt, completed: !!rest.completed })
+                                .eq("id", insertedGoal.id);
+                            if (updErr) restoreWarnings.push(`Saldo da meta "${rest.title || ""}": ${updErr.message}`);
+                        } else {
+                            insertedGoal.current_amount = initialAmt;
+                        }
+                    }
+                } else {
+                    const { data: insertedGoal, error: insErr } = await supabaseClient
+                        .from("goals")
+                        .insert({ ...rest, type: goalType, user_id: currentUser.id })
+                        .select("*")
+                        .single();
+                    if (insErr) {
+                        restoreWarnings.push(`Meta "${rest.title || ""}": ${insErr.message}`);
+                    } else if (insertedGoal?.id) {
+                        goalById.set(String(insertedGoal.id), insertedGoal);
+                        goalByKey.set(gKey, insertedGoal);
+                    }
+                }
+            }
+        }
+
+        // 8. Caixa Reserva (profiles.reserve_data + Auth metadata + cache local)
+        if (reservePayload) {
+            try {
+                localStorage.setItem("tonu_reserve_cash_" + currentUser.id, JSON.stringify(reservePayload));
+            } catch (_) {}
+
+            try {
+                const { data: profUpd, error: profErr } = await supabaseClient
+                    .from("profiles")
+                    .update({ reserve_data: reservePayload })
+                    .eq("id", currentUser.id)
+                    .select("id");
+
+                if (profErr) {
+                    const msg = String(profErr.message || "");
+                    const code = String(profErr.code || "");
+                    if (code !== "42703" && code !== "PGRST204" && !msg.includes("reserve_data")) {
+                        restoreWarnings.push("Caixa Reserva (perfil): " + profErr.message);
+                    }
+                } else if (!Array.isArray(profUpd) || profUpd.length === 0) {
+                    const fallbackName = data.profile?.full_name || "Usuário";
+                    const { error: profInsErr } = await supabaseClient
+                        .from("profiles")
+                        .insert([{
+                            id: currentUser.id,
+                            full_name: fallbackName,
+                            currency: data.profile?.currency || "BRL",
+                            reserve_data: reservePayload
+                        }]);
+                    if (profInsErr) restoreWarnings.push("Caixa Reserva (novo perfil): " + profInsErr.message);
+                }
+            } catch (resDbErr) {
+                restoreWarnings.push("Caixa Reserva: " + (resDbErr?.message || String(resDbErr)));
+            }
+
+            if (supabaseClient.auth && typeof supabaseClient.auth.updateUser === "function") {
+                try {
+                    await supabaseClient.auth.updateUser({
+                        data: {
+                            tonu_reserve_data: {
+                                balance: reservePayload.balance,
+                                updatedAt: reservePayload.updatedAt,
+                                history: (reservePayload.history || []).slice(0, 20)
+                            }
+                        }
+                    });
+                } catch (_) {}
+            }
+
+            if (window.TonuReserve && typeof window.TonuReserve.saveState === "function") {
+                try {
+                    window.TonuReserve.saveState(reservePayload, currentUser.id, { skipCloud: true });
+                } catch (_) {}
+            }
+        }
+    }
+
+    // 9. Limites de orçamento locais (remapeia chaves de categorias antigas -> novas)
+    if (data.budgets && typeof data.budgets === "object" && currentUser) {
+        const remappedBudgets = {};
+        Object.entries(data.budgets).forEach(([k, v]) => {
+            const nextKey = categoryIdMap.has(String(k)) ? categoryIdMap.get(String(k)) : k;
+            remappedBudgets[nextKey] = v;
+        });
+        localStorage.setItem("tonu_budget_limits_" + currentUser.id, JSON.stringify(remappedBudgets));
+    }
+    if (data.budget_namemap && typeof data.budget_namemap === "object" && currentUser) {
+        const remappedMap = {};
+        Object.entries(data.budget_namemap).forEach(([nameKey, catIdVal]) => {
+            remappedMap[nameKey] = categoryIdMap.has(String(catIdVal)) ? categoryIdMap.get(String(catIdVal)) : catIdVal;
+        });
+        localStorage.setItem("tonu_budget_namemap_" + currentUser.id, JSON.stringify(remappedMap));
+    }
+    if (data.budget_threshold !== undefined && currentUser) {
+        localStorage.setItem("tonu_budget_threshold_" + currentUser.id, String(data.budget_threshold));
+    }
+
+    if (restoreWarnings.length > 0) {
+        console.warn("Avisos na restauração:", restoreWarnings);
+        showMobileToast(`Backup restaurado com ${restoreWarnings.length} aviso(s).`, "warning");
+    } else {
+        showMobileToast("Backup restaurado com sucesso!", "success");
+    }
+    return true;
+}
+
 function triggerRestoreBackup() {
     const input = document.createElement("input");
     input.type = "file";
@@ -1711,123 +2348,10 @@ function triggerRestoreBackup() {
                 showMobileToast("Arquivo JSON inválido.", "error");
                 return;
             }
-            if (!data || (!data.transactions && !data.bills && !data.goals && !data.investments)) {
-                showMobileToast("Arquivo inválido para restauração.", "error");
-                return;
+            const restored = await restoreMobileBackupJson(data);
+            if (restored) {
+                setTimeout(() => window.location.reload(), 1200);
             }
-
-            const countTx = (data.transactions || []).length;
-            const countBills = (data.bills || []).length;
-            const countGoals = (data.goals || []).length;
-            const countInv = (data.investments || []).length;
-
-            const ok = await window.TonuConfirm({
-                title: "Restaurar backup",
-                message: `Deseja restaurar este backup?\n\n• ${countTx} Transações\n• ${countBills} Contas\n• ${countGoals} Metas` + (countInv > 0 ? `\n• ${countInv} Investimentos` : ""),
-                confirmText: "Restaurar"
-            });
-            if (!ok) return;
-
-            showMobileToast("Restaurando dados...", "info");
-            const restoreWarnings = [];
-
-            if (supabaseClient && currentUser) {
-                if (Array.isArray(data.categories) && data.categories.length) {
-                    const cats = data.categories.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
-                    const { error } = await supabaseClient.from("categories").insert(cats);
-                    if (error) restoreWarnings.push("Categorias: " + error.message);
-                }
-
-                const txBatch = [];
-                if (Array.isArray(data.transactions) && data.transactions.length) {
-                    data.transactions.forEach(({ id, ...rest }) => txBatch.push({ ...rest, user_id: currentUser.id }));
-                }
-                if (Array.isArray(data.bills) && data.bills.length) {
-                    data.bills.forEach(({ id, ...rest }) => txBatch.push({ ...rest, user_id: currentUser.id, is_bill: true }));
-                }
-                if (txBatch.length) {
-                    const { error } = await supabaseClient.from("transactions").insert(txBatch);
-                    if (error) throw new Error("Falha ao restaurar transações/contas: " + error.message);
-                }
-
-                if (Array.isArray(data.investments) && data.investments.length) {
-                    const invToInsert = data.investments.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
-                    const { error } = await supabaseClient.from("investments").insert(invToInsert);
-                    if (error) restoreWarnings.push("Investimentos: " + error.message);
-                }
-                if (Array.isArray(data.dividends) && data.dividends.length) {
-                    const divToInsert = data.dividends.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
-                    const { error } = await supabaseClient.from("dividends").insert(divToInsert);
-                    if (error) restoreWarnings.push("Proventos: " + error.message);
-                }
-                if (Array.isArray(data.corporate_events) && data.corporate_events.length) {
-                    const evToInsert = data.corporate_events.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
-                    const { error } = await supabaseClient.from("corporate_events").insert(evToInsert);
-                    if (error) restoreWarnings.push("Eventos corporativos: " + error.message);
-                }
-                if (Array.isArray(data.monthly_budgets) && data.monthly_budgets.length) {
-                    const mbToInsert = data.monthly_budgets.map(({ id, ...rest }) => ({ ...rest, user_id: currentUser.id }));
-                    const { error } = await supabaseClient.from("monthly_budgets").insert(mbToInsert);
-                    if (error) restoreWarnings.push("Orçamentos mensais: " + error.message);
-                }
-
-                if (Array.isArray(data.goals) && data.goals.length) {
-                    for (const g of data.goals) {
-                        const { id, ...rest } = g;
-                        const goalType = rest.type || "financial";
-                        const initialAmt = Number(rest.current_amount || 0);
-                        if (goalType === "financial" && initialAmt > 0) {
-                            const payload = { ...rest, type: "financial", user_id: currentUser.id, current_amount: 0, completed: false };
-                            const { data: insertedGoal, error: insErr } = await supabaseClient
-                                .from("goals")
-                                .insert(payload)
-                                .select("id")
-                                .single();
-                            if (insErr) {
-                                restoreWarnings.push(`Meta "${rest.title || ""}": ${insErr.message}`);
-                                continue;
-                            }
-                            if (insertedGoal?.id) {
-                                const movementId = (typeof crypto !== "undefined" && crypto.randomUUID)
-                                    ? crypto.randomUUID()
-                                    : "restore-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
-                                const { error: rpcErr } = await supabaseClient.rpc("register_goal_deposit", {
-                                    p_movement_id: movementId,
-                                    p_goal_id: insertedGoal.id,
-                                    p_amount: initialAmt,
-                                    p_deposit_date: new Date().toISOString().split("T")[0],
-                                    p_source: "manual",
-                                    p_note: "Restauração de backup"
-                                });
-                                if (rpcErr) {
-                                    const { error: updErr } = await supabaseClient
-                                        .from("goals")
-                                        .update({ current_amount: initialAmt, completed: !!rest.completed })
-                                        .eq("id", insertedGoal.id);
-                                    if (updErr) restoreWarnings.push(`Saldo da meta "${rest.title || ""}": ${updErr.message}`);
-                                }
-                            }
-                        } else {
-                            const { error: insErr } = await supabaseClient
-                                .from("goals")
-                                .insert({ ...rest, type: goalType, user_id: currentUser.id });
-                            if (insErr) restoreWarnings.push(`Meta "${rest.title || ""}": ${insErr.message}`);
-                        }
-                    }
-                }
-            }
-
-            if (data.budgets && currentUser) {
-                localStorage.setItem("tonu_budget_limits_" + currentUser.id, JSON.stringify(data.budgets));
-            }
-
-            if (restoreWarnings.length > 0) {
-                console.warn("Avisos na restauração:", restoreWarnings);
-                showMobileToast(`Backup restaurado com ${restoreWarnings.length} aviso(s).`, "warning");
-            } else {
-                showMobileToast("Backup restaurado com sucesso!", "success");
-            }
-            setTimeout(() => window.location.reload(), 1200);
         } catch (err) {
             console.error("Erro ao restaurar backup:", err);
             showMobileToast("Falha ao restaurar: " + err.message, "error");

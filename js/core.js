@@ -3413,10 +3413,11 @@ async function revertAnticipatedBills(targetTx, options = {}) {
             try {
                 const ids = revertedBills.map(b => b.id);
                 await window.supabaseClient
-                    .from('bills')
+                    .from('transactions')
                     .update({ paid: false, paid_date: null, amount_paid: null })
                     .in('id', ids)
-                    .eq('user_id', userId);
+                    .eq('user_id', userId)
+                    .eq('is_bill', true);
             } catch (supaErr) {
                 console.warn('Erro ao atualizar Supabase na reversão:', supaErr);
             }

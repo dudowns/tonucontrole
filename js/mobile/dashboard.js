@@ -854,13 +854,7 @@ async function fetchRemoteMobileBundle(year, month, firstDay, lastDay) {
                 .eq("is_bill", true)
                 .gte("date", firstDay)
                 .lte("date", lastDay);
-            if (!error && data && data.length > 0) return { data, error: null };
-        } catch (_) {}
-        try {
-            return await supabaseClient
-                .from("bills")
-                .select("*")
-                .eq("user_id", currentUser.id);
+            return { data: (!error && Array.isArray(data)) ? data : [], error: error || null };
         } catch (e) {
             return { data: [], error: e };
         }

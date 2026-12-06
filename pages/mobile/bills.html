@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.1">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.1">
     <link rel="stylesheet" href="../../css/mobile.css?v=4.3.16">
-    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.1">
+    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.38">
     <style>
         body { background: var(--bg-app, #F4F7FC); }
 
@@ -261,27 +261,27 @@
         </div>
         <form id="mobileBillForm" onsubmit="saveBill(event)">
             <input type="hidden" id="editBillId">
-            <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="mob-bill-form-stack">
                 <div>
-                    <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Nome da Conta *</label>
-                    <input type="text" id="inputDesc" class="form-control" placeholder="Ex: Aluguel, Conta de Luz" required style="width:100%;">
+                    <label class="mob-bill-label">Nome da Conta *</label>
+                    <input type="text" id="inputDesc" class="form-control mob-bill-input-full" placeholder="Ex: Aluguel, Conta de Luz" required>
                 </div>
 
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="mob-modal-grid-2 mob-modal-grid-2--gap10">
                     <div>
-                        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Valor (R$) *</label>
-                        <input type="number" id="inputAmount" class="form-control" placeholder="0,00" step="0.01" min="0.01" required style="width:100%;">
+                        <label class="mob-bill-label">Valor (R$) *</label>
+                        <input type="number" id="inputAmount" class="form-control mob-bill-input-full" placeholder="0,00" step="0.01" min="0.01" required>
                     </div>
                     <div>
-                        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Vencimento *</label>
-                        <input type="date" id="inputDate" class="form-control" required style="width:100%;">
+                        <label class="mob-bill-label">Vencimento *</label>
+                        <input type="date" id="inputDate" class="form-control mob-bill-input-full" required>
                     </div>
                 </div>
 
                 <!-- FORMA / FREQUÊNCIA DE PAGAMENTO -->
                 <div>
-                    <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Forma / Frequência de Pagamento *</label>
-                    <select id="billRecurrenceType" class="form-control" style="width:100%;">
+                    <label class="mob-bill-label">Forma / Frequência de Pagamento *</label>
+                    <select id="billRecurrenceType" class="form-control mob-bill-input-full">
                         <option value="single">⚡ Pagamento Único (À vista)</option>
                         <option value="installments">📦 Pagamento Parcelado (Dividido em parcelas)</option>
                         <option value="monthly">🔁 Mensal (Recorrente todo mês - Ex: Aluguel, Luz)</option>
@@ -290,67 +290,67 @@
                 </div>
 
                 <!-- DETALHES DE PARCELAMENTO (Condicional) -->
-                <div id="billInstallmentFields" style="display:none; padding:10px 12px; background:var(--color-bg, #f8fafc); border:1px solid var(--color-border, #e2e8f0); border-radius:8px;">
-                    <div style="font-size:11.5px; font-weight:700; color:var(--mob-primary, #4338CA); margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+                <div id="billInstallmentFields" class="mob-installment-box">
+                    <div class="mob-installment-title">
                         <i class="fas fa-layer-group"></i> Detalhes do Pagamento Parcelado
                     </div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                    <div class="mob-modal-grid-2 mob-modal-grid-2--mb8">
                         <div>
-                            <label for="billInstallmentTotal" style="font-size:11px; font-weight:600; display:block; margin-bottom:3px;">Total de Parcelas *</label>
-                            <input type="number" id="billInstallmentTotal" class="form-control" min="2" max="120" value="2" style="width:100%;">
+                            <label for="billInstallmentTotal" class="mob-bill-label-sm">Total de Parcelas *</label>
+                            <input type="number" id="billInstallmentTotal" class="form-control mob-bill-input-full" min="2" max="120" value="2">
                         </div>
                         <div>
-                            <label for="billInstallmentCurrent" style="font-size:11px; font-weight:600; display:block; margin-bottom:3px;">Parcela Atual</label>
-                            <input type="number" id="billInstallmentCurrent" class="form-control" min="1" max="120" value="1" style="width:100%;">
+                            <label for="billInstallmentCurrent" class="mob-bill-label-sm">Parcela Atual</label>
+                            <input type="number" id="billInstallmentCurrent" class="form-control mob-bill-input-full" min="1" max="120" value="1">
                         </div>
                     </div>
-                    <div style="margin-bottom:6px;">
-                        <label style="font-size:10.5px; margin-bottom:3px; display:block; font-weight:500;">O valor digitado no campo acima é:</label>
-                        <div style="display:flex; gap:12px; flex-wrap:wrap;">
-                            <label style="display:flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; cursor:pointer;">
+                    <div class="mob-installment-mode-wrap">
+                        <label class="mob-installment-mode-caption">O valor digitado no campo acima é:</label>
+                        <div class="mob-installment-radios">
+                            <label class="mob-installment-radio-opt">
                                 <input type="radio" name="billAmountMode" value="per_installment" checked>
                                 Valor da parcela
                             </label>
-                            <label style="display:flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; cursor:pointer;">
+                            <label class="mob-installment-radio-opt">
                                 <input type="radio" name="billAmountMode" value="total">
                                 Valor total
                             </label>
                         </div>
                     </div>
-                    <div id="billInstallmentSummaryBox" style="font-size:11px; padding:6px 10px; border-radius:6px; background:#DBEAFE; color:#1E3A8A; margin-bottom:6px;">
-                        <div style="font-weight:700;" id="billInstallmentRemainingText">Faltam 1 parcelas</div>
-                        <div style="font-size:10px; opacity:0.9;" id="billInstallmentTotalRemainingText">Restam R$ 0,00 a pagar</div>
+                    <div id="billInstallmentSummaryBox" class="mob-installment-summary">
+                        <div class="mob-installment-summary-main" id="billInstallmentRemainingText">Faltam 1 parcelas</div>
+                        <div class="mob-installment-summary-sub" id="billInstallmentTotalRemainingText">Restam R$ 0,00 a pagar</div>
                     </div>
-                    <div id="billGenerateFutureGroup" style="display:flex; align-items:center; gap:6px;">
-                        <input type="checkbox" id="billGenerateFuture" checked style="cursor:pointer; width:16px; height:16px; accent-color:#4338CA;">
-                        <label for="billGenerateFuture" style="margin:0; font-size:11px; cursor:pointer; font-weight:500;">
+                    <div id="billGenerateFutureGroup" class="mob-installment-future-row">
+                        <input type="checkbox" id="billGenerateFuture" checked class="mob-checkbox-accent">
+                        <label for="billGenerateFuture" class="mob-installment-future-label">
                             Gerar automaticamente as parcelas futuras
                         </label>
                     </div>
                 </div>
 
                 <div>
-                    <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Categoria</label>
-                    <select id="inputCategory" class="form-control" style="width:100%;">
+                    <label class="mob-bill-label">Categoria</label>
+                    <select id="inputCategory" class="form-control mob-bill-input-full">
                         <option value="">Selecione a categoria...</option>
                     </select>
                 </div>
 
                 <div>
-                    <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Observações</label>
-                    <input type="text" id="inputNotes" class="form-control" placeholder="Código de barras, anotação..." style="width:100%;">
+                    <label class="mob-bill-label">Observações</label>
+                    <input type="text" id="inputNotes" class="form-control mob-bill-input-full" placeholder="Código de barras, anotação...">
                 </div>
 
-                <div style="background:var(--mob-surface-2,#f1f5f9); padding:10px 12px; border-radius:10px; display:flex; align-items:center; gap:8px;">
-                    <input type="checkbox" id="inputPaid" style="width:18px; height:18px; accent-color:#4338CA;">
-                    <label for="inputPaid" style="font-size:12px; font-weight:600; margin:0; cursor:pointer;">Conta já está paga</label>
+                <div class="mob-paid-toggle-box">
+                    <input type="checkbox" id="inputPaid" class="mob-checkbox-accent mob-checkbox-accent--lg">
+                    <label for="inputPaid" class="mob-paid-toggle-label">Conta já está paga</label>
                 </div>
 
-                <div style="display:flex; gap:8px; margin-top:8px;">
-                    <button type="button" id="btnDeleteMobile" class="btn btn-danger hidden" onclick="deleteCurrentBill()" style="flex:1;">
+                <div class="mob-bill-actions-row">
+                    <button type="button" id="btnDeleteMobile" class="btn btn-danger hidden mob-btn-flex-1" onclick="deleteCurrentBill()">
                         <i class="fas fa-trash"></i> Excluir
                     </button>
-                    <button type="submit" id="btnSaveMobile" class="btn btn-primary" style="flex:2;">
+                    <button type="submit" id="btnSaveMobile" class="btn btn-primary mob-btn-flex-2">
                         Salvar Conta
                     </button>
                 </div>
@@ -485,7 +485,7 @@
 <script src="../../js/core.js?v=3.3.4"></script>
 <script src="../../js/financial-tools.js"></script>
 <script src="../../js/sync.js"></script>
-<script src="../../js/notifications.js"></script>
+<script src="../../js/notifications.js?v=3.2.13"></script>
 <script src="../../js/sw-register.js"></script>
 <script src="../../js/mobile/ui.js?v=1.1.1"></script>
 

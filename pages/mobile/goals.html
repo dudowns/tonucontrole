@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.1">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.1">
     <link rel="stylesheet" href="../../css/mobile.css?v=4.3.16">
-    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.1">
+    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.38">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
     <style>
@@ -1112,22 +1112,22 @@
             <!-- Seletor dos 4 Tipos de Meta -->
             <div class="type-selector-mobile-grid">
                 <div class="type-card-mobile-opt selected" data-type="project" onclick="selectMobileGoalType('project', this)">
-                    <i class="fas fa-tasks" style="color:#38BDF8;"></i>
+                    <i class="fas fa-tasks mob-goal-type-icon--project"></i>
                     <div class="type-title">📌 Projeto</div>
                     <div class="type-desc">Checklist sim/não</div>
                 </div>
                 <div class="type-card-mobile-opt" data-type="financial" onclick="selectMobileGoalType('financial', this)">
-                    <i class="fas fa-piggy-bank" style="color:#F59E0B;"></i>
+                    <i class="fas fa-piggy-bank mob-goal-type-icon--financial"></i>
                     <div class="type-title">💰 Dinheiro</div>
                     <div class="type-desc">Aportes manuais</div>
                 </div>
                 <div class="type-card-mobile-opt" data-type="dividends" onclick="selectMobileGoalType('dividends', this)">
-                    <i class="fas fa-hand-holding-usd" style="color:#10B981;"></i>
+                    <i class="fas fa-hand-holding-usd mob-goal-type-icon--dividends"></i>
                     <div class="type-title">📈 Proventos</div>
                     <div class="type-desc">Auto da carteira</div>
                 </div>
                 <div class="type-card-mobile-opt" data-type="wealth" onclick="selectMobileGoalType('wealth', this)">
-                    <i class="fas fa-chart-pie" style="color:#2563EB;"></i>
+                    <i class="fas fa-chart-pie mob-goal-type-icon--wealth"></i>
                     <div class="type-title">🏦 Patrimônio</div>
                     <div class="type-desc">Auto da custódia</div>
                 </div>
@@ -1169,7 +1169,7 @@
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="mobileGoalAmountRow">
+            <div class="mob-modal-grid-2" id="mobileGoalAmountRow">
                 <div class="sheet-form-group" id="mobileGoalTargetGroup">
                     <label id="lblMobileGoalTarget">Valor Alvo (R$)</label>
                     <div class="sheet-input-wrapper">
@@ -1186,7 +1186,7 @@
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div class="mob-modal-grid-2">
                 <div class="sheet-form-group">
                     <label>Prazo Estimado</label>
                     <div class="sheet-input-wrapper">
@@ -1198,7 +1198,7 @@
                     <label>Cor do Card</label>
                     <div class="sheet-input-wrapper">
                         <i class="fas fa-palette"></i>
-                        <input type="color" id="goalColor" class="sheet-input" value="#4338CA" style="height:42px; padding:2px 4px; cursor:pointer;">
+                        <input type="color" id="goalColor" class="sheet-input mob-color-input" value="#4338CA">
                     </div>
                 </div>
             </div>
@@ -1221,12 +1221,12 @@
     <div class="mobile-modal-sheet" onclick="event.stopPropagation()">
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
-            <h3><i class="fas fa-plus" style="color:#00B894; margin-right:4px;"></i> Aportar na Meta</h3>
+            <h3><i class="fas fa-plus mob-sheet-icon-deposit"></i> Aportar na Meta</h3>
             <button class="sheet-close-btn" onclick="closeDepositModal()"><i class="fas fa-times"></i></button>
         </div>
-        <div style="background:var(--color-bg,#f8fafc); border-radius:10px; padding:10px 12px; margin-bottom:12px; border:1px solid var(--color-border,#e2e8f0);">
-            <strong id="depositGoalTitle" style="font-size:13px; color:var(--color-text,#0f172a); display:block;">Nome da Meta</strong>
-            <small style="color:var(--color-text-muted,#64748b);">Saldo atual: <span id="depositCurrentVal" data-sensitive style="font-weight:700; color:#4338CA;">R$ 0,00</span></small>
+        <div class="mob-modal-context-card">
+            <strong id="depositGoalTitle" class="mob-modal-context-title">Nome da Meta</strong>
+            <small class="mob-modal-context-sub">Saldo atual: <span id="depositCurrentVal" data-sensitive class="mob-val-accent">R$ 0,00</span></small>
         </div>
         <form id="depositForm" onsubmit="handleDepositSubmit(event)">
             <input type="hidden" id="depositGoalId" value="">
@@ -1237,7 +1237,7 @@
                     <input type="number" step="0.01" min="0.01" id="depositAmount" class="sheet-input" placeholder="0,00" required autofocus>
                 </div>
             </div>
-            <button type="submit" class="sheet-submit-btn" id="depositSubmitBtn" style="background:#00B894;">Confirmar Aporte</button>
+            <button type="submit" class="sheet-submit-btn sheet-submit-btn--deposit" id="depositSubmitBtn">Confirmar Aporte</button>
         </form>
     </div>
 </div>
@@ -1247,12 +1247,12 @@
     <div class="mobile-modal-sheet" onclick="event.stopPropagation()">
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
-            <h3><i class="fas fa-minus" style="color:#e17055; margin-right:4px;"></i> Resgatar da Meta</h3>
+            <h3><i class="fas fa-minus mob-sheet-icon-withdraw"></i> Resgatar da Meta</h3>
             <button class="sheet-close-btn" onclick="closeWithdrawModal()"><i class="fas fa-times"></i></button>
         </div>
-        <div style="background:var(--color-bg,#f8fafc); border-radius:10px; padding:10px 12px; margin-bottom:12px; border:1px solid var(--color-border,#e2e8f0);">
-            <strong id="withdrawGoalTitle" style="font-size:13px; color:var(--color-text,#0f172a); display:block;">Nome da Meta</strong>
-            <small style="color:var(--color-text-muted,#64748b);">Disponível para resgate: <span id="withdrawCurrentVal" style="font-weight:700; color:#e17055;">R$ 0,00</span></small>
+        <div class="mob-modal-context-card">
+            <strong id="withdrawGoalTitle" class="mob-modal-context-title">Nome da Meta</strong>
+            <small class="mob-modal-context-sub">Disponível para resgate: <span id="withdrawCurrentVal" class="mob-val-danger-warm">R$ 0,00</span></small>
         </div>
         <form id="withdrawForm" onsubmit="handleWithdrawSubmit(event)">
             <input type="hidden" id="withdrawGoalId" value="">
@@ -1263,7 +1263,7 @@
                     <input type="number" step="0.01" min="0.01" id="withdrawAmount" class="sheet-input" placeholder="0,00" required autofocus>
                 </div>
             </div>
-            <button type="submit" class="sheet-submit-btn" id="withdrawSubmitBtn" style="background:#e17055;">Confirmar Resgate</button>
+            <button type="submit" class="sheet-submit-btn sheet-submit-btn--withdraw" id="withdrawSubmitBtn">Confirmar Resgate</button>
         </form>
     </div>
 </div>
@@ -1351,11 +1351,11 @@
         <div class="celebration-eyebrow">🎉 Meta Concluída! 🎉</div>
         <h2 class="celebration-title">Parabéns pela Conquista!</h2>
         <div class="celebration-goal-name">
-            <i class="fas fa-bullseye" style="color:#FFB300;"></i>
+            <i class="fas fa-bullseye mob-sheet-icon-celebration"></i>
             <span id="celebrationGoalTitle">Reserva de Emergência</span>
         </div>
         <p class="celebration-message">
-            Você alcançou seu objetivo de <strong id="celebrationGoalAmount" style="color:var(--color-text);">R$ 0,00</strong>! Mais um passo rumo à sua independência financeira.
+            Você alcançou seu objetivo de <strong id="celebrationGoalAmount" class="mob-celebration-amount">R$ 0,00</strong>! Mais um passo rumo à sua independência financeira.
         </p>
         <div>
             <span class="celebration-badge-pill">
@@ -1375,70 +1375,70 @@
 
 <!-- MODAL: RENDIMENTO CDI & EXTRATO DE APORTES (MOBILE) -->
 <div class="mobile-modal-overlay" id="modalMobileYield" onclick="closeMobileYieldModal(event)">
-    <div class="mobile-modal-sheet" onclick="event.stopPropagation()" style="max-height:88vh; display:flex; flex-direction:column;">
+    <div class="mobile-modal-sheet mob-yield-sheet" onclick="event.stopPropagation()">
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div>
-                <span style="font-size:11px; text-transform:uppercase; font-weight:700; color:#4338CA; letter-spacing:0.04em;">Rentabilidade</span>
-                <h3 id="mobileYieldGoalTitle" style="font-size:15px; margin:0;">Extrato da Meta</h3>
+                <span class="mob-yield-eyebrow">Rentabilidade</span>
+                <h3 id="mobileYieldGoalTitle" class="mob-yield-title">Extrato da Meta</h3>
             </div>
             <button class="sheet-close-btn" onclick="closeMobileYieldModal()"><i class="fas fa-times"></i></button>
         </div>
-        <div style="overflow-y:auto; padding: 12px 16px; flex:1;">
+        <div class="mob-yield-body">
             <!-- CDI % da Meta -->
-            <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(67,56,202,0.08); padding:8px 12px; border-radius:10px; margin-bottom:12px; border:1px solid rgba(67,56,202,0.2);">
-                <span style="font-size:11px; font-weight:700; color:var(--color-text);">Taxa da Meta:</span>
-                <div style="display:flex; align-items:center; gap:6px;">
-                    <input type="number" id="mobileYieldCdiInput" value="100" min="1" max="500" style="width:60px; padding:3px 6px; font-size:11px; font-weight:700; border-radius:6px; border:1px solid var(--color-border); text-align:center;">
-                    <span style="font-size:11px; font-weight:700; color:var(--color-text);">% CDI</span>
-                    <button type="button" class="btn-goal-act" onclick="saveMobileGoalCdi()" style="padding:4px 8px; font-size:10px; background:linear-gradient(135deg, #3730A3 0%, #2563EB 100%); color:#fff; border-radius:6px;">Salvar</button>
+            <div class="mob-yield-rate-box">
+                <span class="mob-yield-rate-label">Taxa da Meta:</span>
+                <div class="mob-yield-rate-controls">
+                    <input type="number" id="mobileYieldCdiInput" value="100" min="1" max="500" class="mob-yield-cdi-input">
+                    <span class="mob-yield-rate-label">% CDI</span>
+                    <button type="button" class="btn-goal-act mob-yield-save-btn" onclick="saveMobileGoalCdi()">Salvar</button>
                 </div>
             </div>
 
             <!-- 6 Cards de métricas -->
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:12px;">
-                <div style="background:var(--color-bg, #f8fafc); padding:8px 10px; border-radius:8px;">
-                    <span style="font-size:10px; color:var(--color-text-muted, #64748b);">Aportado</span>
-                    <strong style="display:block; font-size:13px; color:var(--color-text, #0f172a);" id="mobileYieldStatAportado">R$ 0,00</strong>
+            <div class="mob-yield-stats-grid">
+                <div class="mob-yield-stat-box">
+                    <span class="mob-yield-stat-label">Aportado</span>
+                    <strong class="mob-yield-stat-value" id="mobileYieldStatAportado">R$ 0,00</strong>
                 </div>
-                <div style="background:var(--color-bg, #f8fafc); padding:8px 10px; border-radius:8px;">
-                    <span style="font-size:10px; color:#00b894;">Rend. Bruto</span>
-                    <strong style="display:block; font-size:13px; color:#00b894;" id="mobileYieldStatBruto">+ R$ 0,00</strong>
+                <div class="mob-yield-stat-box">
+                    <span class="mob-yield-stat-label is-success">Rend. Bruto</span>
+                    <strong class="mob-yield-stat-value is-success" id="mobileYieldStatBruto">+ R$ 0,00</strong>
                 </div>
-                <div style="background:var(--color-bg, #f8fafc); padding:8px 10px; border-radius:8px;">
-                    <span style="font-size:10px; color:var(--color-text-muted, #64748b);">Saldo Bruto</span>
-                    <strong style="display:block; font-size:13px; color:var(--color-text, #0f172a);" id="mobileYieldStatSaldoBruto">R$ 0,00</strong>
+                <div class="mob-yield-stat-box">
+                    <span class="mob-yield-stat-label">Saldo Bruto</span>
+                    <strong class="mob-yield-stat-value" id="mobileYieldStatSaldoBruto">R$ 0,00</strong>
                 </div>
-                <div style="background:var(--color-bg, #f8fafc); padding:8px 10px; border-radius:8px;">
-                    <span style="font-size:10px; color:#ef4444;">IOF Estimado</span>
-                    <strong style="display:block; font-size:13px; color:#ef4444;" id="mobileYieldStatIOF">- R$ 0,00</strong>
+                <div class="mob-yield-stat-box">
+                    <span class="mob-yield-stat-label is-danger">IOF Estimado</span>
+                    <strong class="mob-yield-stat-value is-danger" id="mobileYieldStatIOF">- R$ 0,00</strong>
                 </div>
-                <div style="background:var(--color-bg, #f8fafc); padding:8px 10px; border-radius:8px;">
-                    <span style="font-size:10px; color:#f59e0b;">IR Estimado</span>
-                    <strong style="display:block; font-size:13px; color:#f59e0b;" id="mobileYieldStatIR">- R$ 0,00</strong>
+                <div class="mob-yield-stat-box">
+                    <span class="mob-yield-stat-label is-warning">IR Estimado</span>
+                    <strong class="mob-yield-stat-value is-warning" id="mobileYieldStatIR">- R$ 0,00</strong>
                 </div>
-                <div style="background:rgba(0,184,148,0.1); padding:8px 10px; border-radius:8px; border:1px solid rgba(0,184,148,0.25);">
-                    <span style="font-size:10px; color:#00b894; font-weight:700;">Saldo Líquido</span>
-                    <strong style="display:block; font-size:13.5px; color:#00b894; font-weight:800;" id="mobileYieldStatLiquido">R$ 0,00</strong>
+                <div class="mob-yield-stat-box mob-yield-stat-box--net">
+                    <span class="mob-yield-stat-label is-success mob-yield-stat-label--net">Saldo Líquido</span>
+                    <strong class="mob-yield-stat-value is-success mob-yield-stat-value--net" id="mobileYieldStatLiquido">R$ 0,00</strong>
                 </div>
             </div>
 
             <!-- Novo Aporte Rápido -->
-            <form onsubmit="handleMobileQuickDeposit(event)" style="background:var(--color-bg, #f8fafc); padding:10px; border-radius:10px; margin-bottom:12px; border:1px solid var(--color-border, #e2e8f0);">
-                <span style="font-size:11px; font-weight:700; color:var(--color-text); display:block; margin-bottom:6px;">
-                    <i class="fas fa-plus-circle" style="color:#00B894;"></i> Novo Aporte
+            <form onsubmit="handleMobileQuickDeposit(event)" class="mob-yield-deposit-form">
+                <span class="mob-yield-deposit-title">
+                    <i class="fas fa-plus-circle"></i> Novo Aporte
                 </span>
-                <div style="display:flex; gap:6px;">
-                    <input type="number" step="0.01" min="1" id="mobileQuickDepositAmt" placeholder="Valor (R$)" required class="sheet-input" style="flex:1; height:36px; font-size:12px;">
-                    <input type="date" id="mobileQuickDepositDate" class="sheet-input" style="width:125px; height:36px; font-size:11px;" required>
-                    <button type="submit" class="btn-goal-act deposit" style="padding:0 12px; height:36px; font-size:11px; white-space:nowrap;">Aportar</button>
+                <div class="mob-yield-deposit-row">
+                    <input type="number" step="0.01" min="1" id="mobileQuickDepositAmt" placeholder="Valor (R$)" required class="sheet-input mob-yield-amt-input">
+                    <input type="date" id="mobileQuickDepositDate" class="sheet-input mob-yield-date-input" required>
+                    <button type="submit" class="btn-goal-act deposit mob-yield-deposit-btn">Aportar</button>
                 </div>
             </form>
 
             <!-- Lista de Aportes -->
-            <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--color-text-muted); display:block; margin-bottom:6px;">Histórico de Aportes</span>
-            <div id="mobileGoalDepositsList" style="display:flex; flex-direction:column; gap:6px;">
-                <div style="text-align:center; padding:12px; font-size:11px; color:#94a3b8;">Nenhum aporte registrado.</div>
+            <span class="mob-yield-history-title">Histórico de Aportes</span>
+            <div id="mobileGoalDepositsList" class="mob-yield-deposits-list">
+                <div class="mob-yield-empty">Nenhum aporte registrado.</div>
             </div>
         </div>
     </div>
@@ -1589,7 +1589,7 @@
 <script src="../../js/core.js?v=3.3.4"></script>
 <script src="../../js/security.js"></script>
 <script src="../../js/financial-tools.js"></script>
-<script src="../../js/notifications.js"></script>
+<script src="../../js/notifications.js?v=3.2.13"></script>
 <script src="../../js/sync.js"></script>
 <script src="../../js/sw-register.js"></script>
 <script src="../../js/mobile/ui.js?v=1.1.1"></script>
@@ -4565,7 +4565,7 @@ function closeMobileYieldModal(e) {
 async function renderMobileYieldDetails(goal) {
     const listEl = document.getElementById('mobileGoalDepositsList');
     if (listEl) {
-        listEl.innerHTML = '<div style="text-align:center; padding:12px; font-size:11px; color:#94a3b8;"><i class="fas fa-spinner fa-spin"></i> Calculando rendimento CDI...</div>';
+        listEl.innerHTML = '<div class="mob-yield-empty"><i class="fas fa-spinner fa-spin"></i> Calculando rendimento CDI...</div>';
     }
 
     const cdiDaily = await fetchMobileCDIRate();
@@ -4629,18 +4629,18 @@ async function renderMobileYieldDetails(goal) {
         const dateFormatted = typeof formatDate === 'function' ? formatDate(dep.deposit_date) : dep.deposit_date;
 
         return `
-            <div style="background:var(--color-surface, #ffffff); border:1px solid var(--color-border, #e2e8f0); border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center;">
+            <div class="mob-yield-deposit-item">
                 <div>
-                    <strong style="font-size:12px; color:var(--color-text, #0f172a); display:block;">${formatCurrency(amt)} ${dep.is_initial ? '<span style="font-size:9.5px; color:#4338CA;">(Inicial)</span>' : ''}</strong>
-                    <span style="font-size:10px; color:var(--color-text-muted, #94a3b8);">${dateFormatted} • ${diffDays} dia(s)</span>
+                    <strong class="mob-yield-deposit-amt">${formatCurrency(amt)} ${dep.is_initial ? '<span class="mob-yield-initial-tag">(Inicial)</span>' : ''}</strong>
+                    <span class="mob-yield-deposit-meta">${dateFormatted} • ${diffDays} dia(s)</span>
                 </div>
-                <div style="text-align:right; display:flex; align-items:center; gap:8px;">
+                <div class="mob-yield-deposit-right">
                     <div>
-                        <strong style="font-size:11.5px; color:#00b894; display:block;">+${formatCurrency(netYield)}</strong>
-                        <span style="font-size:9.5px; color:#ef4444;">IOF/IR: -${formatCurrency(iof + ir)}</span>
+                        <strong class="mob-yield-net-gain">+${formatCurrency(netYield)}</strong>
+                        <span class="mob-yield-tax">IOF/IR: -${formatCurrency(iof + ir)}</span>
                     </div>
                     ${!dep.is_initial ? `
-                        <button type="button" onclick="deleteMobileGoalDeposit('${dep.id}', ${amt})" style="background:none; border:none; color:#ef4444; font-size:12px; padding:4px;" title="Remover Aporte">
+                        <button type="button" onclick="deleteMobileGoalDeposit('${dep.id}', ${amt})" class="mob-yield-del-btn" title="Remover Aporte">
                             <i class="fas fa-trash-alt"></i>
                         </button>
                     ` : ''}
@@ -4650,7 +4650,7 @@ async function renderMobileYieldDetails(goal) {
     }).join('');
 
     if (listEl) {
-        listEl.innerHTML = itemsHtml || '<div style="text-align:center; padding:12px; font-size:11px; color:#94a3b8;">Nenhum aporte registrado.</div>';
+        listEl.innerHTML = itemsHtml || '<div class="mob-yield-empty">Nenhum aporte registrado.</div>';
     }
 
     const grossTotal = totalDeposited + totalGrossYield;

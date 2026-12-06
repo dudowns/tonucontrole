@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="../../css/theme.css?v=3.2.5">
     <link rel="stylesheet" href="../../css/dark-theme.css?v=3.2.5">
     <link rel="stylesheet" href="../../css/mobile.css?v=4.3.16">
-    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.5">
+    <link rel="stylesheet" href="../../css/notifications.css?v=3.2.38">
     <style>
         body { background: var(--bg-app, #F4F7FC); }
         .tab-content { display: none; }
@@ -925,8 +925,8 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div>
-                <div style="font-size:11px; color:#4338CA; font-weight:600;"><i class="fas fa-chart-line"></i> Carteira de Investimentos</div>
-                <h3 id="opModalTitle" style="margin:0;">Nova Operação</h3>
+                <div class="mob-sheet-kicker"><i class="fas fa-chart-line"></i> Carteira de Investimentos</div>
+                <h3 id="opModalTitle" class="mob-sheet-title-reset">Nova Operação</h3>
             </div>
             <button class="sheet-close-btn" onclick="closeModalOperation()"><i class="fas fa-times"></i></button>
         </div>
@@ -946,9 +946,9 @@
                 <label>Ticker do Ativo *</label>
                 <div class="sheet-input-wrapper">
                     <i class="fas fa-tag"></i>
-                    <input type="text" id="opTicker" class="sheet-input" placeholder="Ex: PETR4, HGLG11, IVVB11" style="text-transform: uppercase;" maxlength="20" required>
+                    <input type="text" id="opTicker" class="sheet-input mob-input-upper" placeholder="Ex: PETR4, HGLG11, IVVB11" maxlength="20" required>
                 </div>
-                <small style="font-size:10px; color:#64748b; margin-top:2px; display:block;">Código negociado na B3 ou Tesouro</small>
+                <small class="mob-sheet-hint">Código negociado na B3 ou Tesouro</small>
             </div>
 
             <div class="sheet-form-group">
@@ -964,7 +964,7 @@
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div class="mob-modal-grid-2">
                 <div class="sheet-form-group">
                     <label>Quantidade *</label>
                     <div class="sheet-input-wrapper">
@@ -983,9 +983,9 @@
 
             <div class="sheet-form-group">
                 <label>Valor Total da Operação</label>
-                <div class="sheet-input-wrapper" style="background:var(--color-bg,#f8fafc); opacity:0.9;">
+                <div class="sheet-input-wrapper sheet-input-wrapper--readonly">
                     <i class="fas fa-calculator"></i>
-                    <input type="text" id="opTotal" class="sheet-input" placeholder="0,00" readonly style="cursor:default; font-weight:600;">
+                    <input type="text" id="opTotal" class="sheet-input mob-input-readonly" placeholder="0,00" readonly>
                 </div>
             </div>
 
@@ -1016,8 +1016,8 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div>
-                <div style="font-size:11px; color:#4338CA; font-weight:600;"><i class="fas fa-hand-holding-dollar"></i> Rendimentos & Proventos</div>
-                <h3 id="divModalTitle" style="margin:0;">Registrar Provento</h3>
+                <div class="mob-sheet-kicker"><i class="fas fa-hand-holding-dollar"></i> Rendimentos & Proventos</div>
+                <h3 id="divModalTitle" class="mob-sheet-title-reset">Registrar Provento</h3>
             </div>
             <button class="sheet-close-btn" onclick="closeModalDividend()"><i class="fas fa-times"></i></button>
         </div>
@@ -1027,9 +1027,9 @@
                 <label>Ativo (Ticker) *</label>
                 <div class="sheet-input-wrapper">
                     <i class="fas fa-tag"></i>
-                    <input type="text" id="divTicker" class="sheet-input" placeholder="Ex: HGLG11, PETR4" style="text-transform: uppercase;" required>
+                    <input type="text" id="divTicker" class="sheet-input mob-input-upper" placeholder="Ex: HGLG11, PETR4" required>
                 </div>
-                <small style="font-size:10px; color:#64748b; margin-top:2px; display:block;">Digite o ticker do ativo ou selecione da sua carteira</small>
+                <small class="mob-sheet-hint">Digite o ticker do ativo ou selecione da sua carteira</small>
             </div>
 
             <div class="sheet-form-group">
@@ -1045,7 +1045,7 @@
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div class="mob-modal-grid-2">
                 <div class="sheet-form-group">
                     <label>Quantidade *</label>
                     <div class="sheet-input-wrapper">
@@ -1064,13 +1064,13 @@
 
             <div class="sheet-form-group">
                 <label>Valor Total do Provento</label>
-                <div class="sheet-input-wrapper" style="background:var(--color-bg,#f8fafc); opacity:0.9;">
+                <div class="sheet-input-wrapper sheet-input-wrapper--readonly">
                     <i class="fas fa-calculator"></i>
-                    <input type="text" id="divTotalValue" class="sheet-input" placeholder="0,00" readonly style="cursor:default; font-weight:600;">
+                    <input type="text" id="divTotalValue" class="sheet-input mob-input-readonly" placeholder="0,00" readonly>
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div class="mob-modal-grid-2">
                 <div class="sheet-form-group">
                     <label>Data Com (opcional)</label>
                     <div class="sheet-input-wrapper">
@@ -1084,7 +1084,7 @@
                         <i class="fas fa-calendar"></i>
                         <input type="date" id="divDate" class="sheet-input" onchange="updateDivDateStatusHint()" oninput="updateDivDateStatusHint()" required>
                     </div>
-                    <div id="divDateStatusHint" style="font-size:10.5px; margin-top:4px; font-weight:600; display:none;"></div>
+                    <div id="divDateStatusHint" class="mob-div-date-hint"></div>
                 </div>
             </div>
 
@@ -1107,8 +1107,8 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div>
-                <div style="font-size:11px; color:#4338CA; font-weight:600;"><i class="fas fa-bolt"></i> Evento de Mercado</div>
-                <h3 id="corpModalTitle" style="margin:0;">Evento Corporativo</h3>
+                <div class="mob-sheet-kicker"><i class="fas fa-bolt"></i> Evento de Mercado</div>
+                <h3 id="corpModalTitle" class="mob-sheet-title-reset">Evento Corporativo</h3>
             </div>
             <button class="sheet-close-btn" onclick="closeModalCorporateEvent()"><i class="fas fa-times"></i></button>
         </div>
@@ -1119,7 +1119,7 @@
                 <label>Ativo (Ticker) *</label>
                 <div class="sheet-input-wrapper">
                     <i class="fas fa-tag"></i>
-                    <input type="text" id="corpTicker" class="sheet-input" placeholder="Ex: PETR4, MXRF11" style="text-transform: uppercase;" required>
+                    <input type="text" id="corpTicker" class="sheet-input mob-input-upper" placeholder="Ex: PETR4, MXRF11" required>
                 </div>
             </div>
 
@@ -1138,7 +1138,7 @@
             </div>
 
             <!-- Ratio: De / Para -->
-            <div id="mobileCorpRatioFields" style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div id="mobileCorpRatioFields" class="mob-modal-grid-2">
                 <div class="sheet-form-group">
                     <label>De (Cotas Anteriores) *</label>
                     <div class="sheet-input-wrapper">
@@ -1156,7 +1156,7 @@
             </div>
 
             <!-- Bonificação -->
-            <div id="mobileCorpBonusFields" style="display:none; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div id="mobileCorpBonusFields" class="mob-modal-grid-2 mob-is-hidden">
                 <div class="sheet-form-group">
                     <label>Cotas Recebidas *</label>
                     <div class="sheet-input-wrapper">
@@ -1174,7 +1174,7 @@
             </div>
 
             <!-- Amortização -->
-            <div id="mobileCorpAmortizationFields" style="display:none;">
+            <div id="mobileCorpAmortizationFields" class="mob-is-hidden">
                 <div class="sheet-form-group">
                     <label>Amortização por Cota (R$) *</label>
                     <div class="sheet-input-wrapper">
@@ -1285,7 +1285,7 @@
 <script src="../../js/supabase.js"></script>
 <script src="../../js/core.js?v=3.3.4"></script>
 <script src="../../js/sync.js"></script>
-<script src="../../js/notifications.js"></script>
+<script src="../../js/notifications.js?v=3.2.13"></script>
 <script src="../../js/sw-register.js"></script>
 <script src="../../js/data/cnpj-base.js"></script>
 <script src="../../js/reports/ir-report.js"></script>

@@ -3,7 +3,7 @@
 // ============================================
 
 // NOTA: Sincronizar CACHE_NAME com a versão a cada release
-const CACHE_NAME = 'tonucontrole-v3.3.21';
+const CACHE_NAME = 'tonucontrole-v3.3.22';
 
 const RELATIVE_ASSETS = [
   './',
@@ -308,7 +308,7 @@ self.addEventListener('fetch', (event) => {
         }
         return networkResponse;
       }).catch(() => {
-        return caches.match(event.request).then((cached) => {
+        return caches.match(event.request, { ignoreSearch: true }).then((cached) => {
           if (cached) {
             const cachedType = (cached.headers.get('content-type') || '').toLowerCase();
             if (!(isScriptOrStyle && cachedType.includes('text/html'))) {
@@ -318,7 +318,7 @@ self.addEventListener('fetch', (event) => {
           if (!isScriptOrStyle && event.request.headers.get('accept')?.includes('text/html')) {
             const fallbackIndex = new URL('./index.html', self.registration.scope).href;
             const fallbackRoot = new URL('./', self.registration.scope).href;
-            return caches.match(fallbackIndex).then(res => res || caches.match(fallbackRoot));
+            return caches.match(fallbackIndex, { ignoreSearch: true }).then(res => res || caches.match(fallbackRoot, { ignoreSearch: true }));
           }
         });
       })
@@ -328,7 +328,7 @@ self.addEventListener('fetch', (event) => {
 
   // Demais arquivos (imagens, fontes): Cache-First com atualização em segundo plano
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
       if (cachedResponse) {
         fetch(event.request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {

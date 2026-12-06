@@ -9351,3 +9351,675 @@ body.dark-theme .tonu-reserve-cal-footer {
 .mobile-insight-row.is-clickable-reserve {
     cursor: pointer;
 }
+
+/* ==========================================================================
+   MOBILE MODALS: CLASSES TEMA-RESPONSIVAS (SEM ESTILOS INLINE FIXOS)
+   ========================================================================== */
+.mob-modal-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.mob-modal-grid-2--gap10 {
+    gap: 10px;
+}
+.mob-modal-grid-2--mb8 {
+    margin-bottom: 8px;
+}
+.mob-is-hidden {
+    display: none;
+}
+.mob-color-input {
+    height: 42px;
+    padding: 2px 4px;
+    cursor: pointer;
+}
+.mob-input-upper {
+    text-transform: uppercase;
+}
+.mob-input-readonly {
+    cursor: default;
+    font-weight: 600;
+}
+.mob-sheet-kicker {
+    font-size: 11px;
+    color: #4338CA;
+    font-weight: 600;
+}
+.mob-sheet-title-reset {
+    margin: 0;
+}
+.mob-sheet-hint {
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 2px;
+    display: block;
+}
+.mob-div-date-hint {
+    font-size: 10.5px;
+    margin-top: 4px;
+    font-weight: 600;
+    display: none;
+}
+.sheet-input-wrapper--readonly {
+    background: var(--color-bg, #f8fafc);
+    opacity: 0.9;
+    border-radius: 14px;
+}
+
+/* Goals Modals */
+.mob-goal-type-icon--project { color: #38BDF8; }
+.mob-goal-type-icon--financial { color: #F59E0B; }
+.mob-goal-type-icon--dividends { color: #10B981; }
+.mob-goal-type-icon--wealth { color: #2563EB; }
+
+.mob-sheet-icon-deposit { color: #00B894; margin-right: 4px; }
+.mob-sheet-icon-withdraw { color: #e17055; margin-right: 4px; }
+.mob-sheet-icon-celebration { color: #FFB300; }
+.mob-sheet-icon-primary { color: var(--mob-primary); }
+.mob-celebration-amount { color: var(--color-text); }
+
+.mob-modal-context-card {
+    background: var(--color-bg, #f8fafc);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--color-border, #e2e8f0);
+}
+.mob-modal-context-title {
+    font-size: 13px;
+    color: var(--color-text, #0f172a);
+    display: block;
+}
+.mob-modal-context-sub {
+    color: var(--color-text-muted, #64748b);
+}
+.mob-val-accent {
+    font-weight: 700;
+    color: #4338CA;
+}
+.mob-val-danger-warm {
+    font-weight: 700;
+    color: #e17055;
+}
+.sheet-submit-btn--deposit {
+    background: #00B894 !important;
+}
+.sheet-submit-btn--withdraw {
+    background: #e17055 !important;
+}
+
+/* Goals Yield Modal */
+.mob-yield-sheet {
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+}
+.mob-yield-eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #4338CA;
+    letter-spacing: 0.04em;
+}
+.mob-yield-title {
+    font-size: 15px;
+    margin: 0;
+}
+.mob-yield-body {
+    overflow-y: auto;
+    padding: 12px 16px;
+    flex: 1;
+}
+.mob-yield-rate-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(67, 56, 202, 0.08);
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    border: 1px solid rgba(67, 56, 202, 0.2);
+}
+.mob-yield-rate-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-text);
+}
+.mob-yield-rate-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.mob-yield-cdi-input {
+    width: 60px !important;
+    min-height: 30px !important;
+    padding: 3px 6px !important;
+    font-size: 11px !important;
+    font-weight: 700;
+    border-radius: 6px !important;
+    border: 1px solid var(--color-border);
+    text-align: center;
+}
+.mob-yield-save-btn {
+    padding: 4px 8px;
+    font-size: 10px;
+    background: linear-gradient(135deg, #3730A3 0%, #2563EB 100%);
+    color: #fff;
+    border-radius: 6px;
+    border: none;
+    font-weight: 700;
+}
+.mob-yield-stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.mob-yield-stat-box {
+    background: var(--color-bg, #f8fafc);
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border, transparent);
+}
+.mob-yield-stat-box--net {
+    background: rgba(0, 184, 148, 0.1);
+    border: 1px solid rgba(0, 184, 148, 0.25);
+}
+.mob-yield-stat-label {
+    font-size: 10px;
+    color: var(--color-text-muted, #64748b);
+}
+.mob-yield-stat-value {
+    display: block;
+    font-size: 13px;
+    color: var(--color-text, #0f172a);
+}
+.mob-yield-stat-label.is-success,
+.mob-yield-stat-value.is-success { color: #00b894; }
+.mob-yield-stat-label.is-danger,
+.mob-yield-stat-value.is-danger { color: #ef4444; }
+.mob-yield-stat-label.is-warning,
+.mob-yield-stat-value.is-warning { color: #f59e0b; }
+.mob-yield-stat-label--net { font-weight: 700; }
+.mob-yield-stat-value--net { font-size: 13.5px; font-weight: 800; }
+
+.mob-yield-deposit-form {
+    background: var(--color-bg, #f8fafc);
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    border: 1px solid var(--color-border, #e2e8f0);
+}
+.mob-yield-deposit-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-text);
+    display: block;
+    margin-bottom: 6px;
+}
+.mob-yield-deposit-title i { color: #00B894; }
+.mob-yield-deposit-row { display: flex; gap: 6px; }
+.mob-yield-amt-input {
+    flex: 1;
+    height: 36px !important;
+    min-height: 36px !important;
+    font-size: 12px !important;
+}
+.mob-yield-date-input {
+    width: 125px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    font-size: 11px !important;
+}
+.mob-yield-deposit-btn {
+    padding: 0 12px;
+    height: 36px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+.mob-yield-history-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    display: block;
+    margin-bottom: 6px;
+}
+.mob-yield-deposits-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.mob-yield-empty {
+    text-align: center;
+    padding: 12px;
+    font-size: 11px;
+    color: var(--mob-text-muted, #94a3b8);
+}
+.mob-yield-deposit-item {
+    background: var(--color-surface, #ffffff);
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.mob-yield-deposit-amt {
+    font-size: 12px;
+    color: var(--color-text, #0f172a);
+    display: block;
+}
+.mob-yield-initial-tag {
+    font-size: 9.5px;
+    color: #4338CA;
+}
+.mob-yield-deposit-meta {
+    font-size: 10px;
+    color: var(--color-text-muted, #94a3b8);
+}
+.mob-yield-deposit-right {
+    text-align: right;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.mob-yield-net-gain {
+    font-size: 11.5px;
+    color: #00b894;
+    display: block;
+}
+.mob-yield-tax {
+    font-size: 9.5px;
+    color: #ef4444;
+}
+.mob-yield-del-btn {
+    background: none;
+    border: none;
+    color: #ef4444;
+    font-size: 12px;
+    padding: 4px;
+    cursor: pointer;
+}
+
+/* Bills Bottom Sheet */
+.mob-bill-form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.mob-bill-label {
+    font-size: 12px;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 4px;
+    color: var(--mob-text-secondary);
+}
+.mob-bill-label-sm {
+    font-size: 11px;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 3px;
+    color: var(--mob-text-secondary);
+}
+.mob-bill-input-full {
+    width: 100%;
+}
+.mob-installment-box {
+    display: none;
+    padding: 10px 12px;
+    background: var(--color-bg, #f8fafc);
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+}
+.mob-installment-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--mob-primary, #4338CA);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.mob-installment-mode-wrap {
+    margin-bottom: 6px;
+}
+.mob-installment-mode-caption {
+    font-size: 10.5px;
+    margin-bottom: 3px;
+    display: block;
+    font-weight: 500;
+    color: var(--mob-text-secondary);
+}
+.mob-installment-radios {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.mob-installment-radio-opt {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--mob-text);
+}
+.mob-installment-summary {
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #DBEAFE;
+    color: #1E3A8A;
+    margin-bottom: 6px;
+}
+.mob-installment-summary-main { font-weight: 700; }
+.mob-installment-summary-sub { font-size: 10px; opacity: 0.9; }
+.mob-installment-future-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.mob-checkbox-accent {
+    cursor: pointer;
+    width: 16px;
+    height: 16px;
+    accent-color: #4338CA;
+}
+.mob-checkbox-accent--lg {
+    width: 18px;
+    height: 18px;
+}
+.mob-installment-future-label {
+    margin: 0;
+    font-size: 11px;
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--mob-text);
+}
+.mob-paid-toggle-box {
+    background: var(--mob-surface-2, #f1f5f9);
+    padding: 10px 12px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.mob-paid-toggle-label {
+    font-size: 12px;
+    font-weight: 600;
+    margin: 0;
+    cursor: pointer;
+    color: var(--mob-text);
+}
+.mob-bill-actions-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+.mob-btn-flex-1 { flex: 1; }
+.mob-btn-flex-2 { flex: 2; }
+
+/* Settings Sheets & Modals */
+.mob-cat-budgets-scroll {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+.mob-cat-budgets-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.mob-cat-budgets-msg {
+    font-size: 12.5px;
+    color: var(--mob-text-muted);
+    text-align: center;
+}
+.mob-cat-budgets-msg--err {
+    color: var(--mob-danger);
+}
+.mob-cat-budgets-save-btn {
+    margin-top: 6px;
+    width: 100%;
+}
+.mob-sheet-body--scroll {
+    max-height: 76vh;
+    overflow-y: auto;
+}
+.mob-history-title-reset { padding: 0; }
+.mob-history-actions { display: flex; gap: 8px; }
+.mob-history-card { padding: 10px 12px; }
+.mob-history-loading {
+    text-align: center;
+    padding: 16px;
+    font-size: 12px;
+    color: var(--mob-text-muted);
+}
+.mob-sheet-title--danger {
+    color: var(--mob-danger) !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.mob-risk-desc {
+    font-size: 13px;
+    color: var(--mob-text);
+    line-height: 1.5;
+    margin: 0;
+}
+.mob-risk-alert {
+    background: var(--mob-danger-soft);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12px;
+    color: var(--mob-danger);
+    line-height: 1.45;
+}
+.mob-risk-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--mob-text-muted);
+}
+.mob-risk-keyword {
+    color: var(--mob-danger);
+    font-weight: 800;
+    user-select: all;
+}
+.mob-risk-input {
+    width: 100%;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+.mob-risk-actions {
+    display: flex;
+    gap: 10px;
+}
+.mob-risk-cancel-btn {
+    flex: 1;
+    min-height: 44px;
+    justify-content: center;
+}
+.mob-risk-confirm-btn {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 12px;
+    border: none;
+    background: var(--mob-danger);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+.mob-bio-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.7);
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(5px);
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+.mob-bio-modal-card {
+    background: var(--mob-surface, #ffffff);
+    border-radius: 18px;
+    max-width: 380px;
+    width: 100%;
+    padding: 20px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--mob-border, #DBEAFE);
+    text-align: center;
+}
+.mob-bio-modal-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563EB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin: 0 auto 12px auto;
+}
+.mob-bio-modal-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--mob-text, #0f172a);
+    margin: 0 0 8px 0;
+}
+.mob-bio-modal-desc {
+    font-size: 12px;
+    color: var(--mob-text-muted, #64748b);
+    line-height: 1.5;
+    margin: 0 0 16px 0;
+}
+.mob-bio-modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+}
+.mob-bio-modal-btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 42px;
+    text-decoration: none;
+}
+
+/* Dark Theme Overrides para Mobile Modals */
+html[data-theme="dark"] .mob-sheet-kicker,
+body.dark-theme .mob-sheet-kicker,
+html[data-theme="dark"] .mob-yield-eyebrow,
+body.dark-theme .mob-yield-eyebrow,
+html[data-theme="dark"] .mob-val-accent,
+body.dark-theme .mob-val-accent,
+html[data-theme="dark"] .mob-yield-initial-tag,
+body.dark-theme .mob-yield-initial-tag,
+html[data-theme="dark"] .mob-installment-title,
+body.dark-theme .mob-installment-title {
+    color: #93C5FD;
+}
+
+html[data-theme="dark"] .mob-sheet-hint,
+body.dark-theme .mob-sheet-hint {
+    color: #94A3B8;
+}
+
+html[data-theme="dark"] .sheet-input-wrapper--readonly,
+body.dark-theme .sheet-input-wrapper--readonly,
+html[data-theme="dark"] .mob-modal-context-card,
+body.dark-theme .mob-modal-context-card,
+html[data-theme="dark"] .mob-yield-stat-box,
+body.dark-theme .mob-yield-stat-box,
+html[data-theme="dark"] .mob-yield-deposit-form,
+body.dark-theme .mob-yield-deposit-form,
+html[data-theme="dark"] .mob-yield-deposit-item,
+body.dark-theme .mob-yield-deposit-item,
+html[data-theme="dark"] .mob-installment-box,
+body.dark-theme .mob-installment-box {
+    background: var(--bg-subtle, #1A2744);
+    border-color: var(--border-hairline, #223254);
+    color: var(--text-primary, #F1F5F9);
+}
+
+html[data-theme="dark"] .mob-yield-rate-box,
+body.dark-theme .mob-yield-rate-box {
+    background: rgba(59, 130, 246, 0.14);
+    border-color: rgba(96, 165, 250, 0.3);
+}
+
+html[data-theme="dark"] .mob-yield-stat-box--net,
+body.dark-theme .mob-yield-stat-box--net {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(52, 211, 153, 0.3);
+}
+
+html[data-theme="dark"] .mob-yield-stat-value.is-success,
+html[data-theme="dark"] .mob-yield-stat-label.is-success,
+html[data-theme="dark"] .mob-yield-net-gain,
+body.dark-theme .mob-yield-stat-value.is-success,
+body.dark-theme .mob-yield-stat-label.is-success,
+body.dark-theme .mob-yield-net-gain {
+    color: #34D399;
+}
+
+html[data-theme="dark"] .mob-yield-stat-value.is-danger,
+html[data-theme="dark"] .mob-yield-stat-label.is-danger,
+html[data-theme="dark"] .mob-yield-tax,
+html[data-theme="dark"] .mob-yield-del-btn,
+body.dark-theme .mob-yield-stat-value.is-danger,
+body.dark-theme .mob-yield-stat-label.is-danger,
+body.dark-theme .mob-yield-tax,
+body.dark-theme .mob-yield-del-btn {
+    color: #FB7185;
+}
+
+html[data-theme="dark"] .mob-yield-stat-value.is-warning,
+html[data-theme="dark"] .mob-yield-stat-label.is-warning,
+body.dark-theme .mob-yield-stat-value.is-warning,
+body.dark-theme .mob-yield-stat-label.is-warning {
+    color: #FBBF24;
+}
+
+html[data-theme="dark"] .mob-val-danger-warm,
+body.dark-theme .mob-val-danger-warm {
+    color: #FDA4AF;
+}
+
+html[data-theme="dark"] .mob-installment-summary,
+body.dark-theme .mob-installment-summary {
+    background: rgba(37, 99, 235, 0.22);
+    border: 1px solid rgba(96, 165, 250, 0.32);
+    color: #DBEAFE;
+}
+
+html[data-theme="dark"] .mob-paid-toggle-box,
+body.dark-theme .mob-paid-toggle-box {
+    background: var(--bg-subtle, #1A2744);
+    border: 1px solid var(--border-hairline, #223254);
+}
+
+html[data-theme="dark"] .mob-checkbox-accent,
+body.dark-theme .mob-checkbox-accent {
+    accent-color: #3B82F6;
+}
+
+html[data-theme="dark"] .mob-bio-modal-card,
+body.dark-theme .mob-bio-modal-card {
+    background: var(--bg-surface, #131C31);
+    border-color: var(--border-hairline, #223254);
+    color: var(--text-primary, #F1F5F9);
+}
+
+html[data-theme="dark"] .mob-bio-modal-icon,
+body.dark-theme .mob-bio-modal-icon {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60A5FA;
+}

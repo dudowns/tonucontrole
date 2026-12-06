@@ -4292,7 +4292,7 @@ async function openCashFlowModal() {
 
         const [txRes, billsRes] = await Promise.all([
             supabaseClient.from('transactions').select('*').eq('user_id', user.id),
-            supabaseClient.from('bills').select('*').eq('user_id', user.id)
+            supabaseClient.from('transactions').select('*').eq('user_id', user.id).eq('is_bill', true)
         ]);
 
         const txs = txRes.data || [];
