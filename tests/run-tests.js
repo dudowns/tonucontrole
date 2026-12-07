@@ -147,10 +147,26 @@ async function main() {
     console.log('');
 
     // 9. Acessibilidade (Botões Fechar & Focus Trap)
-    console.log('♿ [9/9] Executando Testes de Acessibilidade & Focus Trap...');
+    console.log('♿ [9/10] Executando Testes de Acessibilidade & Focus Trap...');
     const { runA11yFocusTrapTests } = require('./a11y-focus-trap.test');
     const a11yResults = await runA11yFocusTrapTests();
     a11yResults.forEach(r => {
+        totalTests++;
+        if (r.passed) {
+            passedTests++;
+            console.log(`   ✅ PASS: ${r.name}`);
+        } else {
+            failedTests++;
+            console.error(`   ❌ FAIL: ${r.name} - ${r.error}`);
+        }
+    });
+    console.log('');
+
+    // 10. Tutorial Interativo por Tela (12 telas: 6 PC + 6 Mobile)
+    console.log('🎓 [10/10] Executando Testes do Tutorial Interativo por Tela...');
+    const { runTutorialTests } = require('./tutorial.test');
+    const tutorialResults = await runTutorialTests();
+    tutorialResults.forEach(r => {
         totalTests++;
         if (r.passed) {
             passedTests++;

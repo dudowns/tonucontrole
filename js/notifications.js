@@ -666,6 +666,32 @@
         }
     }
 
+    function sanitizeFaIconClass(rawClass, fallback = 'fa-exclamation-triangle') {
+        const cleaned = String(rawClass || '').trim().replace(/^fa[srldb]?\s+/i, '');
+        return /^fa-[a-z0-9-]+$/i.test(cleaned) ? cleaned : fallback;
+    }
+
+    function resolveLogIconClass(item) {
+        if (!item) return 'fa-exclamation-triangle';
+        const isAppUpdateLog = item.type === 'app_update' || item.type === 'app-update';
+        if (isAppUpdateLog) return 'fa-gift';
+
+        const rawIcon = String(item.icon || '').trim();
+        const isImageIcon = rawIcon.startsWith('/') || rawIcon.startsWith('http') || rawIcon.startsWith('icons/');
+        if (rawIcon && !isImageIcon) {
+            const validFa = sanitizeFaIconClass(rawIcon, '');
+            if (validFa) return validFa;
+        }
+
+        if (item.type === 'danger') return 'fa-exclamation-circle';
+        if (item.type === 'bills') return 'fa-file-invoice-dollar';
+        if (item.type === 'dividends_credited') return 'fa-money-bill-wave';
+        if (item.type === 'dividends_upcoming') return 'fa-chart-line';
+        if (item.type === 'goals') return 'fa-bullseye';
+        if (item.type === 'budgets') return 'fa-chart-pie';
+        return 'fa-exclamation-triangle';
+    }
+
     // Render Notification Items inside Dropdown
     function renderNotificationList() {
         // Garantir sincronização dos contadores de abas ("Todas", "Não lidas") e badges
@@ -710,13 +736,14 @@
             const safeActionText = n.actionBtnText ? (typeof sanitizeString === 'function' ? sanitizeString(n.actionBtnText) : n.actionBtnText) : '';
             const safeId = typeof sanitizeString === 'function' ? sanitizeString(n.id || '') : (n.id || '');
             const safeThumb = n.thumbUrl && isSafeUrl(n.thumbUrl) ? n.thumbUrl.trim() : '';
+            const safeIcon = sanitizeFaIconClass(n.icon, isUpdate ? 'fa-gift' : 'fa-exclamation-triangle');
 
             return `
                 <div class="notif-item ${badgeClass} ${isRead ? 'read' : 'unread'}" data-notif-id="${safeId}">
-                    <div class="notif-icon-box ${isUpdate ? 'notif-icon-box--update' : ''}" data-icon-bg="${iconBg}">
+                    <div class="notif-icon-box ${isUpdate ? 'notif-icon-box--update' : ''}" data-icon-bg="${iconBg}" data-fallback-icon="${safeIcon}">
                         ${safeThumb
                             ? `<img class="notif-update-thumb" src="${safeThumb.replace(/"/g, '&quot;')}" alt="Atualização">`
-                            : `<i class="fas ${n.icon || 'fa-info-circle'}"></i>`}
+                            : `<i class="fas ${safeIcon}" aria-hidden="true"></i>`}
                     </div>
                     <div class="notif-item-content">
                         <div class="notif-item-header-row">
@@ -746,6 +773,15 @@
         container.querySelectorAll('.notif-icon-box[data-icon-bg]').forEach(box => {
             if (!box.classList.contains('notif-icon-box--update')) {
                 box.style.backgroundColor = box.dataset.iconBg;
+            }
+            const img = box.querySelector('img.notif-update-thumb');
+            if (img) {
+                img.addEventListener('error', () => {
+                    const fallbackIcon = sanitizeFaIconClass(box.dataset.fallbackIcon, 'fa-exclamation-triangle');
+                    box.classList.remove('notif-icon-box--update');
+                    if (box.dataset.iconBg) box.style.backgroundColor = box.dataset.iconBg;
+                    box.innerHTML = `<i class="fas ${fallbackIcon}" aria-hidden="true"></i>`;
+                }, { once: true });
             }
         });
 
@@ -794,13 +830,14 @@
         const hasValidLink = safeLink !== '#';
         const isUpdateAction = notif.action === 'applyPwaUpdate';
         const safeThumb = notif.thumbUrl && isSafeUrl(notif.thumbUrl) ? notif.thumbUrl.trim() : '';
+        const safeBannerIcon = sanitizeFaIconClass(notif.icon, isUpdate ? 'fa-gift' : 'fa-bell');
 
         banner.innerHTML = `
             <div class="floating-alert-inner ${isUpdate ? 'update-highlight' : (notif.type || 'info')}">
                 <div class="floating-alert-icon">
                     ${safeThumb
                         ? `<img class="floating-alert-thumb" src="${safeThumb.replace(/"/g, '&quot;')}" alt="TonuControle">`
-                        : `<i class="fas ${notif.icon || 'fa-bell'}"></i>`}
+                        : `<i class="fas ${safeBannerIcon}" aria-hidden="true"></i>`}
                 </div>
                 <div class="floating-alert-body">
                     <strong>${safeTitle}</strong>
@@ -1340,14 +1377,17 @@
                             const isAppUpdateLog = item.type === 'app_update' || item.type === 'app-update';
                             const rawIcon = String(item.icon || '');
                             const isImageIcon = rawIcon.startsWith('/') || rawIcon.startsWith('http') || rawIcon.startsWith('icons/');
+                            const resolvedThumb = isAppUpdateLog
+                                ? (isImageIcon ? resolveUpdateAssetPath(rawIcon) : resolveUpdateAssetPath('icons/icon-natal-192x192.png?v=3.3.3'))
+                                : '';
                             notifications.push({
                                 id: notifId,
                                 logId: item.id,
                                 type: isAppUpdateLog ? 'update' : (item.type === 'danger' ? 'danger' : (item.type === 'bills' ? 'warning' : 'info')),
                                 isUpdateHighlight: isAppUpdateLog,
                                 tag: isAppUpdateLog ? 'ATUALIZAÇÃO' : (item.type === 'bills' ? 'Conta' : (item.type === 'dividends_credited' ? 'Provento' : (item.type === 'goals' ? 'Meta' : 'Alerta'))),
-                                icon: isAppUpdateLog ? 'fa-gift' : (!isImageIcon && rawIcon ? rawIcon : (item.type === 'danger' ? 'fa-exclamation-circle' : (item.type === 'bills' ? 'fa-file-invoice-dollar' : 'fa-bell'))),
-                                thumbUrl: isImageIcon ? rawIcon : (isAppUpdateLog ? resolveUpdateAssetPath('icons/icon-natal-192x192.png?v=3.3.3') : ''),
+                                icon: resolveLogIconClass(item),
+                                thumbUrl: resolvedThumb,
                                 title: item.title,
                                 message: item.body,
                                 link: item.url || '#',
@@ -1528,13 +1568,13 @@
                 const safeId = typeof sanitizeString === 'function' ? sanitizeString(String(item.id || '')) : String(item.id || '');
                 const safeUrl = typeof sanitizeString === 'function' ? sanitizeString(String(item.url || '')) : String(item.url || '');
                 const isAppUpdateLog = item.type === 'app_update' || item.type === 'app-update';
-                const icon = isAppUpdateLog ? 'fa-gift' : (item.type === 'danger' ? 'fa-exclamation-circle' : (item.type === 'bills' ? 'fa-file-invoice-dollar' : (item.type === 'dividends_credited' ? 'fa-money-bill-wave' : (item.type === 'goals' ? 'fa-bullseye' : 'fa-bell'))));
+                const icon = resolveLogIconClass(item);
                 const iconColor = isAppUpdateLog ? '#DC2626' : (item.type === 'danger' ? '#FF7675' : (item.type === 'bills' ? '#E17055' : (item.type === 'dividends_credited' ? '#00B894' : '#4338CA')));
 
                 return `
                     <div class="notif-history-item" data-history-id="${safeId}" data-history-url="${safeUrl}" data-unread="${isUnread ? '1' : '0'}" data-icon-color="${iconColor}">
                         <div class="notif-hist-icon-box">
-                            <i class="fas ${icon} notif-hist-icon"></i>
+                            <i class="fas ${icon} notif-hist-icon" aria-hidden="true"></i>
                         </div>
                         <div class="notif-hist-body">
                             <div class="notif-hist-top">

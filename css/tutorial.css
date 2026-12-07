@@ -1,0 +1,687 @@
+/* ============================================
+   TONUCONTROLE - TUTORIAL INTERATIVO POR TELA
+   Suporta Light Mode, Dark Mode, Desktop & Mobile
+   ============================================ */
+
+/* Botão discreto de ajuda (?) na topbar (Desktop & Mobile) */
+.tutorial-help-btn {
+    position: relative;
+    background: var(--bg-surface, #FFFFFF);
+    border: 1px solid var(--border-hairline, #E7ECF4);
+    color: var(--text-secondary, #5D667E);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-card, 0 2px 10px rgba(24, 34, 68, 0.035));
+    transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.16s ease,
+                color 0.16s ease,
+                background-color 0.16s ease;
+}
+
+.mobile-topbar .topbar-actions .tutorial-help-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+}
+
+.tutorial-help-btn:hover {
+    background: var(--bg-surface, #FFFFFF);
+    border-color: var(--accent-royal, #2563EB);
+    color: var(--accent-royal, #2563EB);
+    transform: translateY(-1px);
+}
+
+.tutorial-help-btn:focus-visible {
+    outline: 2px solid var(--accent-royal, #2563EB);
+    outline-offset: 2px;
+}
+
+.tutorial-help-dot {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-royal, #2563EB);
+    border: 1.5px solid var(--bg-surface, #FFFFFF);
+    pointer-events: none;
+}
+
+.tutorial-help-btn.is-seen .tutorial-help-dot {
+    display: none;
+}
+
+/* Backdrop & Spotlight */
+.tonu-tutorial-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 99980;
+    background: transparent;
+    pointer-events: auto;
+}
+
+.tonu-tutorial-backdrop.is-dimmed {
+    background: rgba(15, 23, 42, 0.62);
+}
+
+.tonu-tutorial-spotlight {
+    position: fixed;
+    z-index: 99982;
+    pointer-events: none;
+    border-radius: 14px;
+    border: 2px solid #3B82F6;
+    box-shadow:
+        0 0 0 9999px rgba(15, 23, 42, 0.62),
+        0 0 0 5px rgba(59, 130, 246, 0.24),
+        0 12px 32px rgba(15, 23, 42, 0.32);
+    transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tonu-tutorial-spotlight.hidden {
+    display: none;
+}
+
+/* Card Flutuante do Passo Atual */
+.tonu-tutorial-card {
+    position: fixed;
+    z-index: 99990;
+    width: min(392px, calc(100vw - 24px));
+    background: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 18px 20px 16px;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.08);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.tonu-tutorial-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.tonu-tutorial-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2563EB;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+}
+
+.tonu-tutorial-close {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tonu-tutorial-close:hover {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+    color: #1D4ED8;
+}
+
+.tonu-tutorial-title {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.3;
+    text-wrap: balance;
+}
+
+.tonu-tutorial-desc {
+    margin: 0 0 14px;
+    font-size: 13.75px;
+    line-height: 1.55;
+    color: #475569;
+}
+
+.tonu-tutorial-progress-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: #E2E8F0;
+    overflow: hidden;
+    margin-bottom: 14px;
+}
+
+.tonu-tutorial-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1D4ED8, #3B82F6);
+    transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tonu-tutorial-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.tonu-tutorial-link-btn {
+    background: transparent;
+    border: none;
+    padding: 8px 4px;
+    min-height: 40px;
+    color: #2563EB;
+    font-size: 12.75px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+    border-radius: 8px;
+}
+
+.tonu-tutorial-link-btn:hover {
+    color: #1D4ED8;
+    text-decoration: underline;
+}
+
+.tonu-tutorial-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.tonu-tutorial-btn {
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.tonu-tutorial-btn-secondary {
+    background: #F8FAFC;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+}
+
+.tonu-tutorial-btn-secondary:hover {
+    background: #F1F5F9;
+    border-color: #94A3B8;
+}
+
+.tonu-tutorial-btn-primary {
+    background: linear-gradient(135deg, #1E40AF 0%, #2563EB 100%);
+    color: #FFFFFF;
+    border: 1px solid transparent;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.tonu-tutorial-btn-primary:hover {
+    filter: brightness(1.06);
+}
+
+/* Central de Tutoriais (Todas as 6 Telas) */
+.tonu-tutorial-hub-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99995;
+    background: rgba(15, 23, 42, 0.64);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.tonu-tutorial-hub {
+    width: min(740px, 100%);
+    max-height: min(86vh, 720px);
+    background: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #E2E8F0;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.tonu-tutorial-hub-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.tonu-tutorial-hub-kicker {
+    font-size: 12px;
+    font-weight: 600;
+    color: #2563EB;
+    margin-bottom: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.tonu-tutorial-hub-title {
+    margin: 0 0 4px;
+    font-size: 19px;
+    font-weight: 700;
+    color: #0F172A;
+    text-wrap: balance;
+}
+
+.tonu-tutorial-hub-subtitle {
+    margin: 0;
+    font-size: 13.5px;
+    color: #475569;
+    line-height: 1.45;
+}
+
+.tonu-tutorial-hub-body {
+    padding: 18px 22px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.tonu-tutorial-screen-card {
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    border-radius: 14px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.tonu-tutorial-screen-card.is-current {
+    border-color: #2563EB;
+    background: #EFF6FF;
+}
+
+.tonu-tutorial-screen-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.tonu-tutorial-screen-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    color: #2563EB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.tonu-tutorial-screen-card.is-current .tonu-tutorial-screen-icon {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+}
+
+.tonu-tutorial-screen-info h4 {
+    margin: 0 0 2px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.tonu-tutorial-screen-meta {
+    font-size: 12px;
+    color: #64748B;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.tonu-tutorial-screen-meta .is-done-text {
+    color: #16A34A;
+    font-weight: 600;
+}
+
+.tonu-tutorial-screen-summary {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #475569;
+}
+
+.tonu-tutorial-screen-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.tonu-tutorial-hub-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 22px;
+    border-top: 1px solid #E2E8F0;
+    background: #F8FAFC;
+}
+
+.tonu-tutorial-hub-note {
+    font-size: 12.5px;
+    color: #64748B;
+}
+
+/* ============================================
+   DARK MODE (body.dark-theme / html.dark-theme)
+   ============================================ */
+body.dark-theme .tutorial-help-btn,
+html.dark-theme .tutorial-help-btn,
+[data-theme="dark"] .tutorial-help-btn {
+    background: var(--bg-surface, #131C31);
+    border-color: var(--border-hairline, #223254);
+    color: var(--text-secondary, #CBD5E1);
+}
+
+body.dark-theme .tutorial-help-btn:hover,
+html.dark-theme .tutorial-help-btn:hover,
+[data-theme="dark"] .tutorial-help-btn:hover {
+    background: var(--bg-subtle, #1A2744);
+    border-color: #60A5FA;
+    color: #93C5FD;
+}
+
+body.dark-theme .tutorial-help-dot,
+html.dark-theme .tutorial-help-dot,
+[data-theme="dark"] .tutorial-help-dot {
+    background: #60A5FA;
+    border-color: #131C31;
+}
+
+body.dark-theme .tonu-tutorial-backdrop.is-dimmed,
+html.dark-theme .tonu-tutorial-backdrop.is-dimmed,
+[data-theme="dark"] .tonu-tutorial-backdrop.is-dimmed {
+    background: rgba(2, 6, 23, 0.78);
+}
+
+body.dark-theme .tonu-tutorial-spotlight,
+html.dark-theme .tonu-tutorial-spotlight,
+[data-theme="dark"] .tonu-tutorial-spotlight {
+    border-color: #60A5FA;
+    box-shadow:
+        0 0 0 9999px rgba(2, 6, 23, 0.78),
+        0 0 0 5px rgba(96, 165, 250, 0.28),
+        0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+body.dark-theme .tonu-tutorial-card,
+html.dark-theme .tonu-tutorial-card,
+[data-theme="dark"] .tonu-tutorial-card {
+    background: #131C31;
+    color: #F1F5F9;
+    border-color: #223254;
+    box-shadow: 0 24px 52px rgba(0, 0, 0, 0.55);
+}
+
+body.dark-theme .tonu-tutorial-kicker,
+html.dark-theme .tonu-tutorial-kicker,
+[data-theme="dark"] .tonu-tutorial-kicker {
+    color: #93C5FD;
+}
+
+body.dark-theme .tonu-tutorial-close,
+html.dark-theme .tonu-tutorial-close,
+[data-theme="dark"] .tonu-tutorial-close {
+    background: #1A2744;
+    border-color: #2A3C63;
+    color: #CBD5E1;
+}
+
+body.dark-theme .tonu-tutorial-close:hover,
+html.dark-theme .tonu-tutorial-close:hover,
+[data-theme="dark"] .tonu-tutorial-close:hover {
+    background: #223254;
+    border-color: #60A5FA;
+    color: #FFFFFF;
+}
+
+body.dark-theme .tonu-tutorial-title,
+html.dark-theme .tonu-tutorial-title,
+[data-theme="dark"] .tonu-tutorial-title {
+    color: #F8FAFC;
+    letter-spacing: 0.01em;
+}
+
+body.dark-theme .tonu-tutorial-desc,
+html.dark-theme .tonu-tutorial-desc,
+[data-theme="dark"] .tonu-tutorial-desc {
+    color: #CBD5E1;
+}
+
+body.dark-theme .tonu-tutorial-progress-track,
+html.dark-theme .tonu-tutorial-progress-track,
+[data-theme="dark"] .tonu-tutorial-progress-track {
+    background: #223254;
+}
+
+body.dark-theme .tonu-tutorial-link-btn,
+html.dark-theme .tonu-tutorial-link-btn,
+[data-theme="dark"] .tonu-tutorial-link-btn {
+    color: #93C5FD;
+}
+
+body.dark-theme .tonu-tutorial-btn-secondary,
+html.dark-theme .tonu-tutorial-btn-secondary,
+[data-theme="dark"] .tonu-tutorial-btn-secondary {
+    background: #1A2744;
+    color: #E2E8F0;
+    border-color: #2A3C63;
+}
+
+body.dark-theme .tonu-tutorial-btn-secondary:hover,
+html.dark-theme .tonu-tutorial-btn-secondary:hover,
+[data-theme="dark"] .tonu-tutorial-btn-secondary:hover {
+    background: #223254;
+    border-color: #60A5FA;
+}
+
+body.dark-theme .tonu-tutorial-hub,
+html.dark-theme .tonu-tutorial-hub,
+[data-theme="dark"] .tonu-tutorial-hub {
+    background: #131C31;
+    color: #F1F5F9;
+    border-color: #223254;
+}
+
+body.dark-theme .tonu-tutorial-hub-header,
+html.dark-theme .tonu-tutorial-hub-header,
+[data-theme="dark"] .tonu-tutorial-hub-header {
+    border-bottom-color: #223254;
+}
+
+body.dark-theme .tonu-tutorial-hub-kicker,
+html.dark-theme .tonu-tutorial-hub-kicker,
+[data-theme="dark"] .tonu-tutorial-hub-kicker {
+    color: #93C5FD;
+}
+
+body.dark-theme .tonu-tutorial-hub-title,
+html.dark-theme .tonu-tutorial-hub-title,
+[data-theme="dark"] .tonu-tutorial-hub-title {
+    color: #F8FAFC;
+}
+
+body.dark-theme .tonu-tutorial-hub-subtitle,
+html.dark-theme .tonu-tutorial-hub-subtitle,
+[data-theme="dark"] .tonu-tutorial-hub-subtitle {
+    color: #CBD5E1;
+}
+
+body.dark-theme .tonu-tutorial-screen-card,
+html.dark-theme .tonu-tutorial-screen-card,
+[data-theme="dark"] .tonu-tutorial-screen-card {
+    background: #16223B;
+    border-color: #223254;
+}
+
+body.dark-theme .tonu-tutorial-screen-card.is-current,
+html.dark-theme .tonu-tutorial-screen-card.is-current,
+[data-theme="dark"] .tonu-tutorial-screen-card.is-current {
+    background: #1A2744;
+    border-color: #60A5FA;
+}
+
+body.dark-theme .tonu-tutorial-screen-icon,
+html.dark-theme .tonu-tutorial-screen-icon,
+[data-theme="dark"] .tonu-tutorial-screen-icon {
+    background: #0F172A;
+    border-color: #223254;
+    color: #93C5FD;
+}
+
+body.dark-theme .tonu-tutorial-screen-info h4,
+html.dark-theme .tonu-tutorial-screen-info h4,
+[data-theme="dark"] .tonu-tutorial-screen-info h4 {
+    color: #F8FAFC;
+}
+
+body.dark-theme .tonu-tutorial-screen-meta,
+html.dark-theme .tonu-tutorial-screen-meta,
+[data-theme="dark"] .tonu-tutorial-screen-meta {
+    color: #94A3B8;
+}
+
+body.dark-theme .tonu-tutorial-screen-meta .is-done-text,
+html.dark-theme .tonu-tutorial-screen-meta .is-done-text,
+[data-theme="dark"] .tonu-tutorial-screen-meta .is-done-text {
+    color: #34D399;
+}
+
+body.dark-theme .tonu-tutorial-screen-summary,
+html.dark-theme .tonu-tutorial-screen-summary,
+[data-theme="dark"] .tonu-tutorial-screen-summary {
+    color: #CBD5E1;
+}
+
+body.dark-theme .tonu-tutorial-hub-footer,
+html.dark-theme .tonu-tutorial-hub-footer,
+[data-theme="dark"] .tonu-tutorial-hub-footer {
+    background: #0F172A;
+    border-top-color: #223254;
+}
+
+body.dark-theme .tonu-tutorial-hub-note,
+html.dark-theme .tonu-tutorial-hub-note,
+[data-theme="dark"] .tonu-tutorial-hub-note {
+    color: #94A3B8;
+}
+
+/* ============================================
+   RESPONSIVO / MOBILE TOUCH-FIRST
+   ============================================ */
+@media (max-width: 768px) {
+    .tonu-tutorial-card {
+        width: calc(100vw - 24px);
+        left: 12px !important;
+        right: 12px !important;
+        padding: 16px 16px 14px;
+        border-radius: 18px;
+    }
+
+    .tonu-tutorial-card.is-docked-bottom {
+        top: auto !important;
+        bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .tonu-tutorial-card.is-docked-top {
+        bottom: auto !important;
+        top: calc(74px + env(safe-area-inset-top, 0px)) !important;
+    }
+
+    .tonu-tutorial-btn,
+    .tonu-tutorial-link-btn {
+        min-height: 44px;
+    }
+
+    .tonu-tutorial-hub-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .tonu-tutorial-hub {
+        width: 100%;
+        max-height: 88vh;
+        border-radius: 22px 22px 0 0;
+    }
+
+    .tonu-tutorial-hub-body {
+        grid-template-columns: 1fr;
+        padding: 16px;
+    }
+
+    .tonu-tutorial-hub-header {
+        padding: 18px 16px 14px;
+    }
+
+    .tonu-tutorial-hub-footer {
+        padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tonu-tutorial-spotlight,
+    .tonu-tutorial-progress-fill,
+    .tutorial-help-btn {
+        transition: none !important;
+    }
+}
