@@ -37,8 +37,9 @@ function extractSelectorsTokenPresence(html, selector) {
     });
 }
 
-function createTutorialTestEnv({ pathname = '/pages/dashboard.html', search = '' } = {}) {
+function createTutorialTestEnv({ pathname = '/pages/dashboard.html', search = '', seenKeys = [] } = {}) {
     const storageMap = new Map();
+    seenKeys.forEach((k) => storageMap.set(`tonu_tutorial_seen_${k}`, 'true'));
     const docListeners = new Map();
     const winListeners = new Map();
 
@@ -308,7 +309,7 @@ async function runTutorialTests() {
     }
 
     await test('Catálogo cobre todas as 12 telas (6 Desktop + 6 Mobile) com passos válidos', async () => {
-        const { api } = createTutorialTestEnv();
+        const { api } = createTutorialTestEnv({ seenKeys: ['desktop:dashboard'] });
         const catalog = api.getCatalog();
         const expectedScreens = ['dashboard', 'transactions', 'bills', 'goals', 'investments', 'settings'];
 
@@ -327,7 +328,7 @@ async function runTutorialTests() {
     });
 
     await test('Todas as 12 páginas HTML carregam tutorial.css/js e contêm todos os alvos mapeados', async () => {
-        const { api } = createTutorialTestEnv();
+        const { api } = createTutorialTestEnv({ seenKeys: ['desktop:dashboard'] });
         const catalog = api.getCatalog();
         const pageMap = {
             'desktop:dashboard': 'pages/dashboard.html',
@@ -358,22 +359,26 @@ async function runTutorialTests() {
         }
     });
 
-    await test('Fluxo por tela: botão ? injeta no topo, avança, volta e salva conclusão em localStorage', async () => {
+    await test('Primeiro acesso é automático e obrigatório (sem clicar no ?), concluindo ao final', async () => {
         const { api, document, storageMap } = createTutorialTestEnv({ pathname: '/pages/dashboard.html' });
 
-        const helpBtn = document.getElementById('tutorialHelpBtn');
-        assert.ok(helpBtn, 'Botão #tutorialHelpBtn deve ser injetado automaticamente em .topbar-actions');
-        assert.strictEqual(helpBtn.getAttribute('aria-label'), 'Abrir tutorial desta tela');
-
-        assert.strictEqual(api.start(), true);
+        // Deve abrir sozinho sem clicar no botão ?
+        assert.strictEqual(api.getState().isOpen, true, 'Primeiro acesso deve abrir automaticamente');
+        assert.strictEqual(api.getState().mandatory, true, 'Primeiro acesso deve estar em modo obrigatório');
         assert.strictEqual(api.getState().screenKey, 'desktop:dashboard');
         assert.strictEqual(api.getState().stepIndex, 0);
-        assert.strictEqual(document.getElementById('tonuTutorialKicker').textContent, 'Dashboard · Passo 1 de 6');
+        assert.ok(
+            document.getElementById('tonuTutorialKicker').textContent.includes('Primeiro acesso'),
+            'Kicker deve indicar Primeiro acesso'
+        );
+
+        // Tentativas de fechar com Escape ou close() não devem pular o primeiro acesso obrigatório
+        document.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
+        assert.strictEqual(api.getState().isOpen, true, 'ESC não deve cancelar primeiro acesso obrigatório');
+        assert.strictEqual(api.close(), false, 'close() sem conclusão não deve fechar primeiro acesso obrigatório');
 
         api.next();
         assert.strictEqual(api.getState().stepIndex, 1);
-        assert.strictEqual(document.getElementById('tonuTutorialKicker').textContent, 'Dashboard · Passo 2 de 6');
-
         api.prev();
         assert.strictEqual(api.getState().stepIndex, 0);
 
@@ -382,14 +387,31 @@ async function runTutorialTests() {
             api.next();
         }
         assert.strictEqual(api.getState().isOpen, false);
+        assert.strictEqual(api.getState().mandatory, false);
         assert.strictEqual(storageMap.get('tonu_tutorial_seen_desktop:dashboard'), 'true');
-        assert.ok(helpBtn.classList.contains('is-seen'), 'Botão ? deve marcar estado concluído após terminar a tela');
+
+        const helpBtn = document.getElementById('tutorialHelpBtn');
+        assert.ok(helpBtn && helpBtn.classList.contains('is-seen'), 'Botão ? deve marcar estado concluído após terminar a tela');
     });
 
-    await test('Central de Tutoriais lista 6 telas por plataforma e navega via ?tutorial=1 com suporte a ESC', async () => {
-        const { api, document, window } = createTutorialTestEnv({ pathname: '/pages/mobile/goals.html' });
+    await test('Acessos seguintes não abrem sozinhos, permitem abrir pelo ? e fechar na Central / ESC', async () => {
+        const { api, document, window } = createTutorialTestEnv({
+            pathname: '/pages/mobile/goals.html',
+            seenKeys: ['mobile:goals', 'desktop:bills']
+        });
 
+        assert.strictEqual(api.getState().isOpen, false, 'Tela já concluída não deve reabrir automaticamente');
         assert.strictEqual(api.detectContext().key, 'mobile:goals');
+
+        const helpBtn = document.getElementById('tutorialHelpBtn');
+        assert.ok(helpBtn, 'Botão #tutorialHelpBtn deve existir na topbar');
+        helpBtn.click();
+        assert.strictEqual(api.getState().isOpen, true, 'Clique no ? deve reabrir o tutorial');
+        assert.strictEqual(api.getState().mandatory, false, 'Reabertura manual não é obrigatória');
+
+        document.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
+        assert.strictEqual(api.getState().isOpen, false, 'ESC deve fechar tutorial reaberto manualmente');
+
         assert.strictEqual(api.openHub(), true);
         assert.strictEqual(api.getState().hubOpen, true);
 
@@ -399,9 +421,14 @@ async function runTutorialTests() {
         document.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
         assert.strictEqual(api.getState().hubOpen, false, 'Tecla Escape deve fechar a Central de Tutoriais');
 
-        // Simula abertura via ?tutorial=1 ao navegar para outra tela
-        const envAuto = createTutorialTestEnv({ pathname: '/pages/bills.html', search: '?tutorial=1' });
+        // Simula abertura via ?tutorial=1 em tela já vista
+        const envAuto = createTutorialTestEnv({
+            pathname: '/pages/bills.html',
+            search: '?tutorial=1',
+            seenKeys: ['desktop:bills']
+        });
         assert.strictEqual(envAuto.api.getState().isOpen, true);
+        assert.strictEqual(envAuto.api.getState().mandatory, false);
         assert.strictEqual(envAuto.api.getState().screenKey, 'desktop:bills');
         assert.strictEqual(envAuto.window.location.search, '', 'Parâmetro ?tutorial=1 deve ser limpo da URL após iniciar');
     });

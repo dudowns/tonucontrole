@@ -189,6 +189,11 @@
     flex-wrap: wrap;
 }
 
+.tonu-tutorial-card.is-mandatory .tonu-tutorial-close,
+.tonu-tutorial-card.is-mandatory .tonu-tutorial-link-btn {
+    display: none;
+}
+
 .tonu-tutorial-link-btn {
     background: transparent;
     border: none;

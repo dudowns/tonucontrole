@@ -499,6 +499,7 @@
     var activeState = {
         isOpen: false,
         hubOpen: false,
+        mandatory: false,
         screenKey: null,
         stepIndex: 0,
         lastTrigger: null,
@@ -713,6 +714,7 @@
             var backdrop = document.createElement('div');
             backdrop.className = 'tonu-tutorial-backdrop';
             backdrop.addEventListener('click', function () {
+                if (activeState.mandatory) return;
                 close();
             });
             document.body.appendChild(backdrop);
@@ -796,7 +798,18 @@
         var prevBtn = document.getElementById('tonuTutorialPrevBtn');
         var nextBtn = document.getElementById('tonuTutorialNextBtn');
 
-        if (kickerEl) kickerEl.textContent = spec.title + ' · Passo ' + (idx + 1) + ' de ' + total;
+        if (activeState.cardEl) {
+            if (activeState.mandatory) {
+                activeState.cardEl.classList.add('is-mandatory');
+            } else {
+                activeState.cardEl.classList.remove('is-mandatory');
+            }
+        }
+
+        if (kickerEl) {
+            kickerEl.textContent = spec.title + ' · Passo ' + (idx + 1) + ' de ' + total +
+                (activeState.mandatory ? ' · Primeiro acesso' : '');
+        }
         if (titleEl) titleEl.textContent = step.title;
         if (descEl) descEl.textContent = step.description;
         if (fillEl) fillEl.style.width = Math.round(((idx + 1) / total) * 100) + '%';
@@ -830,8 +843,9 @@
         }, 260);
     }
 
-    function start(screenKeyOrId, startIndex) {
+    function start(screenKeyOrId, startIndex, options) {
         var ctx = detectContext();
+        var opts = options || {};
         var resolvedKey = ctx.key;
 
         if (typeof screenKeyOrId === 'string' && screenKeyOrId.trim()) {
@@ -851,6 +865,7 @@
         }
 
         activeState.screenKey = resolvedKey;
+        activeState.mandatory = opts.mandatory === true;
         activeState.stepIndex = Number.isFinite(Number(startIndex)) ? Math.max(0, Number(startIndex)) : 0;
         activeState.isOpen = true;
 
@@ -867,11 +882,11 @@
     function next() {
         if (!activeState.isOpen) return false;
         var spec = SCREEN_CATALOG[activeState.screenKey];
-        if (!spec) return close();
+        if (!spec) return close({ force: true });
 
         if (activeState.stepIndex >= spec.steps.length - 1) {
             markScreenSeen(activeState.screenKey);
-            return close({ completed: true });
+            return close({ completed: true, force: true });
         }
 
         activeState.stepIndex += 1;
@@ -890,10 +905,15 @@
     function close(options) {
         var opts = options || {};
         var wasOpen = activeState.isOpen;
+        if (activeState.mandatory && !opts.completed && !opts.force) {
+            return false;
+        }
+
         var cardRef = activeState.cardEl;
         var openerRef = activeState.lastTrigger;
 
         activeState.isOpen = false;
+        activeState.mandatory = false;
         if (opts.completed && activeState.screenKey) {
             markScreenSeen(activeState.screenKey);
         }
@@ -1191,6 +1211,7 @@
             if (typeof e.preventDefault === 'function') e.preventDefault();
             closeHub();
         } else if (activeState.isOpen) {
+            if (activeState.mandatory) return;
             if (typeof e.preventDefault === 'function') e.preventDefault();
             close();
         }
@@ -1204,23 +1225,53 @@
         positionSpotlightAndCard(resolveStepTarget(step));
     }
 
-    function checkAutoStartParam() {
-        if (typeof window === 'undefined' || !window.location) return false;
-        try {
-            var params = new URLSearchParams(window.location.search || '');
-            if (params.get('tutorial') === '1') {
-                params.delete('tutorial');
-                if (window.history && typeof window.history.replaceState === 'function') {
-                    var cleanSearch = params.toString();
-                    var newUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + (window.location.hash || '');
-                    window.history.replaceState({}, document.title, newUrl);
-                }
-                setTimeout(function () {
-                    start(detectContext().key, 0);
-                }, 120);
-                return true;
+    function isUiBlockedBySecurityOrTransition() {
+        if (typeof document === 'undefined') return false;
+        var pinOverlay = document.querySelector('#pinLockOverlay, .pin-lock-overlay');
+        if (pinOverlay && isElementVisibleForTour(pinOverlay)) return true;
+        if (document.body && document.body.classList && document.body.classList.contains('post-login-pending')) {
+            return true;
+        }
+        return false;
+    }
+
+    function scheduleAutoStart(screenKey, mandatory, attempt) {
+        var tries = Number(attempt) || 0;
+        var delay = tries === 0 ? 320 : 500;
+        setTimeout(function () {
+            if (activeState.isOpen || activeState.hubOpen) return;
+            if (isUiBlockedBySecurityOrTransition() && tries < 24) {
+                scheduleAutoStart(screenKey, mandatory, tries + 1);
+                return;
             }
-        } catch (_) {}
+            start(screenKey, 0, { mandatory: mandatory });
+        }, delay);
+    }
+
+    function checkAutoStartParam() {
+        var ctx = detectContext();
+        var hasTutorialParam = false;
+
+        if (typeof window !== 'undefined' && window.location) {
+            try {
+                var params = new URLSearchParams(window.location.search || '');
+                if (params.get('tutorial') === '1') {
+                    hasTutorialParam = true;
+                    params.delete('tutorial');
+                    if (window.history && typeof window.history.replaceState === 'function') {
+                        var cleanSearch = params.toString();
+                        var newUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + (window.location.hash || '');
+                        window.history.replaceState({}, document.title, newUrl);
+                    }
+                }
+            } catch (_) {}
+        }
+
+        var isFirstAccess = !isScreenSeen(ctx.key);
+        if (isFirstAccess || hasTutorialParam) {
+            scheduleAutoStart(ctx.key, isFirstAccess, 0);
+            return true;
+        }
         return false;
     }
 
@@ -1251,14 +1302,16 @@
         return {
             isOpen: activeState.isOpen,
             hubOpen: activeState.hubOpen,
+            mandatory: activeState.mandatory,
             screenKey: activeState.screenKey,
             stepIndex: activeState.stepIndex
         };
     }
 
     function resetStateForTests() {
-        close({ restoreFocus: false });
+        close({ restoreFocus: false, force: true });
         closeHub();
+        activeState.mandatory = false;
         activeState.screenKey = null;
         activeState.stepIndex = 0;
         activeState.lastTrigger = null;
