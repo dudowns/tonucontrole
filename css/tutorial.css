@@ -3,63 +3,6 @@
    Suporta Light Mode, Dark Mode, Desktop & Mobile
    ============================================ */
 
-/* Botão discreto de ajuda (?) na topbar (Desktop & Mobile) */
-.tutorial-help-btn {
-    position: relative;
-    background: var(--bg-surface, #FFFFFF);
-    border: 1px solid var(--border-hairline, #E7ECF4);
-    color: var(--text-secondary, #5D667E);
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    cursor: pointer;
-    outline: none;
-    flex-shrink: 0;
-    box-shadow: var(--shadow-card, 0 2px 10px rgba(24, 34, 68, 0.035));
-    transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.16s ease,
-                color 0.16s ease,
-                background-color 0.16s ease;
-}
-
-.mobile-topbar .topbar-actions .tutorial-help-btn {
-    width: 34px;
-    height: 34px;
-    font-size: 14px;
-}
-
-.tutorial-help-btn:hover {
-    background: var(--bg-surface, #FFFFFF);
-    border-color: var(--accent-royal, #2563EB);
-    color: var(--accent-royal, #2563EB);
-    transform: translateY(-1px);
-}
-
-.tutorial-help-btn:focus-visible {
-    outline: 2px solid var(--accent-royal, #2563EB);
-    outline-offset: 2px;
-}
-
-.tutorial-help-dot {
-    position: absolute;
-    top: -1px;
-    right: -1px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--accent-royal, #2563EB);
-    border: 1.5px solid var(--bg-surface, #FFFFFF);
-    pointer-events: none;
-}
-
-.tutorial-help-btn.is-seen .tutorial-help-dot {
-    display: none;
-}
-
 /* Backdrop & Spotlight */
 .tonu-tutorial-backdrop {
     position: fixed;
@@ -429,28 +372,6 @@
 /* ============================================
    DARK MODE (body.dark-theme / html.dark-theme)
    ============================================ */
-body.dark-theme .tutorial-help-btn,
-html.dark-theme .tutorial-help-btn,
-[data-theme="dark"] .tutorial-help-btn {
-    background: var(--bg-surface, #131C31);
-    border-color: var(--border-hairline, #223254);
-    color: var(--text-secondary, #CBD5E1);
-}
-
-body.dark-theme .tutorial-help-btn:hover,
-html.dark-theme .tutorial-help-btn:hover,
-[data-theme="dark"] .tutorial-help-btn:hover {
-    background: var(--bg-subtle, #1A2744);
-    border-color: #60A5FA;
-    color: #93C5FD;
-}
-
-body.dark-theme .tutorial-help-dot,
-html.dark-theme .tutorial-help-dot,
-[data-theme="dark"] .tutorial-help-dot {
-    background: #60A5FA;
-    border-color: #131C31;
-}
 
 body.dark-theme .tonu-tutorial-backdrop.is-dimmed,
 html.dark-theme .tonu-tutorial-backdrop.is-dimmed,
@@ -685,8 +606,7 @@ html.dark-theme .tonu-tutorial-hub-note,
 
 @media (prefers-reduced-motion: reduce) {
     .tonu-tutorial-spotlight,
-    .tonu-tutorial-progress-fill,
-    .tutorial-help-btn {
+    .tonu-tutorial-progress-fill {
         transition: none !important;
     }
 }

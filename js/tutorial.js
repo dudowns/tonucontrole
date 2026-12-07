@@ -474,8 +474,8 @@
                 },
                 {
                     target: ['section[aria-label="Preferências e Visual"]'],
-                    title: 'Tema Escuro, Moeda e Menu',
-                    description: 'Ative o Modo Escuro, mude a moeda, oculte saldos por padrão ou alterne o menu inferior entre nomes e apenas ícones.'
+                    title: 'Tema Escuro, Moeda e Tutoriais',
+                    description: 'Ative o Modo Escuro, mude a moeda, oculte saldos ou abra os tutoriais das telas sempre que precisar rever algum recurso.'
                 },
                 {
                     target: ['section[aria-label="Finanças e Limites"]'],
@@ -488,9 +488,9 @@
                     description: 'Ative lembretes Push, senha PIN de 4 dígitos, Biometria (Face ID / Digital) e autenticação em 2 etapas.'
                 },
                 {
-                    target: ['section[aria-label="Dados, Aplicativo e Sessão"]'],
-                    title: 'Backup, Sincronização e Tutoriais',
-                    description: 'Sincronize com a nuvem, faça backup JSON, instale o PWA ou abra os tutoriais de todas as telas a qualquer momento.'
+                    target: ['section[aria-label="Dados e Aplicativo"]', '#section-data-mobile'],
+                    title: 'Backup, Sincronização e Cache',
+                    description: 'Sincronize com a nuvem, faça backup em JSON, instale o PWA, acesse a versão PC ou limpe o cache local quando precisar.'
                 }
             ]
         }
@@ -556,7 +556,6 @@
         try {
             storage.setItem(STORAGE_PREFIX + screenKey, 'true');
         } catch (_) {}
-        syncHelpButtonState();
     }
 
     function resetProgress() {
@@ -568,7 +567,6 @@
                 storage.removeItem(STORAGE_PREFIX + keys[i]);
             } catch (_) {}
         }
-        syncHelpButtonState();
     }
 
     function getScreens(platform) {
@@ -861,7 +859,7 @@
         if (activeState.hubOpen) closeHub();
 
         if (!activeState.lastTrigger && typeof document !== 'undefined') {
-            activeState.lastTrigger = document.getElementById('tutorialHelpBtn') || document.activeElement;
+            activeState.lastTrigger = document.activeElement;
         }
 
         activeState.screenKey = resolvedKey;
@@ -988,7 +986,7 @@
         var ctx = detectContext();
         var screens = getScreens(ctx.platform);
         var completedCount = screens.filter(function (s) { return s.seen; }).length;
-        var opener = document.activeElement || document.getElementById('tutorialHelpBtn');
+        var opener = document.activeElement;
 
         var overlay = document.createElement('div');
         overlay.className = 'tonu-tutorial-hub-overlay active';
@@ -1109,7 +1107,7 @@
 
         var note = document.createElement('span');
         note.className = 'tonu-tutorial-hub-note';
-        note.textContent = 'Dica: você pode rever o guia desta tela pelo botão ? no topo.';
+        note.textContent = 'Dica: você pode rever o guia de qualquer tela aqui em Configurações.';
 
         var resetBtn = document.createElement('button');
         resetBtn.type = 'button';
@@ -1136,60 +1134,13 @@
         return true;
     }
 
-    function syncHelpButtonState() {
-        if (typeof document === 'undefined') return;
-        var btn = document.getElementById('tutorialHelpBtn');
-        if (!btn) return;
-        var ctx = detectContext();
-        if (isScreenSeen(ctx.key)) {
-            btn.classList.add('is-seen');
-        } else {
-            btn.classList.remove('is-seen');
-        }
-    }
-
-    function injectTopbarButton() {
+    function removeTopbarHelpButton() {
         if (typeof document === 'undefined') return null;
         var existing = document.getElementById('tutorialHelpBtn');
-        if (existing) {
-            syncHelpButtonState();
-            return existing;
+        if (existing && existing.parentNode) {
+            existing.parentNode.removeChild(existing);
         }
-
-        var topbarActions = document.querySelector('.topbar-actions');
-        if (!topbarActions) return null;
-
-        var ctx = detectContext();
-        var spec = SCREEN_CATALOG[ctx.key];
-        var isMobile = ctx.platform === 'mobile';
-
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'tutorialHelpBtn';
-        btn.className = isMobile ? 'topbar-btn tutorial-help-btn' : 'tutorial-help-btn';
-        btn.title = 'Tutorial desta tela (' + (spec ? spec.title : 'Ajuda') + ')';
-        btn.setAttribute('aria-label', 'Abrir tutorial desta tela');
-        btn.innerHTML = '<i class="fas fa-question" aria-hidden="true"></i><span class="tutorial-help-dot" aria-hidden="true"></span>';
-
-        btn.addEventListener('click', function () {
-            activeState.lastTrigger = btn;
-            start(ctx.key, 0);
-        });
-
-        var privacyBtn = topbarActions.querySelector('#toggleBalanceBtn, [data-privacy-toggle]');
-        if (privacyBtn && privacyBtn.parentNode === topbarActions) {
-            topbarActions.insertBefore(btn, privacyBtn);
-        } else {
-            var notifBtn = topbarActions.querySelector('#notifBellBtn');
-            if (notifBtn && notifBtn.parentNode === topbarActions) {
-                topbarActions.insertBefore(btn, notifBtn);
-            } else {
-                topbarActions.appendChild(btn);
-            }
-        }
-
-        syncHelpButtonState();
-        return btn;
+        return null;
     }
 
     function bindSettingsHubTriggers() {
@@ -1279,7 +1230,7 @@
 
     function initTutorial() {
         if (typeof document === 'undefined') return;
-        injectTopbarButton();
+        removeTopbarHelpButton();
         bindSettingsHubTriggers();
 
         if (!isBootstrapped) {
@@ -1334,7 +1285,6 @@
         openHub: openHub,
         closeHub: closeHub,
         openScreenTutorial: openScreenTutorial,
-        injectTopbarButton: injectTopbarButton,
         initTutorial: initTutorial,
         resetStateForTests: resetStateForTests
     };

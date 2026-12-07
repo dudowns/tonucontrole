@@ -287,9 +287,9 @@
         </div>
     </section>
 
-    <!-- 4. DADOS, APP & SESSÃO -->
-    <section class="settings-card-group" aria-label="Dados, Aplicativo e Sessão">
-        <div class="settings-group-title">Dados, Aplicativo & Sessão</div>
+    <!-- 4. DADOS & APLICATIVO -->
+    <section class="settings-card-group" id="section-data-mobile" aria-label="Dados e Aplicativo">
+        <div class="settings-group-title">Dados & Aplicativo</div>
         <div class="settings-list-card">
             <button type="button" class="settings-row" onclick="forceSyncNow()">
                 <div class="settings-row-left">
@@ -321,8 +321,8 @@
 
             <button type="button" class="settings-row" onclick="openRiskZoneModal()">
                 <div class="settings-row-left">
-                    <div class="settings-row-icon danger"><i class="fas fa-broom" aria-hidden="true"></i></div>
-                    <div class="settings-row-text settings-row-text-danger">
+                    <div class="settings-row-icon neutral"><i class="fas fa-broom" aria-hidden="true"></i></div>
+                    <div class="settings-row-text">
                         <strong>Limpar Dados Locais</strong>
                         <small>Remove apenas cache local (nuvem intacta)</small>
                     </div>
@@ -331,34 +331,16 @@
                     <i class="fas fa-chevron-right" aria-hidden="true"></i>
                 </div>
             </button>
-
-            <button type="button" class="settings-row" onclick="logout()">
-                <div class="settings-row-left">
-                    <div class="settings-row-icon danger"><i class="fas fa-sign-out-alt" aria-hidden="true"></i></div>
-                    <div class="settings-row-text settings-row-text-danger">
-                        <strong>Sair da Conta</strong>
-                        <small>Bloquear e manter acesso biométrico</small>
-                    </div>
-                </div>
-                <div class="settings-row-right">
-                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
-                </div>
-            </button>
-
-            <button type="button" class="settings-row" onclick="logoutAllDevices()">
-                <div class="settings-row-left">
-                    <div class="settings-row-icon danger"><i class="fas fa-power-off" aria-hidden="true"></i></div>
-                    <div class="settings-row-text settings-row-text-danger">
-                        <strong>Sair de Todos os Dispositivos</strong>
-                        <small>Revogar sessões e desativar biometria</small>
-                    </div>
-                </div>
-                <div class="settings-row-right">
-                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
-                </div>
-            </button>
         </div>
     </section>
+
+    <!-- BOTÃO ÚNICO DE SAÍDA -->
+    <div class="mob-settings-logout-wrap">
+        <button type="button" class="mob-settings-logout-btn" onclick="handleMobileLogout()">
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+            <span>Sair</span>
+        </button>
+    </div>
 
     <div class="settings-footer-version">
         TonuControle v3.2.33 • PWA Multi-Plataforma<br>
@@ -1439,6 +1421,11 @@ async function clearSecuritySession() {
         confirmText: "Desconectar"
     });
     if (ok) {
+        try {
+            if (window.supabaseClient?.auth?.signOut) {
+                await window.supabaseClient.auth.signOut({ scope: 'others' });
+            }
+        } catch (_) {}
         showMobileToast("Outras sessões encerradas!", "success");
     }
 }

@@ -215,8 +215,11 @@ function createTutorialTestEnv({ pathname = '/pages/dashboard.html', search = ''
 
     const periodBar = makeEl('div', '', ['global-period-bar']);
     const cardStatBalance = makeEl('div', 'cardStatBalance', ['hero-balance-card']);
+    const settingsHubBtn = makeEl('button', 'openTutorialHubBtn', ['settings-row']);
+    settingsHubBtn.setAttribute('data-tutorial-open-hub', '');
     body.appendChild(periodBar);
     body.appendChild(cardStatBalance);
+    body.appendChild(settingsHubBtn);
 
     const documentObj = {
         readyState: 'complete',
@@ -349,7 +352,9 @@ async function runTutorialTests() {
             const html = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
             assert.ok(html.includes('tutorial.css?v=1.0.0'), `${relPath} deve carregar tutorial.css?v=1.0.0`);
             assert.ok(html.includes('tutorial.js?v=1.0.0'), `${relPath} deve carregar tutorial.js?v=1.0.0`);
-            assert.ok(html.includes('class="topbar-actions"'), `${relPath} deve possuir .topbar-actions para o botão ?`);
+            if (relPath.endsWith('settings.html')) {
+                assert.ok(html.includes('data-tutorial-open-hub'), `${relPath} deve possuir botão de acesso ao tutorial em Configurações`);
+            }
 
             const spec = catalog[key];
             spec.steps.forEach((step, idx) => {
@@ -359,10 +364,13 @@ async function runTutorialTests() {
         }
     });
 
-    await test('Primeiro acesso é automático e obrigatório (sem clicar no ?), concluindo ao final', async () => {
+    await test('Primeiro acesso é automático e obrigatório (sem botão ?), concluindo ao final', async () => {
         const { api, document, storageMap } = createTutorialTestEnv({ pathname: '/pages/dashboard.html' });
 
-        // Deve abrir sozinho sem clicar no botão ?
+        // Botão ? não deve mais existir no topo
+        assert.strictEqual(document.getElementById('tutorialHelpBtn'), null, 'Botão ? (#tutorialHelpBtn) deve ser removido da topbar');
+
+        // Deve abrir sozinho sem clicar em nenhum botão
         assert.strictEqual(api.getState().isOpen, true, 'Primeiro acesso deve abrir automaticamente');
         assert.strictEqual(api.getState().mandatory, true, 'Primeiro acesso deve estar em modo obrigatório');
         assert.strictEqual(api.getState().screenKey, 'desktop:dashboard');
@@ -389,31 +397,23 @@ async function runTutorialTests() {
         assert.strictEqual(api.getState().isOpen, false);
         assert.strictEqual(api.getState().mandatory, false);
         assert.strictEqual(storageMap.get('tonu_tutorial_seen_desktop:dashboard'), 'true');
-
-        const helpBtn = document.getElementById('tutorialHelpBtn');
-        assert.ok(helpBtn && helpBtn.classList.contains('is-seen'), 'Botão ? deve marcar estado concluído após terminar a tela');
+        assert.strictEqual(document.getElementById('tutorialHelpBtn'), null);
     });
 
-    await test('Acessos seguintes não abrem sozinhos, permitem abrir pelo ? e fechar na Central / ESC', async () => {
+    await test('Acessos seguintes não abrem sozinhos e o tutorial fica disponível apenas via Configurações', async () => {
         const { api, document, window } = createTutorialTestEnv({
-            pathname: '/pages/mobile/goals.html',
-            seenKeys: ['mobile:goals', 'desktop:bills']
+            pathname: '/pages/mobile/settings.html',
+            seenKeys: ['mobile:settings', 'desktop:bills']
         });
 
+        assert.strictEqual(document.getElementById('tutorialHelpBtn'), null, 'Botão ? (#tutorialHelpBtn) não deve existir na topbar mobile');
         assert.strictEqual(api.getState().isOpen, false, 'Tela já concluída não deve reabrir automaticamente');
-        assert.strictEqual(api.detectContext().key, 'mobile:goals');
+        assert.strictEqual(api.detectContext().key, 'mobile:settings');
 
-        const helpBtn = document.getElementById('tutorialHelpBtn');
-        assert.ok(helpBtn, 'Botão #tutorialHelpBtn deve existir na topbar');
-        helpBtn.click();
-        assert.strictEqual(api.getState().isOpen, true, 'Clique no ? deve reabrir o tutorial');
-        assert.strictEqual(api.getState().mandatory, false, 'Reabertura manual não é obrigatória');
-
-        document.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
-        assert.strictEqual(api.getState().isOpen, false, 'ESC deve fechar tutorial reaberto manualmente');
-
-        assert.strictEqual(api.openHub(), true);
-        assert.strictEqual(api.getState().hubOpen, true);
+        const settingsHubBtn = document.querySelector('[data-tutorial-open-hub]');
+        assert.ok(settingsHubBtn, 'Botão [data-tutorial-open-hub] deve existir em Configurações');
+        settingsHubBtn.click();
+        assert.strictEqual(api.getState().hubOpen, true, 'Clique em Configurações deve abrir a Central de Tutoriais');
 
         const cards = document.querySelectorAll('.tonu-tutorial-screen-card');
         assert.strictEqual(cards.length, 6, 'Hub deve listar todas as 6 telas do contexto Mobile');
@@ -421,7 +421,7 @@ async function runTutorialTests() {
         document.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
         assert.strictEqual(api.getState().hubOpen, false, 'Tecla Escape deve fechar a Central de Tutoriais');
 
-        // Simula abertura via ?tutorial=1 em tela já vista
+        // Simula abertura via ?tutorial=1 em tela já vista (vindo da Central em Configurações)
         const envAuto = createTutorialTestEnv({
             pathname: '/pages/bills.html',
             search: '?tutorial=1',
@@ -431,6 +431,9 @@ async function runTutorialTests() {
         assert.strictEqual(envAuto.api.getState().mandatory, false);
         assert.strictEqual(envAuto.api.getState().screenKey, 'desktop:bills');
         assert.strictEqual(envAuto.window.location.search, '', 'Parâmetro ?tutorial=1 deve ser limpo da URL após iniciar');
+
+        envAuto.document.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
+        assert.strictEqual(envAuto.api.getState().isOpen, false, 'ESC deve fechar tutorial aberto manualmente');
     });
 
     await test('Segurança CSP e Service Worker: sem handlers inline e tutorial cacheado no sw.js', async () => {
