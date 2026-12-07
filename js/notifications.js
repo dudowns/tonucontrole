@@ -206,8 +206,8 @@
                         <button class="notif-header-btn" id="notifClearAllBtn" type="button" title="Limpar e dispensar notificações">
                             <i class="fas fa-check-double"></i> Limpar todas
                         </button>
-                        <button class="notif-header-btn close-btn" id="notifCloseBtn" type="button" title="Fechar">
-                            <i class="fas fa-times"></i>
+                        <button class="notif-header-btn close-btn" id="notifCloseBtn" type="button" title="Fechar" aria-label="Fechar modal">
+                            <i class="fas fa-times" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -722,8 +722,8 @@
                         <div class="notif-item-header-row">
                             <span class="notif-tag notif-tag-${isUpdate ? 'update' : n.type}">${tagLabel}</span>
                             <div class="notif-item-actions">
-                                <button type="button" class="notif-dismiss-btn" data-dismiss-id="${safeId}" title="Dispensar notificação">
-                                    <i class="fas fa-times"></i>
+                                <button type="button" class="notif-dismiss-btn" data-dismiss-id="${safeId}" title="Dispensar notificação" aria-label="Dispensar notificação">
+                                    <i class="fas fa-times" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
@@ -816,8 +816,8 @@
                             Ver
                         </button>
                     ` : '')}
-                    <button class="floating-alert-close" type="button" title="Fechar">
-                        <i class="fas fa-times"></i>
+                    <button class="floating-alert-close" type="button" title="Fechar" aria-label="Fechar modal">
+                        <i class="fas fa-times" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>

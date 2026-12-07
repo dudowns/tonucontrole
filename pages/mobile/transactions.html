@@ -105,7 +105,7 @@
             <i class="fas fa-search" aria-hidden="true"></i>
             <input type="text" id="searchInput" placeholder="Buscar transações...">
             <button type="button" class="ios-search-clear hidden" id="searchClearBtn" aria-label="Limpar busca">
-                <i class="fas fa-times"></i>
+                <i class="fas fa-times" aria-hidden="true"></i>
             </button>
         </div>
         <button type="button" class="mob-tx-filter-trigger" id="openTxFiltersBtn" aria-label="Abrir filtros do extrato">
@@ -157,7 +157,7 @@
             </div>
             <div class="mob-filter-sheet-header-actions">
                 <button type="button" class="mob-filter-clear-btn" id="resetTxFiltersBtn">Limpar</button>
-                <button type="button" class="sheet-close-btn" id="closeTxFilterSheetBtn" aria-label="Fechar filtros"><i class="fas fa-times"></i></button>
+                <button type="button" class="sheet-close-btn" id="closeTxFilterSheetBtn" aria-label="Fechar filtros"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
         </div>
 
@@ -197,7 +197,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <h3 id="modalTitle">Nova Transação</h3>
-            <button class="sheet-close-btn" onclick="closeQuickAddModal()"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeQuickAddModal()" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
 
         <form id="quickAddForm" onsubmit="handleQuickAddSubmit(event)">
@@ -331,6 +331,7 @@
 <script src="../../js/financial-tools.js"></script>
 <script src="../../js/notifications.js?v=3.2.13"></script>
 <script src="../../js/sw-register.js"></script>
+<script src="../../js/a11y.js?v=1.0.0"></script>
 <script src="../../js/mobile/ui.js?v=1.1.1"></script>
 <script>
 var formatCurrency = window.formatCurrency;

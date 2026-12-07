@@ -669,7 +669,7 @@
                             <i class="fas fa-print"></i> Imprimir
                         </button>
                         <button type="button" class="tonu-ui-modal-close" data-ir-action="close" title="Fechar" aria-label="Fechar">
-                            <i class="fas fa-times"></i>
+                            <i class="fas fa-times" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>

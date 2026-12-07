@@ -745,7 +745,7 @@
                     '<div class="mob-cmd-search">' +
                         '<i class="fas fa-search"></i>' +
                         '<input type="search" id="mobCmdInput" class="mob-cmd-input" placeholder="Buscar tela, ação ou comando..." autocomplete="off">' +
-                        '<button type="button" class="mob-cmd-close" id="mobCmdCloseBtn" aria-label="Fechar busca"><i class="fas fa-times"></i></button>' +
+                        '<button type="button" class="mob-cmd-close" id="mobCmdCloseBtn" aria-label="Fechar busca"><i class="fas fa-times" aria-hidden="true"></i></button>' +
                     '</div>' +
                     '<div class="mob-cmd-list" id="mobCmdList"></div>' +
                 '</div>';

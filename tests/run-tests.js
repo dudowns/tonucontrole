@@ -115,10 +115,42 @@ async function main() {
     console.log('');
 
     // 7. Segurança Auth, Edge Functions e SQL RLS
-    console.log('🛡️ [7/7] Executando Testes de Segurança Auth, Edge Functions & SQL RLS...');
+    console.log('🛡️ [7/9] Executando Testes de Segurança Auth, Edge Functions & SQL RLS...');
     const { runAuthEdgeSecurityTests } = require('./auth-edge-security.test');
     const authEdgeResults = await runAuthEdgeSecurityTests();
     authEdgeResults.forEach(r => {
+        totalTests++;
+        if (r.passed) {
+            passedTests++;
+            console.log(`   ✅ PASS: ${r.name}`);
+        } else {
+            failedTests++;
+            console.error(`   ❌ FAIL: ${r.name} - ${r.error}`);
+        }
+    });
+    console.log('');
+
+    // 8. Tratamento de Erros na Edge Function send-push
+    console.log('🔔 [8/9] Executando Testes de Erro na Edge Function send-push...');
+    const { runSendPushErrorTests } = require('./send-push-errors.test');
+    const sendPushErrResults = await runSendPushErrorTests();
+    sendPushErrResults.forEach(r => {
+        totalTests++;
+        if (r.passed) {
+            passedTests++;
+            console.log(`   ✅ PASS: ${r.name}`);
+        } else {
+            failedTests++;
+            console.error(`   ❌ FAIL: ${r.name} - ${r.error}`);
+        }
+    });
+    console.log('');
+
+    // 9. Acessibilidade (Botões Fechar & Focus Trap)
+    console.log('♿ [9/9] Executando Testes de Acessibilidade & Focus Trap...');
+    const { runA11yFocusTrapTests } = require('./a11y-focus-trap.test');
+    const a11yResults = await runA11yFocusTrapTests();
+    a11yResults.forEach(r => {
         totalTests++;
         if (r.passed) {
             passedTests++;

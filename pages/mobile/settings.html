@@ -429,7 +429,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div class="sheet-title"><i class="fas fa-wallet mob-sheet-icon-primary"></i> Teto Mensal Geral</div>
-            <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileBudgetSheet')"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileBudgetSheet')" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="mob-sheet-body">
             <div class="mob-budget-input-group">
@@ -465,7 +465,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div class="sheet-title"><i class="fas fa-chart-pie mob-sheet-icon-primary"></i> Tetos por Categoria</div>
-            <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileCategoryBudgetsSheet')"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileCategoryBudgetsSheet')" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="mob-sheet-body">
             <div id="mobileCategoryBudgetsContainer" class="mob-cat-budgets-scroll"></div>
@@ -479,7 +479,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div class="sheet-title"><i class="fas fa-bell mob-sheet-icon-primary"></i> Notificações & Histórico</div>
-            <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileNotifSheet')"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileNotifSheet')" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="mob-sheet-body mob-sheet-body--scroll">
             <div class="settings-list-card">
@@ -607,7 +607,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <div class="sheet-title"><i class="fas fa-database mob-sheet-icon-primary"></i> Backup, PWA & Sistema</div>
-            <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileBackupPwaSheet')"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeMobileSheet('mobileBackupPwaSheet')" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="mob-sheet-body">
             <div class="settings-list-card">
@@ -684,7 +684,7 @@
             <div class="sheet-title mob-sheet-title--danger">
                 <i class="fas fa-shield-alt"></i> Limpeza de Dados Locais
             </div>
-            <button type="button" class="sheet-close-btn" onclick="closeRiskZoneModal()"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeRiskZoneModal()" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="mob-sheet-body">
             <p class="mob-risk-desc">
@@ -723,6 +723,7 @@
 <script src="../../js/sync.js"></script>
 <script src="../../js/financial-tools.js"></script>
 <script src="../../js/sw-register.js"></script>
+<script src="../../js/a11y.js?v=1.0.0"></script>
 <script src="../../js/mobile/ui.js?v=1.1.1"></script>
 <script>
 var formatCurrency = window.formatCurrency;
@@ -1448,7 +1449,7 @@ async function renderMobileSecurityUI() {
                 if (bioSubText) bioSubText.textContent = "Ativada neste celular";
                 bioActionContainer.innerHTML = `
                     <button type="button" class="mob-settings-action-btn danger" onclick="disableMobileBiometrics()">
-                        <i class="fas fa-times"></i> Desativar
+                        <i class="fas fa-times" aria-hidden="true"></i> Desativar
                     </button>
                 `;
             } else {

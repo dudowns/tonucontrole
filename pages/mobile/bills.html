@@ -246,7 +246,7 @@
             <span style="font-size:13px; color:var(--mob-text,#0F172A);">Total: <strong id="selectedBillsTotalTextMobile" data-sensitive style="color:var(--mob-primary, #4338CA); font-size:15px;">R$ 0,00</strong></span>
         </div>
         <button type="button" class="chip" onclick="cancelBillSelectionMobile()" style="border-radius:10px; padding:6px 12px; font-size:12px; font-weight:600; min-height:36px;">
-            <i class="fas fa-times"></i> Cancelar
+            <i class="fas fa-times" aria-hidden="true"></i> Cancelar
         </button>
     </div>
 </main>
@@ -257,7 +257,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <h3 id="modalTitle">Nova Conta</h3>
-            <button class="sheet-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close" onclick="closeModal()" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <form id="mobileBillForm" onsubmit="saveBill(event)">
             <input type="hidden" id="editBillId">
@@ -372,7 +372,7 @@
             </div>
             <div class="mob-filter-sheet-header-actions">
                 <button type="button" class="mob-filter-clear-btn" onclick="resetBillsFilters()">Limpar</button>
-                <button type="button" class="sheet-close-btn" onclick="closeBillsFilterSheet()" aria-label="Fechar filtros"><i class="fas fa-times"></i></button>
+                <button type="button" class="sheet-close-btn" onclick="closeBillsFilterSheet()" aria-label="Fechar filtros"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
         </div>
 
@@ -487,6 +487,7 @@
 <script src="../../js/sync.js"></script>
 <script src="../../js/notifications.js?v=3.2.13"></script>
 <script src="../../js/sw-register.js"></script>
+<script src="../../js/a11y.js?v=1.0.0"></script>
 <script src="../../js/mobile/ui.js?v=1.1.1"></script>
 
 <script>
@@ -744,7 +745,7 @@ function toggleOnlyInstallmentsMobile(btn) {
     const bannerBtn = btn || document.getElementById("bannerInstallmentsToggleBtn");
     if (bannerBtn) {
         bannerBtn.classList.toggle("active", onlyInstallmentsFilterMobile);
-        bannerBtn.innerHTML = onlyInstallmentsFilterMobile ? '<i class="fas fa-times"></i> Limpar' : '<i class="fas fa-filter"></i> Ver';
+        bannerBtn.innerHTML = onlyInstallmentsFilterMobile ? '<i class="fas fa-times" aria-hidden="true"></i> Limpar' : '<i class="fas fa-filter" aria-hidden="true"></i> Ver';
     }
     syncBillsFilterUI();
     renderBills();
@@ -809,7 +810,7 @@ function syncBillsFilterUI() {
     const bannerBtn = document.getElementById("bannerInstallmentsToggleBtn");
     if (bannerBtn) {
         bannerBtn.classList.toggle("active", onlyInstallmentsFilterMobile);
-        bannerBtn.innerHTML = onlyInstallmentsFilterMobile ? '<i class="fas fa-times"></i> Limpar' : '<i class="fas fa-filter"></i> Ver';
+        bannerBtn.innerHTML = onlyInstallmentsFilterMobile ? '<i class="fas fa-times" aria-hidden="true"></i> Limpar' : '<i class="fas fa-filter" aria-hidden="true"></i> Ver';
     }
 
     const catVal = document.getElementById("filterCategory")?.value || "all";

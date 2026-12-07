@@ -64,6 +64,7 @@ const RELATIVE_ASSETS = [
   './js/investments.js',
   './js/settings.js',
   './js/sw-register.js',
+  './js/a11y.js',
   './js/pagination.js',
   './js/post-login-transition.js',
   './js/data/cnpj-base.js',

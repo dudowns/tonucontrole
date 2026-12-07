@@ -99,10 +99,21 @@ interface PushPayload {
   tag?: string;
 }
 
-Deno.serve(async (req) => {
+export async function handleSendPushRequest(req: Request): Promise<Response> {
   const corsHeaders = buildCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
+  }
+
+  function errorJsonResponse(context: string, err: any): Response {
+    const message = (err && typeof err === 'object' && typeof err.message === 'string')
+      ? err.message
+      : String(err || 'Erro desconhecido ao acessar banco de dados.');
+    console.error(`[send-push] ${context}:`, err);
+    return new Response(
+      JSON.stringify({ ok: false, error: message }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+    );
   }
 
   try {
@@ -151,13 +162,22 @@ Deno.serve(async (req) => {
     const results = { sent: 0, failed: 0, removed: 0, subsFound: 0 };
 
     // Helper para envio seguro de notificação por usuário com filtro de preferências
-    async function sendPushToUser(userId: string, payloadObj: PushPayload, category?: string, requiredDayBefore?: number) {
-      const { data: subs } = await supabase
+    async function sendPushToUser(
+      userId: string,
+      payloadObj: PushPayload,
+      category?: string,
+      requiredDayBefore?: number
+    ): Promise<Response | null> {
+      const { data: subs, error: subsErr } = await supabase
         .from('push_subscriptions')
         .select('*')
         .eq('user_id', userId);
 
-      if (!subs || subs.length === 0) return;
+      if (subsErr) {
+        return errorJsonResponse('Erro ao consultar push_subscriptions do usuário', subsErr);
+      }
+
+      if (!subs || subs.length === 0) return null;
 
       const payloadStr = JSON.stringify({
         title: payloadObj.title,
@@ -167,18 +187,18 @@ Deno.serve(async (req) => {
         tag: payloadObj.tag || 'general-push'
       });
 
-      // Gravar no histórico notification_log antes do envio (falhas não bloqueiam push)
-      try {
-        await supabase.from('notification_log').insert({
-          user_id: userId,
-          title: payloadObj.title,
-          body: payloadObj.body || '',
-          type: category || 'general',
-          url: payloadObj.url || 'pages/dashboard.html',
-          icon: payloadObj.icon || '/icons/icon-192x192.png'
-        });
-      } catch (logErr) {
-        console.warn('[send-push] Falha ao gravar notification_log:', logErr);
+      // Gravar no histórico notification_log antes do envio
+      const { error: logErr } = await supabase.from('notification_log').insert({
+        user_id: userId,
+        title: payloadObj.title,
+        body: payloadObj.body || '',
+        type: category || 'general',
+        url: payloadObj.url || 'pages/dashboard.html',
+        icon: payloadObj.icon || '/icons/icon-192x192.png'
+      });
+
+      if (logErr) {
+        return errorJsonResponse('Erro ao gravar notification_log', logErr);
       }
 
       for (const sub of subs) {
@@ -210,11 +230,16 @@ Deno.serve(async (req) => {
         } catch (pushErr: any) {
           results.failed++;
           if (pushErr.statusCode === 410 || pushErr.statusCode === 404) {
-            await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+            const { error: delErr } = await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+            if (delErr) {
+              return errorJsonResponse('Erro ao remover push_subscription expirada', delErr);
+            }
             results.removed++;
           }
         }
       }
+
+      return null;
     }
 
     // ========================================================
@@ -246,16 +271,16 @@ Deno.serve(async (req) => {
         .select();
 
       if (error) {
-        throw error;
+        return errorJsonResponse('Erro ao atualizar preferências em push_subscriptions', error);
       }
 
       return new Response(
-        JSON.stringify({ 
-          ok: true, 
-          mode: 'save-preferences', 
+        JSON.stringify({
+          ok: true,
+          mode: 'save-preferences',
           updatedCount: data?.length || 0,
           user_id: targetUserId,
-          preferences: body.preferences 
+          preferences: body.preferences
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
       );
@@ -281,7 +306,9 @@ Deno.serve(async (req) => {
       const { data: allSubs, error: subsErr } = await supabase
         .from('push_subscriptions')
         .select('*');
-      if (subsErr) throw subsErr;
+      if (subsErr) {
+        return errorJsonResponse('Erro ao consultar push_subscriptions (broadcast-update)', subsErr);
+      }
 
       results.subsFound = allSubs?.length || 0;
       const loggedUsers = new Set<string>();
@@ -299,17 +326,16 @@ Deno.serve(async (req) => {
       for (const sub of allSubs || []) {
         if (sub.user_id && !loggedUsers.has(sub.user_id)) {
           loggedUsers.add(sub.user_id);
-          try {
-            await supabase.from('notification_log').insert({
-              user_id: sub.user_id,
-              title: updateTitle,
-              body: updateBody,
-              type: 'app_update',
-              url: updateUrl,
-              icon: updateIcon
-            });
-          } catch (logErr) {
-            console.warn('[send-push] Falha ao gravar notification_log (broadcast-update):', logErr);
+          const { error: logErr } = await supabase.from('notification_log').insert({
+            user_id: sub.user_id,
+            title: updateTitle,
+            body: updateBody,
+            type: 'app_update',
+            url: updateUrl,
+            icon: updateIcon
+          });
+          if (logErr) {
+            return errorJsonResponse('Erro ao gravar notification_log (broadcast-update)', logErr);
           }
         }
 
@@ -323,7 +349,10 @@ Deno.serve(async (req) => {
         } catch (pushErr: any) {
           results.failed++;
           if (pushErr.statusCode === 410 || pushErr.statusCode === 404) {
-            await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+            const { error: delErr } = await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+            if (delErr) {
+              return errorJsonResponse('Erro ao remover push_subscription expirada (broadcast-update)', delErr);
+            }
             results.removed++;
           }
         }
@@ -353,7 +382,9 @@ Deno.serve(async (req) => {
       }
 
       const { data: subs, error } = await query;
-      if (error) throw error;
+      if (error) {
+        return errorJsonResponse('Erro ao consultar push_subscriptions (envio direto)', error);
+      }
 
       results.subsFound = subs?.length || 0;
 
@@ -377,7 +408,10 @@ Deno.serve(async (req) => {
           } catch (pushErr: any) {
             results.failed++;
             if (pushErr.statusCode === 410 || pushErr.statusCode === 404) {
-              await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+              const { error: delErr } = await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+              if (delErr) {
+                return errorJsonResponse('Erro ao remover push_subscription expirada (envio direto)', delErr);
+              }
               results.removed++;
             }
           }
@@ -410,12 +444,16 @@ Deno.serve(async (req) => {
     // A) Contas em atraso e Próximas ao Vencimento
     // --------------------------------------------------------
     // A.1) Contas já vencidas (data anterior a hoje)
-    const { data: overdueBills } = await supabase
+    const { data: overdueBills, error: overdueBillsErr } = await supabase
       .from('transactions')
       .select('id, user_id, description, amount, date')
       .eq('is_bill', true)
       .eq('paid', false)
       .lt('date', today);
+
+    if (overdueBillsErr) {
+      return errorJsonResponse('Erro ao consultar contas em atraso (transactions)', overdueBillsErr);
+    }
 
     if (overdueBills && overdueBills.length > 0) {
       const billsByUser = new Map<string, typeof overdueBills>();
@@ -427,13 +465,14 @@ Deno.serve(async (req) => {
       for (const [userId, userBills] of billsByUser) {
         const count = userBills.length;
         const total = userBills.reduce((s, b) => s + Number(b.amount || 0), 0);
-        await sendPushToUser(userId, {
+        const pushErrRes = await sendPushToUser(userId, {
           title: `⚠️ ${count} conta(s) em atraso`,
           body: `Total de R$ ${total.toFixed(2).replace('.', ',')} pendente(s).`,
           url: 'pages/bills.html',
           icon: '/icons/icon-192x192.png',
           tag: 'bills-overdue'
         }, 'bills');
+        if (pushErrRes) return pushErrRes;
       }
     }
 
@@ -441,13 +480,17 @@ Deno.serve(async (req) => {
     const in7DaysDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const in7DaysStr = in7DaysDate.toISOString().split('T')[0];
 
-    const { data: upcomingBills } = await supabase
+    const { data: upcomingBills, error: upcomingBillsErr } = await supabase
       .from('transactions')
       .select('id, user_id, description, amount, date')
       .eq('is_bill', true)
       .eq('paid', false)
       .gte('date', today)
       .lte('date', in7DaysStr);
+
+    if (upcomingBillsErr) {
+      return errorJsonResponse('Erro ao consultar contas próximas do vencimento (transactions)', upcomingBillsErr);
+    }
 
     if (upcomingBills && upcomingBills.length > 0) {
       for (const b of upcomingBills) {
@@ -459,23 +502,28 @@ Deno.serve(async (req) => {
         const amountFormatted = Math.abs(Number(b.amount || 0)).toFixed(2).replace('.', ',');
         const dateFormatted = b.date.split('-').reverse().join('/');
 
-        await sendPushToUser(b.user_id, {
+        const pushErrRes = await sendPushToUser(b.user_id, {
           title,
           body: `Valor de R$ ${amountFormatted} (${dayLabel} - ${dateFormatted}).`,
           url: 'pages/bills.html',
           icon: '/icons/icon-192x192.png',
           tag: `bill-due-${b.id}-${diffDays}d`
         }, 'bills', diffDays);
+        if (pushErrRes) return pushErrRes;
       }
     }
 
     // --------------------------------------------------------
     // B) Proventos Creditados Hoje
     // --------------------------------------------------------
-    const { data: creditedDividends } = await supabase
+    const { data: creditedDividends, error: creditedDivsErr } = await supabase
       .from('dividends')
       .select('id, user_id, ticker, total_value, net_value, type, quantity')
       .eq('date', today);
+
+    if (creditedDivsErr) {
+      return errorJsonResponse('Erro ao consultar proventos creditados hoje (dividends)', creditedDivsErr);
+    }
 
     if (creditedDividends && creditedDividends.length > 0) {
       const divsByUser = new Map<string, typeof creditedDividends>();
@@ -487,13 +535,14 @@ Deno.serve(async (req) => {
       for (const [userId, userDivs] of divsByUser) {
         const totalCredited = userDivs.reduce((s, d) => s + Number(d.net_value || d.total_value || 0), 0);
         const tickers = [...new Set(userDivs.map(d => d.ticker))].join(', ');
-        await sendPushToUser(userId, {
+        const pushErrRes = await sendPushToUser(userId, {
           title: `💰 Provento creditado hoje!`,
           body: `R$ ${totalCredited.toFixed(2).replace('.', ',')} recebido (${tickers}).`,
           url: 'pages/investments.html',
           icon: '/icons/icon-192x192.png',
           tag: `dividends-credited-${today}`
         }, 'dividends_credited');
+        if (pushErrRes) return pushErrRes;
       }
     }
 
@@ -503,9 +552,13 @@ Deno.serve(async (req) => {
     const tomorrowDate = new Date(now.getTime() + 24 * 60 * 60 * 1000);
     const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
 
-    const { data: upcomingDividends } = await supabase
+    const { data: upcomingDividends, error: upcomingDivsErr } = await supabase
       .from('dividends')
       .select('id, user_id, ticker, total_value, net_value, date, date_com');
+
+    if (upcomingDivsErr) {
+      return errorJsonResponse('Erro ao consultar proventos previstos (dividends)', upcomingDivsErr);
+    }
 
     if (upcomingDividends && upcomingDividends.length > 0) {
       const filteredDividends = upcomingDividends.filter(d => {
@@ -523,13 +576,14 @@ Deno.serve(async (req) => {
         for (const [userId, userDivs] of upcomingByUser) {
           const totalUpcoming = userDivs.reduce((s, d) => s + Number(d.net_value || d.total_value || 0), 0);
           const count = userDivs.length;
-          await sendPushToUser(userId, {
+          const pushErrRes = await sendPushToUser(userId, {
             title: `📅 ${count} provento(s) previsto(s)`,
             body: `Previsão de R$ ${totalUpcoming.toFixed(2).replace('.', ',')} nos próximos 3 dias.`,
             url: 'pages/investments.html',
             icon: '/icons/icon-192x192.png',
             tag: `dividends-upcoming-${today}`
           }, 'dividends_upcoming');
+          if (pushErrRes) return pushErrRes;
         }
       }
     }
@@ -537,22 +591,27 @@ Deno.serve(async (req) => {
     // --------------------------------------------------------
     // D) Metas Atingidas (100% batidas)
     // --------------------------------------------------------
-    const { data: goals } = await supabase
+    const { data: goals, error: goalsErr } = await supabase
       .from('goals')
       .select('id, user_id, title, target_amount, current_amount, completed')
       .gte('current_amount', 0);
+
+    if (goalsErr) {
+      return errorJsonResponse('Erro ao consultar metas atingidas (goals)', goalsErr);
+    }
 
     if (goals && goals.length > 0) {
       // Metas que atingiram o valor alvo
       const completedGoals = goals.filter(g => Number(g.current_amount) >= Number(g.target_amount) && Number(g.target_amount) > 0);
       for (const g of completedGoals) {
-        await sendPushToUser(g.user_id, {
+        const pushErrRes = await sendPushToUser(g.user_id, {
           title: `🎯 Meta Alcançada: ${g.title}!`,
           body: `Parabéns! Você atingiu 100% do objetivo de R$ ${Number(g.target_amount).toFixed(2).replace('.', ',')}.`,
           url: 'pages/goals.html',
           icon: '/icons/icon-192x192.png',
           tag: `goal-completed-${g.id}`
         }, 'goals');
+        if (pushErrRes) return pushErrRes;
       }
     }
 
@@ -568,6 +627,13 @@ Deno.serve(async (req) => {
       supabase.from('transactions').select('category_id, user_id, amount').eq('type', 'expense').gte('date', startOfMonth).lte('date', today)
     ]);
 
+    if (budgetsRes.error) {
+      return errorJsonResponse('Erro ao consultar monthly_budgets', budgetsRes.error);
+    }
+    if (txCategoriesRes.error) {
+      return errorJsonResponse('Erro ao consultar despesas por categoria (transactions)', txCategoriesRes.error);
+    }
+
     const budgets = budgetsRes.data || [];
     const txs = txCategoriesRes.data || [];
 
@@ -581,13 +647,14 @@ Deno.serve(async (req) => {
         if (limit > 0 && catSpent > limit) {
           const catName = (b as any).categories?.name || 'Categoria';
           const excesso = catSpent - limit;
-          await sendPushToUser(b.user_id, {
+          const pushErrRes = await sendPushToUser(b.user_id, {
             title: `🚨 Orçamento Estourado: ${catName}`,
             body: `Você gastou R$ ${catSpent.toFixed(2).replace('.', ',')} (Teto: R$ ${limit.toFixed(2).replace('.', ',')}). Excedeu em R$ ${excesso.toFixed(2).replace('.', ',')}!`,
             url: 'pages/settings.html',
             icon: '/icons/icon-192x192.png',
             tag: `budget-exceeded-${b.id}`
           }, 'budgets');
+          if (pushErrRes) return pushErrRes;
         }
       }
     }
@@ -604,4 +671,6 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
     );
   }
-});
+}
+
+Deno.serve(handleSendPushRequest);

@@ -443,7 +443,7 @@ async function renderBiometricsSettingsUI() {
                         <i class="fas fa-fingerprint"></i> Testar
                     </button>
                     <button type="button" class="btn btn-danger btn-sm" data-settings-action="disable-biometrics">
-                        <i class="fas fa-times"></i> Desativar
+                        <i class="fas fa-times" aria-hidden="true"></i> Desativar
                     </button>
                 </div>
             `;

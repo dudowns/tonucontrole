@@ -213,6 +213,27 @@ async function runAuthEdgeSecurityTests() {
 
             const notifLogSql = fs.readFileSync(path.join(ROOT_DIR, 'migrations', 'notification_log.sql'), 'utf8').toLowerCase();
             assert.ok(notifLogSql.includes('to authenticated'), 'notification_log deve conceder permissões a authenticated');
+
+            const hardeningSql = fs.readFileSync(path.join(ROOT_DIR, 'migrations', 'security_rls_hardening.sql'), 'utf8').toLowerCase();
+            const expectedTables = [
+                'profiles', 'user_stats', 'portfolio_snapshots', 'monthly_budgets',
+                'push_subscriptions', 'notification_log',
+                'transactions', 'dividends', 'investments', 'corporate_events', 'categories',
+                'goals', 'goal_deposits', 'goal_withdrawals', 'goal_withdrawal_allocations',
+                'goal_history_archive', 'goal_yields'
+            ];
+            for (const tbl of expectedTables) {
+                assert.ok(hardeningSql.includes(tbl), `security_rls_hardening.sql deve cobrir ${tbl}`);
+            }
+            assert.ok(hardeningSql.includes('revoke all'), 'security_rls_hardening.sql deve revogar privilégios de anon/PUBLIC');
+            assert.ok(hardeningSql.includes('from anon, public'), 'security_rls_hardening.sql deve revogar anon e PUBLIC');
+
+            const rlsVerifSql = fs.readFileSync(path.join(ROOT_DIR, 'tests', 'rls-verification.sql'), 'utf8').toLowerCase();
+            for (const tbl of expectedTables) {
+                assert.ok(rlsVerifSql.includes(`'${tbl}'`), `rls-verification.sql deve auditar ${tbl}`);
+            }
+            assert.ok(rlsVerifSql.includes('set local role authenticated'), 'rls-verification.sql deve simular papel authenticated');
+            assert.ok(rlsVerifSql.includes('set local role anon'), 'rls-verification.sql deve simular papel anon');
         });
     } finally {
         await new Promise((resolve) => server.close(() => resolve()));

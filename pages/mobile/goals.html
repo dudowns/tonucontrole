@@ -1104,7 +1104,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <h3 id="goalModalTitle">Nova Meta</h3>
-            <button class="sheet-close-btn" onclick="closeGoalModal()"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeGoalModal()" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <form id="goalForm" onsubmit="handleGoalSubmit(event)">
             <input type="hidden" id="goalEditId" value="">
@@ -1222,7 +1222,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <h3><i class="fas fa-plus mob-sheet-icon-deposit"></i> Aportar na Meta</h3>
-            <button class="sheet-close-btn" onclick="closeDepositModal()"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeDepositModal()" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="mob-modal-context-card">
             <strong id="depositGoalTitle" class="mob-modal-context-title">Nome da Meta</strong>
@@ -1248,7 +1248,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <h3><i class="fas fa-minus mob-sheet-icon-withdraw"></i> Resgatar da Meta</h3>
-            <button class="sheet-close-btn" onclick="closeWithdrawModal()"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeWithdrawModal()" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="mob-modal-context-card">
             <strong id="withdrawGoalTitle" class="mob-modal-context-title">Nome da Meta</strong>
@@ -1382,7 +1382,7 @@
                 <span class="mob-yield-eyebrow">Rentabilidade</span>
                 <h3 id="mobileYieldGoalTitle" class="mob-yield-title">Extrato da Meta</h3>
             </div>
-            <button class="sheet-close-btn" onclick="closeMobileYieldModal()"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeMobileYieldModal()" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
         <div class="mob-yield-body">
             <!-- CDI % da Meta -->
@@ -1592,6 +1592,7 @@
 <script src="../../js/notifications.js?v=3.2.13"></script>
 <script src="../../js/sync.js"></script>
 <script src="../../js/sw-register.js"></script>
+<script src="../../js/a11y.js?v=1.0.0"></script>
 <script src="../../js/mobile/ui.js?v=1.1.1"></script>
 <script>
 var formatCurrency = window.formatCurrency;

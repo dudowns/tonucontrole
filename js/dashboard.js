@@ -5081,8 +5081,8 @@ window.DashboardWidgets = {
             <div class="widget" data-widget="${w.id}">
                 <div class="widget-header">
                     <h3><i class="fas ${w.icon}"></i> ${w.title}</h3>
-                    <button class="widget-close" onclick="window.DashboardWidgets.removeWidget('${w.id}')">
-                        <i class="fas fa-times"></i>
+                    <button type="button" class="widget-close" onclick="window.DashboardWidgets.removeWidget('${w.id}')" aria-label="Fechar widget">
+                        <i class="fas fa-times" aria-hidden="true"></i>
                     </button>
                 </div>
                 <div class="widget-body" id="widget-${w.id}">

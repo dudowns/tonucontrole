@@ -378,7 +378,7 @@
         <div class="sheet-drag-handle"></div>
         <div class="sheet-header">
             <h3 id="modalTitle">Nova Transação</h3>
-            <button class="sheet-close-btn" onclick="closeQuickAddModal()"><i class="fas fa-times"></i></button>
+            <button type="button" class="sheet-close-btn" onclick="closeQuickAddModal()" aria-label="Fechar modal"><i class="fas fa-times" aria-hidden="true"></i></button>
         </div>
 
         <form id="quickAddForm" onsubmit="handleQuickAddSubmit(event)">
@@ -514,6 +514,7 @@
 <script src="../../js/financial-tools.js?v=3.2.7"></script>
 <script src="../../js/notifications.js?v=3.2.13"></script>
 <script src="../../js/sw-register.js?v=3.2.7"></script>
+<script src="../../js/a11y.js?v=1.0.0"></script>
 <script src="../../js/mobile/ui.js?v=1.1.2"></script>
 <script src="../../js/mobile/dashboard.js?v=4.2.10"></script>
 
