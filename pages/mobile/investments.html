@@ -1315,10 +1315,135 @@ window.KNOWN_ETFS = window.KNOWN_ETFS || new Set([
     'CRPT11', 'DEFI11', 'WEB311', 'META11', 'NFTS11', 'BLOK11', 'ETHE11', 'BITH11'
 ]);
 
+const INVEST_QUOTES_CACHE_TTL_MS = 10 * 60 * 1000;
+const INVEST_HIST_CACHE_TTL_MS = 60 * 60 * 1000;
+
+function parseBrazilianNumber(value) {
+    if (value === null || value === undefined || value === '') return 0;
+    if (typeof value === 'number') return isNaN(value) ? 0 : value;
+
+    let str = String(value).trim();
+    str = str.replace(/[R$\s]/gi, '');
+
+    if (str.includes('.') && str.includes(',')) {
+        str = str.replace(/\./g, '').replace(',', '.');
+    } else if (str.includes(',')) {
+        str = str.replace(',', '.');
+    } else if (str.includes('.')) {
+        const parts = str.split('.');
+        if (parts.length > 2) {
+            str = parts.join('');
+        } else if (parts[1] && parts[1].length === 2) {
+            // 1 ponto com 2 casas: decimal
+        } else if (parts[1] && parts[1].length === 3) {
+            const beforeDigits = parts[0].length;
+            if (beforeDigits !== 1) {
+                str = parts[0] + parts[1];
+            }
+        }
+    }
+
+    const parsed = parseFloat(str);
+    return isNaN(parsed) ? 0 : parsed;
+}
+
+function parseTxDate(rawDate) {
+    if (!rawDate) return null;
+    if (rawDate instanceof Date) return isNaN(rawDate.getTime()) ? null : rawDate;
+    const str = String(rawDate).trim();
+    if (!str) return null;
+
+    const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/);
+    if (isoMatch) {
+        const year = parseInt(isoMatch[1], 10);
+        const month = parseInt(isoMatch[2], 10) - 1;
+        const day = parseInt(isoMatch[3], 10);
+        const d = new Date(year, month, day, 12, 0, 0);
+        if (d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) {
+            return null;
+        }
+        return d;
+    }
+
+    const brMatch = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (brMatch) {
+        const day = parseInt(brMatch[1], 10);
+        const month = parseInt(brMatch[2], 10) - 1;
+        const year = parseInt(brMatch[3], 10);
+        const d = new Date(year, month, day, 12, 0, 0);
+        if (d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) {
+            return null;
+        }
+        return d;
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}/.test(str)) return null;
+    const d = new Date(str);
+    return isNaN(d.getTime()) ? null : d;
+}
+
+function canonicalizePortfolioTicker(ticker) {
+    if (!ticker) return '';
+    const raw = String(ticker).toUpperCase().trim();
+    if (!raw) return '';
+    const withoutSa = raw.replace(/\.SA$/, '');
+    const fracMatch = withoutSa.match(/^([A-Z]{4}\d{1,2})F$/);
+    if (fracMatch) return fracMatch[1];
+    return withoutSa;
+}
+
+function normalizeQuoteLookupTicker(ticker) {
+    return canonicalizePortfolioTicker(ticker);
+}
+
+function isValidQuoteQueryTicker(ticker) {
+    if (!ticker) return false;
+    const raw = String(ticker).toUpperCase().trim();
+    const lookup = normalizeQuoteLookupTicker(raw);
+    if (!lookup || lookup.length < 3) return false;
+    if (isTesouroTicker(raw) || isTesouroTicker(lookup)) return false;
+    return /^[A-Z0-9.\-]{3,}$/.test(raw);
+}
+
+function getQuoteForTicker(ticker) {
+    if (!ticker) return undefined;
+    const raw = String(ticker).toUpperCase().trim();
+    const lookup = normalizeQuoteLookupTicker(raw);
+    const noSa = raw.replace(/\.SA$/, '');
+    return quotes.get(raw)
+        || (lookup ? quotes.get(lookup) : undefined)
+        || (noSa ? quotes.get(noSa) : undefined)
+        || (lookup ? quotes.get(`${lookup}.SA`) : undefined);
+}
+
+function setQuoteEntry(rawTicker, quoteData) {
+    const raw = String(rawTicker || '').toUpperCase().trim();
+    if (!raw) return;
+    const noSa = raw.replace(/\.SA$/, '');
+    const lookup = normalizeQuoteLookupTicker(raw);
+    quotes.set(raw, quoteData);
+    if (noSa) quotes.set(noSa, quoteData);
+    if (lookup) {
+        quotes.set(lookup, quoteData);
+        quotes.set(`${lookup}.SA`, quoteData);
+    }
+}
+
+function getHistoricalMapForTicker(ticker) {
+    if (!ticker) return undefined;
+    const raw = String(ticker).toUpperCase().trim();
+    const lookup = normalizeQuoteLookupTicker(raw);
+    const noSa = raw.replace(/\.SA$/, '');
+    return historicalMonthlyQuotes.get(lookup)
+        || historicalMonthlyQuotes.get(raw)
+        || historicalMonthlyQuotes.get(noSa)
+        || (lookup ? historicalMonthlyQuotes.get(`${lookup}.SA`) : undefined);
+}
+
 function inferAssetClass(ticker) {
     if (!ticker) return 'Ações';
     const raw = String(ticker).toUpperCase().trim();
-    const tk = raw.replace(/\.SA$/, '').replace(/F$/, '');
+    const tk = canonicalizePortfolioTicker(raw);
     const stockUnits = window.KNOWN_STOCK_UNITS;
     const etfs = window.KNOWN_ETFS;
     if (tk.startsWith('TAEE') || (stockUnits && (stockUnits.has(tk) || stockUnits.has(raw)))) return 'Ações';
@@ -1334,7 +1459,7 @@ function inferAssetClass(ticker) {
 
 function resolveAssetClass(ticker, explicitClass) {
     const raw = String(ticker || '').toUpperCase().trim();
-    const tk = raw.replace(/\.SA$/, '').replace(/F$/, '');
+    const tk = canonicalizePortfolioTicker(raw);
     const stockUnits = window.KNOWN_STOCK_UNITS;
     const etfs = window.KNOWN_ETFS;
     // Regra absoluta: TAESA ou Units conhecidas NUNCA são FIIs - são AÇÕES
@@ -1375,6 +1500,7 @@ let currentOpFilter = 'all';
 let currentTab = 'carteira';
 let mobileAllocationChart = null;
 let mobileDividendsChart = null;
+let mobileLoadSeq = 0;
 let currentMobileInvestChartMode = (typeof localStorage !== 'undefined' ? localStorage.getItem('tonu_mobile_invest_chart_mode') : null) || 'allocation';
 
 async function initMobileInvestmentsPage() {
@@ -1439,8 +1565,8 @@ async function initMobileInvestmentsPage() {
             });
         }
 
-        // Inicializa modo do toggle de gráfico de investimentos
-        setMobileInvestChartMode(currentMobileInvestChartMode);
+        // Sincroniza estado visual do toggle sem renderizar gráfico vazio antes do carregamento
+        syncMobileInvestChartModeUI();
 
         // ITEM 7: Ocultar botão/aba Eventos por padrão se desativado nas preferências
         const corpEventsEnabled = localStorage.getItem("tonu_pref_corporate_events") === "true";
@@ -1483,16 +1609,53 @@ function isTesouroTicker(ticker) {
     return /^(TESOURO|LFT|LTN|NTNB|NTNF|IPCA|PREFIXADO|SELIC|CDB|LCI|LCA|LC|RDB)/.test(tk);
 }
 
-async function fetchQuotes(customPositions) {
-    // 1. Carrega cache local prévio imediatamente (resiliente e instantâneo)
+async function fetchQuotes(customPositions, options = {}) {
+    const now = Date.now();
+    const staleCacheMap = new Map();
+
+    // 1. Limpa entradas expiradas/inválidas em memória, preservando apenas para eventual fallback offline
+    for (const [k, v] of quotes.entries()) {
+        if (!v || !Number.isFinite(Number(v.price)) || Number(v.price) <= 0) {
+            quotes.delete(k);
+            continue;
+        }
+        const entryTs = Number(v.cachedAt) || 0;
+        const isExpiredInMem = v.stale === true || entryTs <= 0 || (now - entryTs) >= INVEST_QUOTES_CACHE_TTL_MS;
+        if (isExpiredInMem) {
+            staleCacheMap.set(k, v);
+            quotes.delete(k);
+        }
+    }
+
+    // 2. Carrega cache local respeitando TTL (expirado vai apenas para staleCacheMap de fallback offline)
     try {
         const rawCache = localStorage.getItem('tonu_quotes_cache');
         if (rawCache) {
             const parsed = JSON.parse(rawCache);
-            if (parsed && parsed.quotes) {
+            const cacheTs = Number(parsed?.timestamp) || 0;
+            const isCacheFresh = cacheTs > 0 && (now - cacheTs) >= 0 && (now - cacheTs) < INVEST_QUOTES_CACHE_TTL_MS;
+
+            if (parsed && parsed.quotes && typeof parsed.quotes === 'object') {
                 for (const [k, v] of Object.entries(parsed.quotes)) {
-                    if (!quotes.has(k)) {
-                        quotes.set(k, v);
+                    if (!v || !Number.isFinite(Number(v.price)) || Number(v.price) <= 0) continue;
+                    const entryTs = Number(v.cachedAt) || cacheTs;
+                    const entryFresh = isCacheFresh && entryTs > 0 && (now - entryTs) >= 0 && (now - entryTs) < INVEST_QUOTES_CACHE_TTL_MS;
+                    if (entryFresh) {
+                        if (!quotes.has(k)) {
+                            quotes.set(k, {
+                                ...v,
+                                cachedAt: entryTs,
+                                stale: false,
+                                source: v.source || 'Cache'
+                            });
+                        }
+                    } else {
+                        staleCacheMap.set(k, {
+                            ...v,
+                            cachedAt: entryTs,
+                            stale: true,
+                            source: v.source || 'Cache'
+                        });
                     }
                 }
             }
@@ -1505,148 +1668,182 @@ async function fetchQuotes(customPositions) {
     const tickers = posList.map(p => p.ticker);
     if (!tickers.length) return quotes;
 
-    const validTickers = tickers
-        .filter(t => t && t.length >= 3 && /^[A-Z0-9]{3,}$/.test(t) && !isTesouroTicker(t))
-        .map(t => t.toUpperCase().trim());
+    const validLookupTickers = tickers
+        .filter(t => isValidQuoteQueryTicker(t))
+        .map(t => normalizeQuoteLookupTicker(t))
+        .filter(Boolean);
 
-    if (validTickers.length === 0) return quotes;
+    if (validLookupTickers.length === 0) return quotes;
 
-    const unique = [...new Set(validTickers)];
+    const unique = [...new Set(validLookupTickers)];
+    const isFreshQuoteAvailable = (tk) => {
+        const q = getQuoteForTicker(tk);
+        if (!q || !Number.isFinite(Number(q.price)) || Number(q.price) <= 0 || q.simulated || q.stale) return false;
+        const ts = Number(q.cachedAt) || 0;
+        return ts > 0 && (Date.now() - ts) < INVEST_QUOTES_CACHE_TTL_MS;
+    };
+
+    const staleOrMissingBeforeFetch = unique.filter(t => !isFreshQuoteAvailable(t));
+    const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+    let fetchedFreshFromNetwork = false;
     const brapiToken = window.__TONU_CONFIG__?.brapiToken || window.APP_CONFIG?.BRAPI_TOKEN || '';
 
     try {
-        // 1. Prioridade: Buscar cotações diretamente na tabela asset_quotes do Supabase
-        const client = window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
-        if (client) {
-            try {
-                const { data: dbQuotes, error: dbErr } = await client
-                    .from('asset_quotes')
-                    .select('ticker, price, change, change_value, previous_close, updated_at')
-                    .in('ticker', unique);
-
-                if (!dbErr && Array.isArray(dbQuotes) && dbQuotes.length > 0) {
-                    console.log(`✅ ${dbQuotes.length} cotações carregadas do Supabase (asset_quotes) no Mobile`);
-                    for (const q of dbQuotes) {
-                        const rawTk = q.ticker?.toUpperCase().trim();
-                        if (!rawTk || !Number.isFinite(Number(q.price)) || Number(q.price) <= 0) continue;
-
-                        const cleanTk = rawTk.replace(/\.SA$/, '');
-                        const quoteData = {
-                            price: Number(q.price),
-                            changePct: Number(q.change || 0),
-                            previousClose: Number(q.previous_close || q.price || 0),
-                            marketTime: q.updated_at || new Date().toISOString(),
-                            simulated: false,
-                            source: 'Supabase'
-                        };
-
-                        quotes.set(rawTk, quoteData);
-                        quotes.set(cleanTk, quoteData);
-                        quotes.set(`${cleanTk}.SA`, quoteData);
-                    }
-                }
-            } catch (dbEx) {
-                console.warn('⚠️ Consulta a asset_quotes no Supabase Mobile:', dbEx);
-            }
-        }
-
-        const remainingTickers = unique.filter(t => !quotes.has(t) && !quotes.has(t.replace(/\.SA$/, '')));
-        if (remainingTickers.length === 0) {
-            console.log('✅ Todos os ativos carregados do Supabase no Mobile!');
-            try {
-                const cacheObj = {};
-                for (const [k, v] of quotes.entries()) cacheObj[k] = v;
-                localStorage.setItem('tonu_quotes_cache', JSON.stringify({
-                    timestamp: Date.now(),
-                    quotes: cacheObj
-                }));
-            } catch (saveErr) {}
-            return quotes;
-        }
-
-        let allResults = [];
-        let hasError = false;
-
-        const batchSize = 10;
-        for (let i = 0; i < remainingTickers.length; i += batchSize) {
-            const batch = remainingTickers.slice(i, i + batchSize);
-            const tickersParam = batch.map(t => encodeURIComponent(t.trim())).join(',');
-            const url = `https://brapi.dev/api/quote/${tickersParam}`;
-            const finalUrl = brapiToken ? `${url}?token=${encodeURIComponent(brapiToken)}` : url;
-
-            const response = await fetch(finalUrl, {
-                headers: { 'Accept': 'application/json', 'User-Agent': 'TonuControle/1.0' },
-                cache: 'no-store'
-            });
-
-            if (!response.ok) {
-                hasError = true;
-                continue;
-            }
-
-            const data = await response.json();
-            if (data.results && Array.isArray(data.results)) {
-                allResults = allResults.concat(data.results);
-            }
-        }
-
-        if (hasError || allResults.length === 0) {
-            for (const ticker of unique) {
+        if (isOnline && staleOrMissingBeforeFetch.length > 0) {
+            // 1. Prioridade: Buscar cotações diretamente na tabela asset_quotes do Supabase
+            const client = window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
+            if (client) {
                 try {
-                    const url = `https://brapi.dev/api/quote/${ticker}`;
-                    const finalUrl = brapiToken ? `${url}?token=${encodeURIComponent(brapiToken)}` : url;
-                    const response = await fetch(finalUrl, {
-                        headers: { 'Accept': 'application/json' },
-                        cache: 'no-store'
-                    });
-                    if (response.ok) {
-                        const data = await response.json();
-                        if (data.results && data.results.length > 0) {
-                            allResults = allResults.concat(data.results);
+                    const { data: dbQuotes, error: dbErr } = await client
+                        .from('asset_quotes')
+                        .select('ticker, price, change, change_value, previous_close, updated_at')
+                        .in('ticker', staleOrMissingBeforeFetch);
+
+                    if (!dbErr && Array.isArray(dbQuotes) && dbQuotes.length > 0) {
+                        console.log(`✅ ${dbQuotes.length} cotações carregadas do Supabase (asset_quotes) no Mobile`);
+                        const fetchNow = Date.now();
+                        for (const q of dbQuotes) {
+                            const rawTk = q.ticker?.toUpperCase().trim();
+                            if (!rawTk || !Number.isFinite(Number(q.price)) || Number(q.price) <= 0) continue;
+
+                            const quoteData = {
+                                price: Number(q.price),
+                                changePct: Number(q.change || 0),
+                                previousClose: Number(q.previous_close || q.price || 0),
+                                marketTime: q.updated_at || new Date().toISOString(),
+                                cachedAt: fetchNow,
+                                stale: false,
+                                simulated: false,
+                                source: 'Supabase'
+                            };
+
+                            setQuoteEntry(rawTk, quoteData);
+                            fetchedFreshFromNetwork = true;
                         }
                     }
-                } catch (e) {
-                    console.warn(`⚠️ Não foi possível buscar ${ticker} no mobile`);
+                } catch (dbEx) {
+                    console.warn('⚠️ Consulta a asset_quotes no Supabase Mobile:', dbEx);
                 }
             }
-        }
 
-        if (allResults.length > 0) {
-            for (const q of allResults) {
-                const rawTk = q.symbol?.toUpperCase().trim();
-                if (!rawTk || !Number.isFinite(Number(q.regularMarketPrice))) continue;
+            const remainingTickers = staleOrMissingBeforeFetch.filter(t => !isFreshQuoteAvailable(t));
+            let allResults = [];
+            let hasError = false;
 
-                const cleanTk = rawTk.replace(/\.SA$/, '');
-                const quoteData = {
-                    price: Number(q.regularMarketPrice),
-                    changePct: Number(q.regularMarketChangePercent || 0),
-                    previousClose: Number(q.regularMarketPreviousClose || 0),
-                    marketTime: q.regularMarketTime || new Date().toISOString(),
-                    simulated: false,
-                    source: 'BRAPI'
-                };
+            if (remainingTickers.length > 0) {
+                const batchSize = 10;
+                for (let i = 0; i < remainingTickers.length; i += batchSize) {
+                    const batch = remainingTickers.slice(i, i + batchSize);
+                    const tickersParam = batch.map(t => encodeURIComponent(t.trim())).join(',');
+                    const url = `https://brapi.dev/api/quote/${tickersParam}`;
+                    const finalUrl = brapiToken ? `${url}?token=${encodeURIComponent(brapiToken)}` : url;
 
-                quotes.set(rawTk, quoteData);
-                quotes.set(cleanTk, quoteData);
-                quotes.set(`${cleanTk}.SA`, quoteData);
+                    try {
+                        const response = await fetch(finalUrl, {
+                            headers: { 'Accept': 'application/json', 'User-Agent': 'TonuControle/1.0' },
+                            cache: 'no-store'
+                        });
+
+                        if (!response.ok) {
+                            hasError = true;
+                            continue;
+                        }
+
+                        const data = await response.json();
+                        if (data.results && Array.isArray(data.results)) {
+                            allResults = allResults.concat(data.results);
+                        }
+                    } catch (batchErr) {
+                        hasError = true;
+                    }
+                }
+
+                if (hasError || allResults.length === 0) {
+                    const stillMissing = remainingTickers.filter(t => !allResults.some(r => normalizeQuoteLookupTicker(r.symbol) === t));
+                    for (const ticker of stillMissing) {
+                        try {
+                            const url = `https://brapi.dev/api/quote/${encodeURIComponent(ticker)}`;
+                            const finalUrl = brapiToken ? `${url}?token=${encodeURIComponent(brapiToken)}` : url;
+                            const response = await fetch(finalUrl, {
+                                headers: { 'Accept': 'application/json' },
+                                cache: 'no-store'
+                            });
+                            if (response.ok) {
+                                const data = await response.json();
+                                if (data.results && data.results.length > 0) {
+                                    allResults = allResults.concat(data.results);
+                                }
+                            }
+                        } catch (e) {
+                            console.warn(`⚠️ Não foi possível buscar ${ticker} no mobile`);
+                        }
+                    }
+                }
+
+                if (allResults.length > 0) {
+                    const fetchNow = Date.now();
+                    for (const q of allResults) {
+                        const rawTk = q.symbol?.toUpperCase().trim();
+                        if (!rawTk || !Number.isFinite(Number(q.regularMarketPrice)) || Number(q.regularMarketPrice) <= 0) continue;
+
+                        const quoteData = {
+                            price: Number(q.regularMarketPrice),
+                            changePct: Number(q.regularMarketChangePercent || 0),
+                            previousClose: Number(q.regularMarketPreviousClose || 0),
+                            marketTime: q.regularMarketTime || new Date().toISOString(),
+                            cachedAt: fetchNow,
+                            stale: false,
+                            simulated: false,
+                            source: 'BRAPI'
+                        };
+
+                        setQuoteEntry(rawTk, quoteData);
+                        fetchedFreshFromNetwork = true;
+                    }
+                }
             }
 
-            // Persiste no cache local unificado (chave 'tonu_quotes_cache')
-            try {
-                const cacheObj = {};
-                for (const [k, v] of quotes.entries()) {
-                    cacheObj[k] = v;
+            if (fetchedFreshFromNetwork) {
+                try {
+                    const cacheObj = {};
+                    for (const [k, v] of quotes.entries()) {
+                        if (v && !v.stale) cacheObj[k] = v;
+                    }
+                    localStorage.setItem('tonu_quotes_cache', JSON.stringify({
+                        timestamp: Date.now(),
+                        quotes: cacheObj
+                    }));
+                } catch (saveErr) {
+                    console.warn('⚠️ Erro ao salvar cache de cotações mobile:', saveErr);
                 }
-                localStorage.setItem('tonu_quotes_cache', JSON.stringify({
-                    timestamp: Date.now(),
-                    quotes: cacheObj
-                }));
-            } catch (saveErr) {
-                console.warn('⚠️ Erro ao salvar cache de cotações mobile:', saveErr);
             }
         }
     } catch (error) {
-        console.warn('⚠️ Aviso ao buscar cotações mobile (usando fallback de preço médio):', error.message);
+        console.warn('⚠️ Aviso ao buscar cotações mobile:', error.message);
+    }
+
+    // Fallback offline / erro de rede: usa última cotação armazenada apenas para ativos sem cotação atualizada
+    for (const tk of unique) {
+        if (!getQuoteForTicker(tk)) {
+            const fallback = staleCacheMap.get(tk) || staleCacheMap.get(`${tk}.SA`) || staleCacheMap.get(`${tk}F`);
+            if (fallback && Number.isFinite(Number(fallback.price)) && Number(fallback.price) > 0) {
+                setQuoteEntry(tk, {
+                    ...fallback,
+                    stale: true,
+                    simulated: false,
+                    source: fallback.source || 'Cache (Offline)'
+                });
+            }
+        }
+    }
+
+    if (!options.skipRender && typeof renderMobileInvestChart === 'function') {
+        try {
+            decoratePositions();
+            renderPositions();
+            updateSummaryHero();
+            renderMobileInvestChart();
+        } catch (_) {}
     }
 
     return quotes;
@@ -1657,13 +1854,13 @@ function decoratePositions(customPositions) {
     const targetPositions = isCustom ? customPositions : activePositions;
 
     const decorated = targetPositions.map(p => {
-        const cleanTicker = (p.ticker || '').toUpperCase().trim().replace(/\.SA$/, '');
-        const quote = quotes.get(cleanTicker) || quotes.get(p.ticker) || quotes.get(`${cleanTicker}.SA`);
-        const hasQuote = quote !== undefined && Number.isFinite(quote.price) && quote.price > 0;
-        const price = hasQuote ? quote.price : (p.averageCost || 0);
-        const changePct = hasQuote ? (quote.changePct || 0) : 0;
+        const cleanTicker = canonicalizePortfolioTicker(p.ticker) || (p.ticker || '').toUpperCase().trim().replace(/\.SA$/, '');
+        const quote = getQuoteForTicker(p.ticker);
+        const hasQuote = quote !== undefined && Number.isFinite(Number(quote.price)) && Number(quote.price) > 0;
+        const price = hasQuote ? Number(quote.price) : (p.averageCost || 0);
+        const changePct = hasQuote ? (Number(quote.changePct) || 0) : 0;
         const simulated = !hasQuote;
-        const source = hasQuote ? 'BRAPI' : 'Preço Médio';
+        const source = hasQuote ? (quote.source || 'BRAPI') : 'Preço Médio';
 
         const currentValue = Math.round(((p.quantity || 0) * price) * 100) / 100;
         const gain = Math.round((currentValue - (p.costBasis || 0)) * 100) / 100;
@@ -1675,8 +1872,9 @@ function decoratePositions(customPositions) {
             quote: {
                 price: price,
                 changePct: changePct,
-                previousClose: hasQuote ? (quote.previousClose || price) : price,
+                previousClose: hasQuote ? (Number(quote.previousClose) || price) : price,
                 simulated: simulated,
+                stale: Boolean(quote?.stale),
                 source: source
             },
             currentPrice: price,
@@ -1700,13 +1898,21 @@ window.quotes = quotes;
 // COTAÇÕES HISTÓRICAS MENSAIS (INVESTIDOR 10 STYLE)
 // ============================================
 let historicalMonthlyQuotes = new Map();
+let historicalMonthlyQuotesLoadedAt = 0;
 try {
     const rawHist = localStorage.getItem('tonu_historical_quotes');
     if (rawHist) {
         const parsed = JSON.parse(rawHist);
         if (parsed && typeof parsed === 'object') {
-            for (const [k, v] of Object.entries(parsed)) {
-                historicalMonthlyQuotes.set(k, v);
+            if (parsed.quotes && typeof parsed.quotes === 'object') {
+                historicalMonthlyQuotesLoadedAt = Number(parsed.timestamp) || 0;
+                for (const [k, v] of Object.entries(parsed.quotes)) {
+                    historicalMonthlyQuotes.set(k, v);
+                }
+            } else {
+                for (const [k, v] of Object.entries(parsed)) {
+                    historicalMonthlyQuotes.set(k, v);
+                }
             }
         }
     }
@@ -1714,16 +1920,26 @@ try {
     console.warn('⚠️ Erro ao carregar cache de histórico mobile:', histCacheErr);
 }
 
-async function fetchHistoricalMonthlyQuotes() {
+async function fetchHistoricalMonthlyQuotes(options = {}) {
     const allTickers = [
-        ...activePositions.map(p => p.ticker),
-        ...allRawInvestments.map(t => t.ticker)
+        ...(activePositions || []).map(p => p.ticker),
+        ...(allRawInvestments || []).map(t => t.ticker)
     ]
-    .filter(t => t && t.length >= 3 && /^[A-Z0-9\.\-]{3,}$/i.test(t) && !isTesouroTicker(t))
-    .map(t => t.toUpperCase().trim().replace(/\.SA$/, ''));
+    .filter(t => isValidQuoteQueryTicker(t))
+    .map(t => normalizeQuoteLookupTicker(t))
+    .filter(Boolean);
 
     const uniqueTickers = [...new Set(allTickers)];
     if (uniqueTickers.length === 0) return;
+
+    const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+    const isHistFresh = historicalMonthlyQuotesLoadedAt > 0
+        && (Date.now() - historicalMonthlyQuotesLoadedAt) < INVEST_HIST_CACHE_TTL_MS
+        && uniqueTickers.every(tk => Boolean(getHistoricalMapForTicker(tk)));
+
+    if (!isOnline || isHistFresh) {
+        return;
+    }
 
     try {
         const baseApi = (typeof window.getBaseUrl === 'function' ? window.getBaseUrl() : '').replace(/\/+$/, '');
@@ -1735,22 +1951,27 @@ async function fetchHistoricalMonthlyQuotes() {
         if (data && data.quotes) {
             let loadedCount = 0;
             for (const [tk, monthMap] of Object.entries(data.quotes)) {
-                const clean = tk.toUpperCase().replace(/\.SA$/, '');
+                const clean = normalizeQuoteLookupTicker(tk);
+                if (!clean || !monthMap || typeof monthMap !== 'object') continue;
                 historicalMonthlyQuotes.set(clean, monthMap);
                 historicalMonthlyQuotes.set(`${clean}.SA`, monthMap);
                 loadedCount++;
             }
+            historicalMonthlyQuotesLoadedAt = Date.now();
             try {
                 const cacheObj = {};
                 for (const [k, v] of historicalMonthlyQuotes.entries()) {
                     cacheObj[k] = v;
                 }
-                localStorage.setItem('tonu_historical_quotes', JSON.stringify(cacheObj));
+                localStorage.setItem('tonu_historical_quotes', JSON.stringify({
+                    timestamp: historicalMonthlyQuotesLoadedAt,
+                    quotes: cacheObj
+                }));
             } catch (e) {
                 console.warn('⚠️ Falha ao salvar histórico no localStorage:', e);
             }
             console.log(`✅ [Mobile] ${loadedCount} ativos com histórico mensal carregados`);
-            if (currentMobileInvestChartMode === 'evolution') {
+            if (!options.skipRender && currentMobileInvestChartMode === 'evolution') {
                 renderMobileEvolutionChart();
             }
         }
@@ -1760,24 +1981,33 @@ async function fetchHistoricalMonthlyQuotes() {
 }
 
 function findClosestHistoricalPrice(histMap, targetMonthKey) {
-    if (!histMap) return null;
-    if (histMap[targetMonthKey] && Number.isFinite(histMap[targetMonthKey]) && histMap[targetMonthKey] > 0) {
-        return histMap[targetMonthKey];
+    if (!histMap || !targetMonthKey) return null;
+    const directPrice = Number(histMap[targetMonthKey]);
+    if (Number.isFinite(directPrice) && directPrice > 0) {
+        return directPrice;
     }
-    const months = Object.keys(histMap).sort();
+    const months = Object.keys(histMap)
+        .filter(m => {
+            const val = Number(histMap[m]);
+            return /^\d{4}-\d{2}$/.test(m) && Number.isFinite(val) && val > 0;
+        })
+        .sort();
     if (months.length === 0) return null;
+    // Procura APENAS o mês mais recente anterior ou igual ao mês alvo (NUNCA mês futuro)
     const pastMonths = months.filter(m => m <= targetMonthKey);
     if (pastMonths.length > 0) {
         const closestPast = pastMonths[pastMonths.length - 1];
-        if (histMap[closestPast]) return histMap[closestPast];
+        const closestVal = Number(histMap[closestPast]);
+        return (Number.isFinite(closestVal) && closestVal > 0) ? closestVal : null;
     }
-    return histMap[months[0]] || null;
+    return null;
 }
 
 // ============================================
 // CARREGAR DADOS DO SUPABASE OU INDEXEDDB CANÔNICO
 // ============================================
 async function loadAllInvestmentData() {
+    const loadSeq = ++mobileLoadSeq;
     try {
         let isOnline = navigator.onLine && window.supabaseClient && currentUser;
 
@@ -1850,35 +2080,26 @@ async function loadAllInvestmentData() {
             if (cDiv && cDiv.length > 0) allRawDividends = cDiv;
             if (cCorp && cCorp.length > 0) allRawCorporateEvents = cCorp;
         }
+        if (loadSeq !== mobileLoadSeq) return;
 
-        // 4. Calcula custódia real e correta (considerando splits, bonificações, etc.)
+        // 4. Calcula custódia real e correta (considerando splits, bonificações, fracionários, etc.)
         computeRealPositions();
 
-        // 4.1. Enriquecimento imediato a partir do cache local para renderização ultra-rápida
-        decoratePositions();
+        // 5. Aguarda cotações atuais e histórico mensal antes da renderização consolidada
+        await Promise.allSettled([
+            fetchQuotes(undefined, { skipRender: true }),
+            fetchHistoricalMonthlyQuotes({ skipRender: true })
+        ]);
+        if (loadSeq !== mobileLoadSeq) return;
 
-        // 5. Primeira renderização com cache / preços médios
+        // 6. Enriquecimento e renderização única sincronizada com dados completos
+        decoratePositions();
         renderPositions();
         renderOperations();
         renderDividends();
         renderCorporateEventsList();
         updateSummaryHero();
         renderMobileInvestChart();
-
-        // 4.2. Busca cotações em tempo real via BRAPI e atualiza a Carteira
-        try {
-            await fetchQuotes();
-            decoratePositions();
-            // Re-renderiza posições, resumo e gráfico com cotações atualizadas
-            renderPositions();
-            updateSummaryHero();
-            renderMobileInvestChart();
-
-            // Busca histórico mensal em background para enriquecer o gráfico de evolução
-            fetchHistoricalMonthlyQuotes().catch(() => {});
-        } catch (quoteErr) {
-            console.warn("⚠️ Fallback cotações:", quoteErr);
-        }
     } catch (err) {
         console.error("Erro ao carregar dados de investimento:", err);
         showToast("Erro ao carregar dados", "error");
@@ -1889,26 +2110,30 @@ async function loadAllInvestmentData() {
 // CÁLCULO RIGOROSO E EXATO DE CUSTÓDIA
 // ============================================
 function computeRealPositions() {
-    // 1. Normaliza transações de compra/venda
-    const normalizedTx = [...allRawInvestments].map(t => ({
-        ...t,
-        isCorporateEvent: false,
-        sortDate: t.date || '1970-01-01',
-        sortPriority: (t.type || '').toLowerCase().includes('compra') ? 1 : 2
-    }));
+    // 1. Normaliza e filtra transações com data válida (mesma regra do Desktop)
+    const normalizedTx = [...(allRawInvestments || [])]
+        .filter(t => t && t.ticker && parseTxDate(t.date))
+        .map(t => ({
+            ...t,
+            isCorporateEvent: false,
+            parsedDate: parseTxDate(t.date),
+            sortPriority: (t.type || '').toLowerCase().includes('compra') || (t.type || '').toLowerCase().includes('buy') ? 1 : 2
+        }));
 
-    // 2. Normaliza eventos corporativos
-    const normalizedEvents = (allRawCorporateEvents || []).map(ev => ({
-        ...ev,
-        isCorporateEvent: true,
-        sortDate: ev.event_date || ev.date || '1970-01-01',
-        sortPriority: 0 // Precedência no início do pregão na data ex
-    }));
+    // 2. Normaliza e filtra eventos corporativos com data válida
+    const normalizedEvents = (allRawCorporateEvents || [])
+        .filter(ev => ev && ev.ticker && parseTxDate(ev.event_date || ev.date))
+        .map(ev => ({
+            ...ev,
+            isCorporateEvent: true,
+            parsedDate: parseTxDate(ev.event_date || ev.date),
+            sortPriority: 0 // Precedência no início do pregão na data ex
+        }));
 
     // 3. Mescla e ordena rigorosamente por cronologia
     const timeline = [...normalizedTx, ...normalizedEvents].sort((a, b) => {
-        const da = new Date(a.sortDate + 'T12:00:00').getTime();
-        const db = new Date(b.sortDate + 'T12:00:00').getTime();
+        const da = a.parsedDate.getTime();
+        const db = b.parsedDate.getTime();
         if (da !== db) return da - db;
         if (a.sortPriority !== b.sortPriority) return a.sortPriority - b.sortPriority;
         return (a.created_at || '').localeCompare(b.created_at || '');
@@ -1917,46 +2142,47 @@ function computeRealPositions() {
     const map = new Map();
 
     timeline.forEach(item => {
-        const ticker = (item.ticker || '').toUpperCase().trim();
+        const rawTicker = (item.ticker || '').toUpperCase().trim();
+        const ticker = canonicalizePortfolioTicker(rawTicker);
         if (!ticker) return;
 
-        const cleanTk = ticker.replace(/\.SA$/, '').replace(/F$/, '');
-        const resolvedCls = resolveAssetClass(cleanTk, item.asset_class);
+        const resolvedCls = resolveAssetClass(ticker, item.asset_class);
 
-        if (!map.has(ticker) && !map.has(cleanTk)) {
+        if (!map.has(ticker)) {
             map.set(ticker, {
                 ticker: ticker,
                 asset_class: resolvedCls,
                 quantity: 0,
                 costBasis: 0,
                 averageCost: 0,
+                realizedGain: 0,
                 totalTransactions: 0
             });
         }
 
-        const pos = map.get(ticker) || map.get(cleanTk);
-        pos.asset_class = resolveAssetClass(cleanTk, pos.asset_class);
+        const pos = map.get(ticker);
+        pos.asset_class = resolveAssetClass(ticker, pos.asset_class);
 
         // SE FOR EVENTO CORPORATIVO
         if (item.isCorporateEvent) {
             const evType = (item.event_type || item.type || '').trim();
             if (evType === 'Desdobramento' || evType === 'Agrupamento' || evType === 'Split' || evType === 'Inplit') {
-                const rf = parseFloat(item.ratio_from) || 1;
-                const rt = parseFloat(item.ratio_to) || 1;
+                const rf = parseBrazilianNumber(item.ratio_from) || 1;
+                const rt = parseBrazilianNumber(item.ratio_to) || 1;
                 if (rf > 0 && rt > 0 && pos.quantity > 0) {
                     pos.quantity = pos.quantity * (rt / rf);
                     pos.averageCost = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
                 }
             } else if (evType === 'Bonificação' || evType === 'Subscrição') {
-                const bShares = parseFloat(item.bonus_shares || item.shares_received || 0);
-                const bCost = parseFloat(item.bonus_unit_cost || item.unit_value || 0);
+                const bShares = parseBrazilianNumber(item.bonus_shares !== undefined && item.bonus_shares !== null && item.bonus_shares !== '' ? item.bonus_shares : item.shares_received);
+                const bCost = parseBrazilianNumber(item.bonus_unit_cost !== undefined && item.bonus_unit_cost !== null && item.bonus_unit_cost !== '' ? item.bonus_unit_cost : item.unit_value);
                 if (bShares > 0) {
                     pos.quantity += bShares;
                     pos.costBasis += (bShares * bCost);
                     pos.averageCost = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
                 }
             } else if (evType === 'Amortização') {
-                const amort = parseFloat(item.amortization_per_share || item.unit_value || 0);
+                const amort = parseBrazilianNumber(item.amortization_per_share !== undefined && item.amortization_per_share !== null && item.amortization_per_share !== '' ? item.amortization_per_share : item.unit_value);
                 if (amort > 0 && pos.quantity > 0) {
                     pos.costBasis = Math.max(0, pos.costBasis - (amort * pos.quantity));
                     pos.averageCost = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
@@ -1966,8 +2192,14 @@ function computeRealPositions() {
         }
 
         // SE FOR OPERAÇÃO NORMAL (COMPRA / VENDA)
-        const qty = parseFloat(item.quantity) || 0;
-        const total = parseFloat(item.total_value || item.amount || (qty * (parseFloat(item.unit_price) || 0))) || 0;
+        const qty = parseBrazilianNumber(item.quantity);
+        let unit = parseBrazilianNumber(item.unit_price !== undefined ? item.unit_price : item.price);
+        let total = parseBrazilianNumber(item.total_value !== undefined && item.total_value !== null && item.total_value !== '' ? item.total_value : item.amount);
+        if (total <= 0 && qty > 0 && unit > 0) {
+            total = qty * unit;
+        } else if (unit <= 0 && qty > 0 && total > 0) {
+            unit = total / qty;
+        }
         const type = (item.type || '').toLowerCase();
 
         pos.totalTransactions++;
@@ -1977,11 +2209,12 @@ function computeRealPositions() {
             pos.quantity += qty;
             pos.averageCost = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
         } else if (type.includes('venda') || type.includes('sell')) {
+            const sellQty = Math.min(qty, pos.quantity);
             const avg = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
-            const costOfSold = avg * qty;
-            pos.costBasis = Math.max(0, pos.costBasis - costOfSold);
-            pos.quantity = Math.max(0, pos.quantity - qty);
-            if (pos.quantity <= 0.0001) {
+            pos.realizedGain += (unit - avg) * sellQty;
+            pos.costBasis = Math.max(0, pos.costBasis - (avg * sellQty));
+            pos.quantity = Math.max(0, pos.quantity - sellQty);
+            if (pos.quantity <= 0.0000001) {
                 pos.quantity = 0;
                 pos.costBasis = 0;
                 pos.averageCost = 0;
@@ -1991,11 +2224,15 @@ function computeRealPositions() {
         }
     });
 
-    // Filtra APENAS quem tem cotas ativas! Se vendeu tudo, NÃO aparece e valor é 0!
-    activePositions = Array.from(map.values()).filter(p => p.quantity > 0.0001);
-    activePositions.forEach(p => {
-        p.asset_class = resolveAssetClass(p.ticker, p.asset_class);
-    });
+    // Filtra APENAS quem tem cotas ativas e padroniza arredondamento igual ao Desktop
+    activePositions = Array.from(map.values())
+        .filter(p => p.quantity > 0.0000001)
+        .map(p => ({
+            ...p,
+            asset_class: resolveAssetClass(p.ticker, p.asset_class),
+            costBasis: Math.max(0, Math.round(p.costBasis * 100) / 100),
+            averageCost: Math.round(p.averageCost * 100) / 100
+        }));
 }
 
 // ============================================
@@ -2025,7 +2262,8 @@ function updateSummaryHero() {
     const currentMonthPrefix = todayISO.substring(0, 7);
 
     allRawDividends.forEach(d => {
-        const val = parseFloat(d.total_value || d.amount || d.net_value) || 0;
+        const rawVal = (d.total_value !== undefined && d.total_value !== null && d.total_value !== '') ? d.total_value : (d.amount !== undefined && d.amount !== null && d.amount !== '' ? d.amount : d.net_value);
+        const val = parseBrazilianNumber(rawVal);
         const dt = (d.payment_date || d.date || '').substring(0, 10);
         const isPaid = dt && dt <= todayISO;
         const isCurMonth = dt && dt.substring(0, 7) === currentMonthPrefix;
@@ -2211,7 +2449,7 @@ async function updateMobileAchievementCard(totalCurrentEquity, totalInvested) {
                     .lte('date', todayStr);
 
                 if (divs && divs.length > 0) {
-                    proventos90Dias = divs.reduce((acc, d) => acc + (parseFloat(d.total_value) || 0), 0);
+                    proventos90Dias = divs.reduce((acc, d) => acc + parseBrazilianNumber(d.total_value), 0);
                 }
             } catch (err) {
                 console.warn('⚠️ Erro ao atualizar snapshot mobile:', err);
@@ -2221,7 +2459,7 @@ async function updateMobileAchievementCard(totalCurrentEquity, totalInvested) {
         if (proventos90Dias === 0 && Array.isArray(allRawDividends)) {
             proventos90Dias = allRawDividends
                 .filter(d => d.date >= date90DaysAgoStr && d.date <= todayStr)
-                .reduce((acc, d) => acc + (parseFloat(d.total_value || d.amount) || 0), 0);
+                .reduce((acc, d) => acc + parseBrazilianNumber(d.total_value !== undefined && d.total_value !== null && d.total_value !== '' ? d.total_value : d.amount), 0);
         }
 
         let growthHtml = '';
@@ -2336,32 +2574,28 @@ function renderMobileInvestChart() {
 // Build timeline data for mobile evolution grouped bar chart
 function buildMobileEvolutionChartData() {
     if (!allRawInvestments || allRawInvestments.length === 0) {
-        return { labels: [], invested: [], total: [] };
+        return { labels: [], invested: [], gain: [], total: [], monthMeta: [], hasMissingHistoricalQuotes: false };
     }
 
-    // 1. Normaliza transações de compra/venda
-    const normalizedTx = [...allRawInvestments].map(t => {
-        const rawDate = t.date || t.created_at || '';
-        const d = new Date(rawDate + (rawDate.length === 10 ? 'T12:00:00' : ''));
-        return {
+    // 1. Normaliza e filtra transações com data válida (mesma regra do Desktop)
+    const normalizedTx = [...allRawInvestments]
+        .filter(t => t && t.ticker && parseTxDate(t.date))
+        .map(t => ({
             ...t,
             isCorporateEvent: false,
-            parsedDate: !isNaN(d.getTime()) ? d : new Date(),
+            parsedDate: parseTxDate(t.date),
             sortPriority: (t.type || '').toLowerCase().includes('compra') || (t.type || '').toLowerCase().includes('buy') ? 1 : 2
-        };
-    });
+        }));
 
-    // 2. Normaliza eventos corporativos
-    const normalizedEvents = (allRawCorporateEvents || []).map(ev => {
-        const rawDate = ev.event_date || ev.date || '';
-        const d = new Date(rawDate + (rawDate.length === 10 ? 'T12:00:00' : ''));
-        return {
+    // 2. Normaliza e filtra eventos corporativos com data válida
+    const normalizedEvents = (allRawCorporateEvents || [])
+        .filter(ev => ev && ev.ticker && parseTxDate(ev.event_date || ev.date))
+        .map(ev => ({
             ...ev,
             isCorporateEvent: true,
-            parsedDate: !isNaN(d.getTime()) ? d : new Date(),
+            parsedDate: parseTxDate(ev.event_date || ev.date),
             sortPriority: 0
-        };
-    });
+        }));
 
     // 3. Mescla e ordena por cronologia rigorosa
     const validTimeline = [...normalizedTx, ...normalizedEvents].sort((a, b) => {
@@ -2373,10 +2607,10 @@ function buildMobileEvolutionChartData() {
     });
 
     if (validTimeline.length === 0) {
-        return { labels: [], invested: [], total: [] };
+        return { labels: [], invested: [], gain: [], total: [], monthMeta: [], hasMissingHistoricalQuotes: false };
     }
 
-    // Janela padrão de últimos 12 meses (idêntica ao Desktop e Evolução de Proventos)
+    // Janela padrão de últimos 12 meses (idêntica ao Desktop 12m)
     const end = new Date();
     const start = new Date(end.getFullYear(), end.getMonth() - 11, 1);
 
@@ -2394,20 +2628,42 @@ function buildMobileEvolutionChartData() {
             label: capitalizedMonth,
             year: year,
             month: monthNum,
-            date: new Date(curMonth)
+            date: new Date(curMonth),
+            transactions: []
         });
         curMonth.setMonth(curMonth.getMonth() + 1);
     }
 
-    // Mapa de posições simuladas acumuladas
+    // Mapa de posições simuladas acumuladas e agrupamento mensal consistente com Desktop
     const simulatedMap = new Map();
+    const txsByMonth = new Map();
+    for (const item of validTimeline) {
+        const d = item.parsedDate;
+        if (!d) continue;
+        if (d < start) {
+            applyItem(item);
+        } else {
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            if (!txsByMonth.has(key)) {
+                txsByMonth.set(key, []);
+            }
+            txsByMonth.get(key).push(item);
+        }
+    }
+    allMonths.forEach(m => {
+        m.transactions = txsByMonth.get(m.key) || [];
+    });
+
     const labels = [];
     const invested = [];
+    const gain = [];
     const total = [];
+    const monthMeta = [];
+    let hasMissingHistoricalQuotes = false;
 
     // Função auxiliar para aplicar movimentações na carteira simulada
     function applyItem(item) {
-        const ticker = (item.ticker || '').toUpperCase().trim();
+        const ticker = canonicalizePortfolioTicker(item.ticker || '');
         if (!ticker) return;
 
         if (!simulatedMap.has(ticker)) {
@@ -2418,30 +2674,32 @@ function buildMobileEvolutionChartData() {
         if (item.isCorporateEvent) {
             const evType = (item.event_type || item.type || '').trim();
             if (evType === 'Desdobramento' || evType === 'Agrupamento' || evType === 'Split' || evType === 'Inplit') {
-                const rf = parseFloat(item.ratio_from) || 1;
-                const rt = parseFloat(item.ratio_to) || 1;
+                const rf = parseBrazilianNumber(item.ratio_from) || 1;
+                const rt = parseBrazilianNumber(item.ratio_to) || 1;
                 if (rf > 0 && rt > 0 && pos.quantity > 0) {
                     pos.quantity = pos.quantity * (rt / rf);
                     pos.averageCost = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
                 }
             } else if (evType === 'Bonificação' || evType === 'Subscrição') {
-                const bShares = parseFloat(item.bonus_shares || item.shares_received || 0);
-                const bCost = parseFloat(item.bonus_unit_cost || item.unit_value || 0);
+                const bShares = parseBrazilianNumber(item.bonus_shares !== undefined && item.bonus_shares !== null && item.bonus_shares !== '' ? item.bonus_shares : item.shares_received);
+                const bCost = parseBrazilianNumber(item.bonus_unit_cost !== undefined && item.bonus_unit_cost !== null && item.bonus_unit_cost !== '' ? item.bonus_unit_cost : item.unit_value);
                 if (bShares > 0) {
                     pos.quantity += bShares;
                     pos.costBasis += (bShares * bCost);
                     pos.averageCost = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
                 }
             } else if (evType === 'Amortização') {
-                const amort = parseFloat(item.amortization_per_share || item.unit_value || 0);
+                const amort = parseBrazilianNumber(item.amortization_per_share !== undefined && item.amortization_per_share !== null && item.amortization_per_share !== '' ? item.amortization_per_share : item.unit_value);
                 if (amort > 0 && pos.quantity > 0) {
                     pos.costBasis = Math.max(0, pos.costBasis - (amort * pos.quantity));
                     pos.averageCost = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
                 }
             }
         } else {
-            const qty = parseFloat(item.quantity) || 0;
-            const totVal = parseFloat(item.total_value || item.amount || (qty * (parseFloat(item.unit_price) || 0))) || 0;
+            const qty = parseBrazilianNumber(item.quantity);
+            let price = parseBrazilianNumber(item.unit_price !== undefined ? item.unit_price : item.price);
+            let totVal = parseBrazilianNumber(item.total_value !== undefined && item.total_value !== null && item.total_value !== '' ? item.total_value : item.amount);
+            if (totVal <= 0 && qty > 0 && price > 0) totVal = qty * price;
             const type = (item.type || '').toLowerCase();
 
             if (type.includes('compra') || type.includes('buy')) {
@@ -2449,13 +2707,13 @@ function buildMobileEvolutionChartData() {
                 pos.quantity += qty;
                 pos.averageCost = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
             } else if (type.includes('venda') || type.includes('sell')) {
+                const sellQty = Math.min(qty, pos.quantity);
                 const avg = pos.quantity > 0 ? pos.costBasis / pos.quantity : 0;
-                pos.costBasis = Math.max(0, pos.costBasis - (avg * qty));
-                pos.quantity = Math.max(0, pos.quantity - qty);
-                if (pos.quantity <= 0.0001) {
-                    pos.quantity = 0;
-                    pos.costBasis = 0;
-                    pos.averageCost = 0;
+                pos.costBasis = Math.max(0, pos.costBasis - (avg * sellQty));
+                pos.quantity = Math.max(0, pos.quantity - sellQty);
+                if (pos.quantity <= 0.0000001) {
+                    simulatedMap.delete(ticker);
+                    return;
                 } else {
                     pos.averageCost = pos.costBasis / pos.quantity;
                 }
@@ -2463,61 +2721,59 @@ function buildMobileEvolutionChartData() {
         }
     }
 
-    // Pré-acumula todas as transações anteriores à janela de exibição
-    let timelineIndex = 0;
-    while (timelineIndex < validTimeline.length && validTimeline[timelineIndex].parsedDate < start) {
-        applyItem(validTimeline[timelineIndex]);
-        timelineIndex++;
-    }
-
     // Processa os meses da janela
     for (let i = 0; i < allMonths.length; i++) {
         const m = allMonths[i];
         const isCurrentMonth = (i === allMonths.length - 1);
-        const monthEnd = new Date(m.year, m.month, 0, 23, 59, 59);
 
-        while (timelineIndex < validTimeline.length && validTimeline[timelineIndex].parsedDate <= monthEnd) {
-            applyItem(validTimeline[timelineIndex]);
-            timelineIndex++;
+        for (const tx of m.transactions) {
+            applyItem(tx);
         }
 
         let monthInvested = 0;
         let monthTotal = 0;
+        const missingQuoteTickers = [];
+        let quotedAssetCount = 0;
 
         simulatedMap.forEach((pos, ticker) => {
-            if (pos.quantity > 0.0001) {
+            if (pos.quantity > 0.0000001) {
                 const investedInAsset = Math.max(0, pos.costBasis || 0);
                 monthInvested += investedInAsset;
 
-                const cleanTk = ticker.toUpperCase().trim().replace(/\.SA$/, '');
                 let assetPrice = 0;
 
                 if (isCurrentMonth) {
-                    const quote = quotes.get(cleanTk) || quotes.get(ticker) || quotes.get(`${cleanTk}.SA`);
-                    if (quote && Number.isFinite(quote.price) && quote.price > 0) {
-                        assetPrice = quote.price;
+                    const quote = getQuoteForTicker(ticker);
+                    if (quote && Number.isFinite(Number(quote.price)) && Number(quote.price) > 0) {
+                        assetPrice = Number(quote.price);
+                        quotedAssetCount++;
+                    } else if (isTesouroTicker(ticker)) {
+                        assetPrice = pos.quantity > 0 ? (investedInAsset / pos.quantity) : 0;
+                        quotedAssetCount++;
                     } else {
+                        missingQuoteTickers.push(ticker);
                         assetPrice = pos.quantity > 0 ? (investedInAsset / pos.quantity) : 0;
                     }
                 } else {
-                    const histMap = historicalMonthlyQuotes.get(cleanTk) || historicalMonthlyQuotes.get(ticker) || historicalMonthlyQuotes.get(`${cleanTk}.SA`);
-                    const monthPrice = histMap ? histMap[m.key] : null;
+                    const histMap = getHistoricalMapForTicker(ticker);
+                    const monthPrice = histMap ? Number(histMap[m.key]) : null;
 
                     if (monthPrice && Number.isFinite(monthPrice) && monthPrice > 0) {
                         assetPrice = monthPrice;
+                        quotedAssetCount++;
                     } else if (isTesouroTicker(ticker)) {
                         assetPrice = pos.quantity > 0 ? (investedInAsset / pos.quantity) : 0;
+                        quotedAssetCount++;
                     } else {
                         const closestPrice = findClosestHistoricalPrice(histMap, m.key);
                         if (closestPrice && Number.isFinite(closestPrice) && closestPrice > 0) {
                             assetPrice = closestPrice;
+                            quotedAssetCount++;
                         } else {
-                            const quote = quotes.get(cleanTk) || quotes.get(ticker);
-                            if (quote && Number.isFinite(quote.price) && quote.price > 0) {
-                                assetPrice = quote.price;
-                            } else {
-                                assetPrice = pos.quantity > 0 ? (investedInAsset / pos.quantity) : 0;
-                            }
+                            // Ausência de cotação histórica identificada: preserva base aplicada sem fabricar ganho ou vazar cotação atual
+                            missingQuoteTickers.push(ticker);
+                            hasMissingHistoricalQuotes = true;
+                            assetPrice = pos.quantity > 0 ? (investedInAsset / pos.quantity) : 0;
                         }
                     }
                 }
@@ -2530,31 +2786,56 @@ function buildMobileEvolutionChartData() {
         if (isCurrentMonth && activePositions && activePositions.length > 0) {
             let cardTotalInvestido = 0;
             let cardTotalPatrimonio = 0;
+            const currentMissing = [];
+            let currentQuoted = 0;
+
             activePositions.forEach(p => {
-                cardTotalInvestido += (p.costBasis || 0);
-                const cleanTk = (p.ticker || '').toUpperCase().trim().replace(/\.SA$/, '');
-                const quote = quotes.get(cleanTk) || quotes.get(p.ticker) || quotes.get(`${cleanTk}.SA`);
-                const livePrice = (quote && Number.isFinite(quote.price) && quote.price > 0)
-                    ? quote.price
-                    : (p.currentPrice || p.averageCost || 0);
+                const cost = Number(p.costBasis) || 0;
+                cardTotalInvestido += cost;
+                const quote = getQuoteForTicker(p.ticker);
+                const hasLiveQuote = quote && Number.isFinite(Number(quote.price)) && Number(quote.price) > 0;
+                if (hasLiveQuote || isTesouroTicker(p.ticker)) {
+                    currentQuoted++;
+                } else {
+                    currentMissing.push(canonicalizePortfolioTicker(p.ticker) || p.ticker);
+                }
+                const livePrice = hasLiveQuote
+                    ? Number(quote.price)
+                    : (Number(p.currentPrice) || Number(p.averageCost) || 0);
                 const val = (p.currentValue !== undefined && Number.isFinite(p.currentValue) && p.currentValue > 0)
                     ? p.currentValue
-                    : ((p.quantity || 0) * livePrice);
-                cardTotalPatrimonio += (val > 0 ? val : (p.costBasis || 0));
+                    : ((Number(p.quantity) || 0) * livePrice);
+                cardTotalPatrimonio += (val > 0 ? val : cost);
             });
 
             if (cardTotalInvestido > 0) {
                 monthInvested = cardTotalInvestido;
                 monthTotal = cardTotalPatrimonio > 0 ? cardTotalPatrimonio : cardTotalInvestido;
+                missingQuoteTickers.length = 0;
+                currentMissing.forEach(t => missingQuoteTickers.push(t));
+                quotedAssetCount = currentQuoted;
             }
         }
 
+        const invVal = monthInvested > 0 ? Math.round(monthInvested * 100) / 100 : 0;
+        const totVal = monthInvested > 0 ? Math.round(monthTotal * 100) / 100 : 0;
+        const gainVal = monthInvested > 0 ? Math.round((totVal - invVal) * 100) / 100 : 0;
+
         labels.push(m.label);
-        invested.push(Math.round(monthInvested * 100) / 100);
-        total.push(Math.round(monthTotal * 100) / 100);
+        invested.push(invVal);
+        gain.push(gainVal);
+        total.push(totVal);
+        monthMeta.push({
+            monthKey: m.key,
+            hasCompleteQuotes: missingQuoteTickers.length === 0,
+            missingQuoteTickers: [...new Set(missingQuoteTickers)],
+            valuationStatus: missingQuoteTickers.length === 0
+                ? 'complete'
+                : (quotedAssetCount > 0 ? 'partial_quote' : 'missing_quote')
+        });
     }
 
-    return { labels, invested, total };
+    return { labels, invested, gain, total, monthMeta, hasMissingHistoricalQuotes };
 }
 
 function renderMobileEvolutionChart() {
@@ -3248,11 +3529,12 @@ function renderPositions() {
     const lastPurchaseByTicker = {};
     (allRawInvestments || []).forEach(op => {
         const rawTk = String(op.ticker || '').toUpperCase().trim();
-        const cleanTk = rawTk.replace(/\.SA$/, '').replace(/F$/, '');
+        const cleanTk = canonicalizePortfolioTicker(rawTk);
         const opDt = normalizeIsoDateKey(op.date || op.created_at || '');
         if (!rawTk || !opDt) return;
         const isBuy = (op.type || '').toLowerCase().includes('compra') || (op.type || '').toLowerCase().includes('buy');
         [rawTk, cleanTk].forEach(key => {
+            if (!key) return;
             const prev = lastPurchaseByTicker[key];
             if (!prev || (isBuy && !prev.isBuy) || (isBuy === prev.isBuy && opDt > prev.date)) {
                 lastPurchaseByTicker[key] = { date: opDt, isBuy };
@@ -3292,7 +3574,7 @@ function renderPositions() {
         const badgeBg = typeof colorTo15PercentAlpha === 'function' ? colorTo15PercentAlpha(meta.color) : 'rgba(37, 99, 235, 0.12)';
         const delay = (Math.min(idx, 10) * 0.03).toFixed(2);
         const rawPosTk = String(pos.ticker || '').toUpperCase().trim();
-        const cleanPosTk = rawPosTk.replace(/\.SA$/, '').replace(/F$/, '');
+        const cleanPosTk = canonicalizePortfolioTicker(rawPosTk);
         const tickerInfo = lastPurchaseByTicker[rawPosTk] || lastPurchaseByTicker[cleanPosTk];
         const dateLabel = tickerInfo ? `${tickerInfo.isBuy ? 'Compra' : 'Últ. op.'}: ${formatDate(tickerInfo.date)}` : '';
         const tickerBadgeText = rawPosTk.length <= 7 ? rawPosTk : rawPosTk.slice(0, 6);
@@ -3437,7 +3719,10 @@ function renderOperations() {
             };
             groups.push(currentGroup);
         }
-        const total = parseFloat(op.total_value || op.amount || (op.quantity * (op.unit_price || op.price))) || 0;
+        const rawQtyOp = parseBrazilianNumber(op.quantity);
+        const rawUnitOp = parseBrazilianNumber(op.unit_price !== undefined ? op.unit_price : op.price);
+        const rawTotalOp = parseBrazilianNumber(op.total_value !== undefined && op.total_value !== null && op.total_value !== '' ? op.total_value : op.amount);
+        const total = rawTotalOp > 0 ? rawTotalOp : (rawQtyOp * rawUnitOp);
         const isBuy = (op.type || '').toLowerCase().includes('compra') || (op.type || '').toLowerCase().includes('buy');
         currentGroup.items.push({ op, total, isBuy, dateKey });
         currentGroup.dayTotal += isBuy ? total : -total;
@@ -3463,8 +3748,9 @@ function renderOperations() {
             const icon = isBuy ? 'fa-arrow-up' : 'fa-arrow-down';
             const color = isBuy ? '#10B981' : '#EF4444';
             const squircleBg = typeof colorTo15PercentAlpha === 'function' ? colorTo15PercentAlpha(color) : 'rgba(16, 185, 129, 0.14)';
-            const qtyFmt = (Number(op.quantity) || 0) % 1 === 0 ? Number(op.quantity || 0).toFixed(0) : Number(op.quantity || 0).toFixed(4);
-            const unitPrice = parseFloat(op.unit_price || op.price) || 0;
+            const qtyVal = parseBrazilianNumber(op.quantity);
+            const qtyFmt = qtyVal % 1 === 0 ? qtyVal.toFixed(0) : qtyVal.toFixed(4);
+            const unitPrice = parseBrazilianNumber(op.unit_price !== undefined ? op.unit_price : op.price);
             const opDateDisplay = dateKey !== 'sem_data' ? formatDate(dateKey) : 'Sem data';
             const delay = (Math.min(cardIndex++, 10) * 0.03).toFixed(2);
             const safeOpId = String(op.id ?? '').replace(/['"\\<>&]/g, '');
@@ -3597,7 +3883,8 @@ function renderDividends() {
             };
             groups.push(currentGroup);
         }
-        const val = parseFloat(d.total_value || d.amount || d.net_value) || 0;
+        const rawDivVal = (d.total_value !== undefined && d.total_value !== null && d.total_value !== '') ? d.total_value : (d.amount !== undefined && d.amount !== null && d.amount !== '' ? d.amount : d.net_value);
+        const val = parseBrazilianNumber(rawDivVal);
         const isPaid = rawDate && rawDate <= todayISO;
         currentGroup.items.push({ d, rawDate, val, isPaid });
         currentGroup.dayTotal += val;
@@ -3801,8 +4088,8 @@ function setOpType(type) {
 }
 
 function calcOpTotal() {
-    const q = parseFloat(document.getElementById("opQty").value) || 0;
-    const p = parseFloat(document.getElementById("opPrice").value) || 0;
+    const q = parseBrazilianNumber(document.getElementById("opQty").value);
+    const p = parseBrazilianNumber(document.getElementById("opPrice").value);
     const totalEl = document.getElementById("opTotal");
     if (totalEl) {
         if (q > 0 && p > 0) {
@@ -3814,8 +4101,8 @@ function calcOpTotal() {
 }
 
 function calcDivTotal() {
-    const q = parseFloat(document.getElementById("divQty").value) || 0;
-    const u = parseFloat(document.getElementById("divUnitValue").value) || 0;
+    const q = parseBrazilianNumber(document.getElementById("divQty").value);
+    const u = parseBrazilianNumber(document.getElementById("divUnitValue").value);
     const totalEl = document.getElementById("divTotalValue");
     if (totalEl) {
         if (q > 0 && u > 0) {
@@ -3840,9 +4127,9 @@ async function handleOpSubmit(e) {
     if (typeof window.resolveAssetClass === 'function') {
         assetClass = window.resolveAssetClass(ticker, assetClass);
     }
-    const qty = parseFloat(document.getElementById("opQty").value) || 0;
-    const price = parseFloat(document.getElementById("opPrice").value) || 0;
-    const totalValInput = parseFloat(document.getElementById("opTotal").value) || 0;
+    const qty = parseBrazilianNumber(document.getElementById("opQty").value);
+    const price = parseBrazilianNumber(document.getElementById("opPrice").value);
+    const totalValInput = parseBrazilianNumber(document.getElementById("opTotal").value);
     const total = totalValInput > 0 ? totalValInput : (qty * price);
     const date = document.getElementById("opDate").value;
     const note = document.getElementById("opNote").value.trim();
@@ -3865,8 +4152,8 @@ async function handleOpSubmit(e) {
         btn.textContent = "Salvar Operação";
         return;
     }
-    if (!date) {
-        showToast("Selecione a data da negociação", "error");
+    if (!date || !parseTxDate(date)) {
+        showToast("Selecione uma data válida para a negociação", "error");
         btn.disabled = false;
         btn.textContent = "Salvar Operação";
         return;
@@ -4076,9 +4363,9 @@ async function handleDivSubmit(e) {
     const editId = document.getElementById("divEditId").value;
     const ticker = document.getElementById("divTicker").value.trim().toUpperCase();
     const type = document.getElementById("divType").value;
-    const qty = parseFloat(document.getElementById("divQty").value) || 0;
-    const unitValue = parseFloat(document.getElementById("divUnitValue").value) || 0;
-    const totalValInput = parseFloat(document.getElementById("divTotalValue").value) || 0;
+    const qty = parseBrazilianNumber(document.getElementById("divQty").value);
+    const unitValue = parseBrazilianNumber(document.getElementById("divUnitValue").value);
+    const totalValInput = parseBrazilianNumber(document.getElementById("divTotalValue").value);
     const totalValue = totalValInput > 0 ? totalValInput : (qty * unitValue);
     const dateCom = document.getElementById("divDateCom").value;
     const date = document.getElementById("divDate").value;
@@ -4102,8 +4389,8 @@ async function handleDivSubmit(e) {
         btn.textContent = "Salvar Provento";
         return;
     }
-    if (!date) {
-        showToast("Selecione a data de pagamento", "error");
+    if (!date || !parseTxDate(date)) {
+        showToast("Selecione uma data de pagamento válida", "error");
         btn.disabled = false;
         btn.textContent = "Salvar Provento";
         return;
@@ -4319,8 +4606,8 @@ async function handleCorpSubmit(e) {
         const eventDate = document.getElementById("corpEventDate").value;
         const note = document.getElementById("corpNote").value.trim() || null;
 
-        if (!ticker || !eventDate) {
-            showToast("Informe o ticker e a data.", "error");
+        if (!ticker || !eventDate || !parseTxDate(eventDate)) {
+            showToast("Informe o ticker e uma data válida.", "error");
             return;
         }
 
@@ -4338,13 +4625,13 @@ async function handleCorpSubmit(e) {
         };
 
         if (eventType === "Desdobramento" || eventType === "Agrupamento") {
-            payload.ratio_from = parseFloat(document.getElementById("corpRatioFrom").value) || 1;
-            payload.ratio_to = parseFloat(document.getElementById("corpRatioTo").value) || 1;
+            payload.ratio_from = parseBrazilianNumber(document.getElementById("corpRatioFrom").value) || 1;
+            payload.ratio_to = parseBrazilianNumber(document.getElementById("corpRatioTo").value) || 1;
         } else if (eventType === "Bonificação" || eventType === "Subscrição") {
-            payload.bonus_shares = parseFloat(document.getElementById("corpBonusShares").value) || 0;
-            payload.bonus_unit_cost = parseFloat(document.getElementById("corpBonusUnitCost").value) || 0;
+            payload.bonus_shares = parseBrazilianNumber(document.getElementById("corpBonusShares").value);
+            payload.bonus_unit_cost = parseBrazilianNumber(document.getElementById("corpBonusUnitCost").value);
         } else if (eventType === "Amortização") {
-            payload.amortization_per_share = parseFloat(document.getElementById("corpAmortizationPerShare").value) || 0;
+            payload.amortization_per_share = parseBrazilianNumber(document.getElementById("corpAmortizationPerShare").value);
         }
 
         let isOnline = navigator.onLine && window.supabaseClient;
