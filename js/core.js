@@ -403,38 +403,138 @@ window.hideToast = hideToast;
 window.showToast = showToast;
 
 // ============================================
-// 2. FORMATAÇÃO
+// 2. FORMATAÇÃO E MOEDA GLOBAL (BRL / USD / EUR)
 // ============================================
-function formatCurrency(value) {
+var TONU_CURRENCY_CONFIG = {
+    BRL: { code: 'BRL', symbol: 'R$', locale: 'pt-BR', shortThousand: 'mil', zeroText: 'R$ 0,00' },
+    USD: { code: 'USD', symbol: '$',  locale: 'en-US', shortThousand: 'k',   zeroText: '$0.00' },
+    EUR: { code: 'EUR', symbol: '€',  locale: 'en-IE', shortThousand: 'k',   zeroText: '€0.00' }
+};
+var _tonuActiveCurrency = null;
+
+function normalizeCurrencyCode(code) {
+    if (!code) return 'BRL';
+    var upper = String(code).trim().toUpperCase();
+    if (upper === 'USD' || upper === 'US$' || upper === '$') return 'USD';
+    if (upper === 'EUR' || upper === '€') return 'EUR';
+    if (upper === 'BRL' || upper === 'R$') return 'BRL';
+    return TONU_CURRENCY_CONFIG[upper] ? upper : 'BRL';
+}
+
+function getActiveCurrency() {
+    if (typeof localStorage !== 'undefined') {
+        try {
+            var stored = localStorage.getItem('tonu_currency');
+            if (stored) {
+                var norm = normalizeCurrencyCode(stored);
+                _tonuActiveCurrency = norm;
+                return norm;
+            }
+        } catch (_) {}
+    }
+    return _tonuActiveCurrency || 'BRL';
+}
+
+function getCurrencyConfig(code) {
+    var norm = code ? normalizeCurrencyCode(code) : getActiveCurrency();
+    return TONU_CURRENCY_CONFIG[norm] || TONU_CURRENCY_CONFIG.BRL;
+}
+
+function getCurrencySymbol(code) {
+    return getCurrencyConfig(code).symbol;
+}
+
+function parseCurrencyInput(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+    if (value === null || value === undefined || value === '') return 0;
+    var cleaned = String(value)
+        .replace(/\u00A0/g, ' ')
+        .replace(/(?:BRL|USD|EUR|US\$|R\$|[€$\s])/gi, '')
+        .trim();
+    if (!cleaned) return 0;
+    var lastComma = cleaned.lastIndexOf(',');
+    var lastDot = cleaned.lastIndexOf('.');
+    if (lastComma !== -1 && lastDot !== -1) {
+        if (lastComma > lastDot) {
+            cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+        } else {
+            cleaned = cleaned.replace(/,/g, '');
+        }
+    } else if (lastComma !== -1) {
+        cleaned = cleaned.replace(',', '.');
+    }
+    var num = parseFloat(cleaned);
+    return Number.isFinite(num) ? num : 0;
+}
+
+function formatCurrency(value, options) {
     if (value === null || value === undefined || value === '') {
         value = 0;
     }
     if (typeof value === 'string') {
-        var cleaned = value.replace(/[R$\s]/g, '');
-        if (cleaned.includes(',') && cleaned.includes('.')) {
-            cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-        } else if (cleaned.includes(',')) {
-            cleaned = cleaned.replace(',', '.');
-        }
-        value = parseFloat(cleaned);
+        value = parseCurrencyInput(value);
     }
     var num = Number(value);
     if (isNaN(num)) num = 0;
+
+    var opts = (options && typeof options === 'object') ? options : {};
+    var cfg = getCurrencyConfig(opts.currency);
+    var minDigits = typeof opts.minimumFractionDigits === 'number' ? opts.minimumFractionDigits : 2;
+    var maxDigits = typeof opts.maximumFractionDigits === 'number' ? opts.maximumFractionDigits : Math.max(2, minDigits);
+
     try {
-        var formatted = new Intl.NumberFormat('pt-BR', {
+        var formatted = new Intl.NumberFormat(cfg.locale, {
             style: 'currency',
-            currency: 'BRL',
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
+            currency: cfg.code,
+            minimumFractionDigits: minDigits,
+            maximumFractionDigits: maxDigits
         }).format(num);
         return formatted.replace(/\u00A0/g, ' ');
     } catch (error) {
         var isNegative = num < 0;
-        var parts = Math.abs(num).toFixed(2).split('.');
-        var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        var res = 'R$ ' + intPart + ',' + parts[1];
+        var absFixed = Math.abs(num).toFixed(maxDigits);
+        var parts = absFixed.split('.');
+        var sepThousands = cfg.code === 'BRL' ? '.' : ',';
+        var sepDecimals = cfg.code === 'BRL' ? ',' : '.';
+        var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, sepThousands);
+        var space = cfg.code === 'BRL' ? ' ' : '';
+        var res = cfg.symbol + space + intPart + (parts[1] !== undefined ? sepDecimals + parts[1] : '');
         return isNegative ? '-' + res : res;
     }
+}
+
+function formatCompactCurrency(value, options) {
+    var num = Number(value);
+    if (!Number.isFinite(num)) num = 0;
+    var opts = (options && typeof options === 'object') ? options : {};
+    var cfg = getCurrencyConfig(opts.currency);
+    var abs = Math.abs(num);
+    var sign = num < 0 ? '-' : '';
+    var prefix = cfg.code === 'BRL' ? (cfg.symbol + ' ') : cfg.symbol;
+    var decSep = cfg.code === 'BRL' ? ',' : '.';
+
+    if (abs >= 1000000) {
+        var mVal = (abs / 1000000).toFixed(1).replace('.', decSep);
+        return sign + prefix + mVal + 'M';
+    }
+    if (abs >= 1000) {
+        var unit = opts.thousandLabel !== undefined ? opts.thousandLabel : cfg.shortThousand;
+        var decimals = typeof opts.thousandDecimals === 'number'
+            ? opts.thousandDecimals
+            : (abs < 10000 && opts.decimalUnder10k ? 1 : 0);
+        var kNum = decimals > 0
+            ? (abs / 1000).toFixed(decimals).replace('.', decSep)
+            : String(Math.round(abs / 1000));
+        var unitSep = unit === 'mil' ? ' ' : '';
+        return sign + prefix + kNum + unitSep + unit;
+    }
+    if (abs === 0) {
+        return opts.showDecimals ? formatCurrency(0, opts) : (prefix + '0');
+    }
+    if (opts.showDecimals) {
+        return formatCurrency(num, opts);
+    }
+    return sign + prefix + Math.round(abs);
 }
 
 function formatNumber(value, decimals) {
@@ -442,16 +542,123 @@ function formatNumber(value, decimals) {
     if (value === null || value === undefined || value === '') value = 0;
     var num = Number(value);
     if (isNaN(num)) num = 0;
+    var cfg = getCurrencyConfig();
     try {
-        return num.toLocaleString('pt-BR', {
+        return num.toLocaleString(cfg.locale, {
             minimumFractionDigits: decimals,
             maximumFractionDigits: decimals
         });
     } catch (e) {
-        return num.toFixed(decimals).replace('.', ',');
+        var decSep = cfg.code === 'BRL' ? ',' : '.';
+        return num.toFixed(decimals).replace('.', decSep);
     }
 }
 window.formatNumber = formatNumber;
+
+function applyCurrencyToDOM(root) {
+    if (typeof document === 'undefined') return;
+    var scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    var cfg = getCurrencyConfig();
+    var sym = cfg.symbol;
+    var zeroText = formatCurrency(0);
+
+    try {
+        scope.querySelectorAll('[data-currency-symbol]').forEach(function (el) {
+            el.textContent = sym;
+        });
+
+        scope.querySelectorAll('[data-currency-label]').forEach(function (el) {
+            var mode = el.getAttribute('data-currency-label');
+            if (mode === 'code-symbol') {
+                el.textContent = cfg.code + ' (' + sym + ')';
+            } else {
+                el.textContent = sym;
+            }
+        });
+
+        scope.querySelectorAll('[data-currency-template]').forEach(function (el) {
+            var tpl = el.getAttribute('data-currency-template');
+            if (!tpl) return;
+            var out = tpl
+                .replace(/\{symbol\}/g, sym)
+                .replace(/\{code\}/g, cfg.code)
+                .replace(/\{zero\}/g, zeroText);
+            if (el.getAttribute('data-currency-attr') === 'placeholder') {
+                el.setAttribute('placeholder', out);
+            } else if (el.getAttribute('data-currency-attr') === 'title') {
+                el.setAttribute('title', out);
+            } else {
+                el.textContent = out;
+            }
+        });
+
+        scope.querySelectorAll('[data-currency-zero]').forEach(function (el) {
+            var sign = el.getAttribute('data-currency-zero') || '';
+            var cur = (el.textContent || '').trim();
+            var isZeroOrEmpty = !cur || /^[+-]?\s*(?:R\$|\$|€)\s*0(?:[.,]00)?$/.test(cur);
+            var formattedZero = sign ? (sign + ' ' + zeroText) : zeroText;
+            if (el.dataset) el.dataset.realValue = formattedZero;
+            if (cur.indexOf('•••') === -1 && isZeroOrEmpty) {
+                el.textContent = formattedZero;
+            }
+        });
+    } catch (_) {}
+}
+
+function setActiveCurrency(code, options) {
+    var opts = (options && typeof options === 'object') ? options : {};
+    var prev = getActiveCurrency();
+    var next = normalizeCurrencyCode(code);
+    _tonuActiveCurrency = next;
+
+    if (typeof localStorage !== 'undefined') {
+        try {
+            localStorage.setItem('tonu_currency', next);
+        } catch (_) {}
+    }
+
+    applyCurrencyToDOM();
+
+    if (typeof window !== 'undefined') {
+        if (window.TonuReserve && typeof window.TonuReserve.refreshUI === 'function') {
+            try { window.TonuReserve.refreshUI(); } catch (_) {}
+        }
+        if ((prev !== next || opts.forceEvent) && !opts.silent && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+            try {
+                window.dispatchEvent(new CustomEvent('tonu_currency_changed', {
+                    detail: { currency: next, previous: prev, source: opts.source || 'app' }
+                }));
+            } catch (_) {}
+        }
+    }
+    return next;
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            applyCurrencyToDOM();
+        });
+    } else {
+        applyCurrencyToDOM();
+    }
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', function (e) {
+        if (e && e.key === 'tonu_currency' && e.newValue) {
+            var next = normalizeCurrencyCode(e.newValue);
+            _tonuActiveCurrency = next;
+            applyCurrencyToDOM();
+            if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                try {
+                    window.dispatchEvent(new CustomEvent('tonu_currency_changed', {
+                        detail: { currency: next, source: 'storage' }
+                    }));
+                } catch (_) {}
+            }
+        }
+    });
+}
 
 function animateValue(el, toVal, formatter) {
     if (!el) return;
@@ -465,9 +672,7 @@ function animateValue(el, toVal, formatter) {
 
     var fmt = typeof formatter === 'function'
         ? formatter
-        : (typeof formatCurrency === 'function' ? formatCurrency : function (v) {
-            return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
-        });
+        : formatCurrency;
 
     var formattedTarget = fmt(target);
     var isHidden = false;
@@ -1673,6 +1878,9 @@ async function loadGlobalUserProfile() {
             if (profile) {
                 if (profile.full_name) fullName = profile.full_name;
                 if (profile.avatar_url && !avatarUrl) avatarUrl = profile.avatar_url;
+                if (profile.currency && typeof setActiveCurrency === 'function') {
+                    setActiveCurrency(profile.currency, { source: 'profile' });
+                }
             }
         } catch (e) {
             // Perfil pode não existir ainda, tudo bem
@@ -3151,7 +3359,7 @@ function getAnticipationModal(options) {
                     var disabled = isPaid;
                     var badgeLabel = isPaid ? 'PAGA' : (isCurrent ? 'ATUAL' : (num > currentNum ? 'FUTURA' : 'PENDENTE'));
                     var badgeModifier = isPaid ? 'paid' : (isCurrent ? 'current' : (num > currentNum ? 'future' : 'pending'));
-                    var valFormatted = typeof formatCurrency === 'function' ? formatCurrency(b.amount) : 'R$ ' + (Number(b.amount) || 0).toFixed(2);
+                    var valFormatted = formatCurrency(b.amount);
                     var dateStr = b.due_date || b.date ? (typeof formatDate === 'function' ? formatDate(b.due_date || b.date) : String(b.due_date || b.date).slice(0, 10)) : '';
 
                     return `
@@ -3170,7 +3378,7 @@ function getAnticipationModal(options) {
             <div class="tonu-ant-summary">
                 <div class="tonu-ant-sum-row">
                     <span class="tonu-text-muted">Soma das parcelas selecionadas:</span>
-                    <strong id="lblAnticipationSum" class="tonu-ant-sum-val">R$ 0,00</strong>
+                    <strong id="lblAnticipationSum" class="tonu-ant-sum-val">${formatCurrency(0)}</strong>
                 </div>
                 <div class="tonu-ant-field">
                     <label for="inputAnticipationPaid" class="tonu-ui-field-label">Valor Total Pago (com desconto ou juros):</label>
@@ -3222,7 +3430,7 @@ function getAnticipationModal(options) {
             }
         });
 
-        lblSum.textContent = typeof formatCurrency === 'function' ? formatCurrency(currentSum) : 'R$ ' + currentSum.toFixed(2).replace('.', ',');
+        lblSum.textContent = formatCurrency(currentSum);
 
         if (!userModifiedPaid) {
             inputPaid.value = selectedCount > 0 ? currentSum.toFixed(2) : '';
@@ -3237,9 +3445,9 @@ function getAnticipationModal(options) {
         var typed = parseFloat(inputPaid.value) || 0;
         if (currentSum > 0 && inputPaid.value && checkValueMismatch(typed, currentSum)) {
             var diff = typed - currentSum;
-            var diffText = typeof formatCurrency === 'function' ? formatCurrency(Math.abs(diff)) : 'R$ ' + Math.abs(diff).toFixed(2);
+            var diffText = formatCurrency(Math.abs(diff));
             var msg = diff < 0 ? `Desconto de ${diffText}` : `Acréscimo de ${diffText}`;
-            warningEl.innerHTML = `⚠️ O valor digitado (<strong>${typeof formatCurrency === 'function' ? formatCurrency(typed) : 'R$ ' + typed.toFixed(2)}</strong>) é diferente da soma das parcelas (<strong>${typeof formatCurrency === 'function' ? formatCurrency(currentSum) : 'R$ ' + currentSum.toFixed(2)}</strong>) — ${msg}.`;
+            warningEl.innerHTML = `⚠️ O valor digitado (<strong>${formatCurrency(typed)}</strong>) é diferente da soma das parcelas (<strong>${formatCurrency(currentSum)}</strong>) — ${msg}.`;
             warningEl.classList.add('is-visible');
         } else {
             warningEl.classList.remove('is-visible');
@@ -3321,8 +3529,8 @@ function getAnticipationModal(options) {
         }
 
         if (checkValueMismatch(typed, currentSum)) {
-            var formattedTyped = typeof formatCurrency === 'function' ? formatCurrency(typed) : 'R$ ' + typed.toFixed(2);
-            var formattedSum = typeof formatCurrency === 'function' ? formatCurrency(currentSum) : 'R$ ' + currentSum.toFixed(2);
+            var formattedTyped = formatCurrency(typed);
+            var formattedSum = formatCurrency(currentSum);
             var confirmMsg = `O valor pago (${formattedTyped}) é diferente da soma das parcelas (${formattedSum}).\n\nTem certeza que deseja confirmar a quitação?`;
             if (!confirm(confirmMsg)) return;
         }
@@ -3550,7 +3758,16 @@ function TonuConfirm(opts) {
 // 20. EXPORTAR PARA O ESCOPO GLOBAL
 // ============================================
 window.showToast = showToast;
+window.TONU_CURRENCY_CONFIG = TONU_CURRENCY_CONFIG;
+window.normalizeCurrencyCode = normalizeCurrencyCode;
+window.getActiveCurrency = getActiveCurrency;
+window.getCurrencyConfig = getCurrencyConfig;
+window.getCurrencySymbol = getCurrencySymbol;
+window.parseCurrencyInput = parseCurrencyInput;
 window.formatCurrency = formatCurrency;
+window.formatCompactCurrency = formatCompactCurrency;
+window.applyCurrencyToDOM = applyCurrencyToDOM;
+window.setActiveCurrency = setActiveCurrency;
 window.formatDate = formatDate;
 window.colorTo15PercentAlpha = colorTo15PercentAlpha;
 window.TonuConfirm = TonuConfirm;
@@ -4447,10 +4664,11 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     function fmtCur(v) {
         if (typeof window.formatCurrency === 'function') return window.formatCurrency(v);
         var num = Number(v) || 0;
+        var cfg = typeof getCurrencyConfig === 'function' ? getCurrencyConfig() : { code: 'BRL', locale: 'pt-BR', symbol: 'R$' };
         try {
-            return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            return num.toLocaleString(cfg.locale, { style: 'currency', currency: cfg.code });
         } catch (_) {
-            return 'R$ ' + num.toFixed(2).replace('.', ',');
+            return cfg.symbol + ' ' + num.toFixed(2);
         }
     }
 
@@ -5162,7 +5380,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             btn.innerHTML =
                 '<i class="fas fa-wallet" aria-hidden="true"></i>' +
                 '<span class="tonu-topbar-reserve-label">Reserva</span>' +
-                '<strong class="tonu-topbar-reserve-val" id="tonuDesktopReserveVal" data-sensitive>R$ 0,00</strong>';
+                '<strong class="tonu-topbar-reserve-val" id="tonuDesktopReserveVal" data-sensitive>' + escHtml(fmtCur(0)) + '</strong>';
             btn.addEventListener('click', function () { openModal(); });
 
             if (typeof desktopTopActions.appendChild === 'function') {
@@ -5182,7 +5400,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             chip.setAttribute('aria-label', 'Caixa Reserva');
             chip.innerHTML =
                 '<i class="fas fa-wallet" aria-hidden="true"></i>' +
-                '<strong id="tonuMobileReserveVal" data-sensitive>R$ 0,00</strong>';
+                '<strong id="tonuMobileReserveVal" data-sensitive>' + escHtml(fmtCur(0)) + '</strong>';
             chip.addEventListener('click', function () { openModal(); });
 
             if (mobileAvatarEl && mobileAvatarEl.parentNode === mobileTopActions && typeof mobileTopActions.insertBefore === 'function') {
@@ -5542,14 +5760,16 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                 ? 'Guardar na Reserva'
                 : (_activeTab === 'withdraw' ? 'Utilizar da Reserva' : 'Salvar Novo Saldo');
         }
+        var sym = typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$';
         if (amtLabel) {
-            amtLabel.textContent = _activeTab === 'adjust' ? 'Saldo total da reserva (R$)' : 'Valor (R$)';
+            amtLabel.textContent = _activeTab === 'adjust' ? ('Saldo total da reserva (' + sym + ')') : ('Valor (' + sym + ')');
         }
     }
 
     function openModal(defaultTab) {
         if (typeof document === 'undefined' || !document.body) return;
         var modal = document.getElementById('tonuReserveModal');
+        var sym = typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$';
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'tonuReserveModal';
@@ -5581,7 +5801,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                     '</div>' +
                     '<div class="tonu-reserve-balance-banner">' +
                         '<span>Saldo disponível na reserva</span>' +
-                        '<strong id="tonuReserveModalBalance" data-sensitive>R$ 0,00</strong>' +
+                        '<strong id="tonuReserveModalBalance" data-sensitive>' + escHtml(fmtCur(0)) + '</strong>' +
                     '</div>' +
                     '<div id="tonuReserveOperationalBox"></div>' +
                     '<div class="tonu-reserve-tabs" role="tablist">' +
@@ -5592,7 +5812,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                     '<form id="tonuReserveForm" class="tonu-reserve-form">' +
                         '<div class="tonu-reserve-form-row">' +
                             '<div class="tonu-reserve-field">' +
-                                '<label for="tonuReserveAmountInput" id="tonuReserveAmountLabel">Valor (R$)</label>' +
+                                '<label for="tonuReserveAmountInput" id="tonuReserveAmountLabel">Valor (' + escHtml(sym) + ')</label>' +
                                 '<input type="number" step="0.01" min="0" id="tonuReserveAmountInput" placeholder="0,00" required>' +
                             '</div>' +
                             '<div class="tonu-reserve-field">' +
@@ -5853,8 +6073,13 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
     if (typeof window.addEventListener === 'function') {
         window.addEventListener('tonu:privacyChanged', refreshUI);
+        window.addEventListener('tonu_currency_changed', function () {
+            refreshUI();
+            setModalTab(_activeTab);
+            renderModalBody();
+        });
         window.addEventListener('storage', function (e) {
-            if (e && e.key && (e.key.indexOf(STORAGE_PREFIX) === 0 || e.key === 'tonu_hide_balance')) {
+            if (e && e.key && (e.key.indexOf(STORAGE_PREFIX) === 0 || e.key === 'tonu_hide_balance' || e.key === 'tonu_currency')) {
                 refreshUI();
             }
         });
@@ -5887,6 +6112,17 @@ if (typeof module !== 'undefined' && module.exports) {
         createAnticipationTransaction,
         getAnticipationModal,
         revertAnticipatedBills,
+        TONU_CURRENCY_CONFIG,
+        normalizeCurrencyCode,
+        getActiveCurrency,
+        getCurrencyConfig,
+        getCurrencySymbol,
+        parseCurrencyInput,
+        formatCurrency,
+        formatCompactCurrency,
+        formatNumber,
+        applyCurrencyToDOM,
+        setActiveCurrency,
         TonuInvestmentsAnalytics: typeof window !== 'undefined' ? window.TonuInvestmentsAnalytics : (typeof globalThis !== 'undefined' ? globalThis.TonuInvestmentsAnalytics : undefined),
         TonuReserve: typeof window !== 'undefined' ? window.TonuReserve : (typeof globalThis !== 'undefined' ? globalThis.TonuReserve : undefined)
     };

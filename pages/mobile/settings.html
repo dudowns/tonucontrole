@@ -192,7 +192,7 @@
                     </div>
                 </div>
                 <div class="settings-row-right">
-                    <span class="settings-row-value accent" id="budgetDisplayVal">R$ 0,00</span>
+                    <span class="settings-row-value accent" id="budgetDisplayVal" data-currency-zero>R$ 0,00</span>
                     <i class="fas fa-chevron-right" aria-hidden="true"></i>
                 </div>
             </button>
@@ -790,9 +790,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // Moeda do Sistema
-    const savedCurrency = localStorage.getItem("tonu_currency") || "BRL";
+    const savedCurrency = typeof window.getActiveCurrency === "function" ? window.getActiveCurrency() : (localStorage.getItem("tonu_currency") || "BRL");
     const curSelect = document.getElementById("mobileCurrencySelect");
     if (curSelect) curSelect.value = savedCurrency;
+    if (typeof window.applyCurrencyToDOM === "function") window.applyCurrencyToDOM();
 
     // Preferência de Eventos Corporativos
     const corpEventsEnabled = localStorage.getItem("tonu_pref_corporate_events") === "true";
@@ -851,6 +852,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             const name = user.user_metadata?.full_name || user.name || user.email?.split("@")[0] || "Usuário";
             document.getElementById("userName").textContent = name;
             document.getElementById("userEmail").textContent = user.email;
+            if (window.supabaseClient) {
+                try {
+                    const { data: profCur } = await window.supabaseClient
+                        .from("profiles")
+                        .select("currency")
+                        .eq("id", user.id)
+                        .maybeSingle();
+                    if (profCur && profCur.currency && typeof window.setActiveCurrency === "function") {
+                        window.setActiveCurrency(profCur.currency, { source: "profile" });
+                        if (curSelect) curSelect.value = window.getActiveCurrency();
+                    }
+                } catch (_) {}
+            }
             await loadMobileAvatar(user, name);
         }
     } catch (e) { console.error("Erro ao carregar usuário em configurações mobile:", e); }
@@ -1029,12 +1043,36 @@ function resizeImageToSquare(file, targetWidth = 240, targetHeight = 240) {
     });
 }
 
+function refreshMobileSettingsCurrencyValues() {
+    const savedBudget = localStorage.getItem("tonu_budget_limit") || "0";
+    const budgetEl = document.getElementById("budgetDisplayVal");
+    if (budgetEl && typeof formatCurrency === "function") {
+        budgetEl.textContent = Number(savedBudget) > 0 ? formatCurrency(savedBudget) : formatCurrency(0);
+    }
+    const catWrap = document.getElementById("mobileCategoryBudgetsContainer");
+    if (catWrap && catWrap.querySelector(".mob-cat-budget-row")) {
+        loadMobileCategoryBudgets();
+    }
+}
+
+window.addEventListener("tonu_currency_changed", (e) => {
+    const curSelect = document.getElementById("mobileCurrencySelect");
+    const activeCur = e?.detail?.currency || (typeof window.getActiveCurrency === "function" ? window.getActiveCurrency() : "BRL");
+    if (curSelect && curSelect.value !== activeCur) curSelect.value = activeCur;
+    refreshMobileSettingsCurrencyValues();
+});
+
 function changeMobileCurrency(val) {
-    localStorage.setItem("tonu_currency", val);
+    if (typeof window.setActiveCurrency === "function") {
+        window.setActiveCurrency(val, { source: "mobile-settings", forceEvent: true });
+    } else {
+        localStorage.setItem("tonu_currency", val);
+        window.dispatchEvent(new CustomEvent("tonu_currency_changed", { detail: { currency: val } }));
+    }
     if (currentUser && window.supabaseClient) {
         supabaseClient.from("profiles").update({ currency: val }).eq("id", currentUser.id).catch(() => {});
     }
-    window.dispatchEvent(new CustomEvent("tonu_currency_changed", { detail: { currency: val } }));
+    refreshMobileSettingsCurrencyValues();
     if (navigator.vibrate) navigator.vibrate(20);
     showMobileToast(`Moeda alterada para ${val}!`, "success");
 }
@@ -1253,6 +1291,7 @@ async function loadMobileCategoriesAndBudgets() {
             return;
         }
 
+        const curSym = typeof window.getCurrencySymbol === "function" ? window.getCurrencySymbol() : "R$";
         container.innerHTML = `
             <div class="mob-cat-budgets-stack">
                 ${expenseCats.map(c => {
@@ -1264,8 +1303,8 @@ async function loadMobileCategoriesAndBudgets() {
                             <span class="mob-cat-budget-name">${c.name}</span>
                         </div>
                         <div class="mob-cat-budget-input-wrap">
-                            <span>R$</span>
-                            <input type="number" class="mobile-cat-budget-input" data-cat-id="${c.id}" data-cat-name="${c.name}" value="${currentLimit > 0 ? currentLimit : ''}" placeholder="0,00" step="10" min="0">
+                            <span data-currency-symbol>${curSym}</span>
+                            <input type="number" class="mobile-cat-budget-input" data-cat-id="${c.id}" data-cat-name="${c.name}" value="${currentLimit > 0 ? currentLimit : ''}" placeholder="0.00" step="10" min="0">
                         </div>
                     </div>
                     `;

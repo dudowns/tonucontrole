@@ -14,9 +14,13 @@ let _settingsUIListenersBound = false;
 function updateCurrencyBadge() {
     const sel = document.getElementById('currencySelect');
     const badge = document.getElementById('displayCurrencyLabel');
-    if (sel && badge) {
-        const map = { 'BRL': 'BRL (R$)', 'USD': 'USD ($)', 'EUR': 'EUR (€)' };
-        badge.textContent = map[sel.value] || sel.value;
+    const code = sel ? sel.value : (typeof window.getActiveCurrency === 'function' ? window.getActiveCurrency() : 'BRL');
+    if (sel && sel.value !== code) {
+        sel.value = code;
+    }
+    if (badge) {
+        const cfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig(code) : null;
+        badge.textContent = cfg ? `${cfg.code} (${cfg.symbol})` : (({ 'BRL': 'BRL (R$)', 'USD': 'USD ($)', 'EUR': 'EUR (€)' })[code] || code);
     }
 }
 window.updateCurrencyBadge = updateCurrencyBadge;
@@ -831,7 +835,12 @@ async function loadProfile() {
             if (data.full_name) fullName = data.full_name;
             if (data.avatar_url && !avatarUrl) avatarUrl = data.avatar_url;
             if (data.currency) {
-                document.getElementById('currencySelect').value = data.currency;
+                const curSel = document.getElementById('currencySelect');
+                if (curSel) curSel.value = data.currency;
+                if (typeof window.setActiveCurrency === 'function') {
+                    window.setActiveCurrency(data.currency, { source: 'profile' });
+                }
+                updateCurrencyBadge();
             }
         }
 
@@ -1077,12 +1086,28 @@ async function changeCurrency() {
 
     try {
         isProcessing = true;
-        const { error } = await supabaseClient
-            .from('profiles')
-            .update({ currency: currency })
-            .eq('id', currentUser.id);
+        if (typeof window.setActiveCurrency === 'function') {
+            window.setActiveCurrency(currency, { source: 'settings', forceEvent: true });
+        } else {
+            try { localStorage.setItem('tonu_currency', currency); } catch (_) {}
+        }
+        updateCurrencyBadge();
 
-        if (error) throw error;
+        if (currentUser && window.supabaseClient) {
+            const { error } = await supabaseClient
+                .from('profiles')
+                .update({ currency: currency })
+                .eq('id', currentUser.id);
+
+            if (error) throw error;
+        }
+
+        if (typeof renderSettingsBudgets === 'function') {
+            renderSettingsBudgets();
+        }
+        if (typeof loadStats === 'function' && currentUser) {
+            loadStats();
+        }
 
         showToast('Moeda alterada! 💱', 'success');
 
@@ -1516,7 +1541,8 @@ async function generateReportFromModal() {
                 doc.setFontSize(10);
                 for (let i = 0; i < maxDisplay; i++) {
                     const t = data[i];
-                    const valStr = typeof formatCurrency === 'function' ? formatCurrency(t.amount) : ('R$ ' + (Number(t.amount) || 0).toFixed(2).replace('.', ','));
+                    const sym = typeof window.getCurrencySymbol === 'function' ? window.getCurrencySymbol() : 'R$';
+                    const valStr = typeof formatCurrency === 'function' ? formatCurrency(t.amount) : (`${sym} ` + (Number(t.amount) || 0).toFixed(2));
                     const line = `${i + 1}. ${t.date} - ${t.description} - ${t.type === 'income' ? 'Receita' : 'Despesa'} - ${valStr}`;
                     if (y > 750) { doc.addPage(); y = 50; }
                     doc.text(line, 50, y);
@@ -1799,7 +1825,19 @@ async function renderSettingsBudgets() {
 
 function _parseSettingsBudgetNumeric(raw) {
     if (raw === null || raw === undefined) return 0;
-    const cleaned = String(raw).trim().replace(/\./g, '').replace(',', '.');
+    if (typeof window.parseCurrencyInput === 'function') {
+        const num = window.parseCurrencyInput(raw);
+        return (!isNaN(num) && num > 0) ? num : 0;
+    }
+    const str = String(raw).trim();
+    const lastComma = str.lastIndexOf(',');
+    const lastDot = str.lastIndexOf('.');
+    let cleaned = str;
+    if (lastComma !== -1 && lastDot !== -1) {
+        cleaned = lastComma > lastDot ? str.replace(/\./g, '').replace(',', '.') : str.replace(/,/g, '');
+    } else if (lastComma !== -1) {
+        cleaned = str.replace(',', '.');
+    }
     const num = parseFloat(cleaned);
     return (!isNaN(num) && num > 0) ? num : 0;
 }
@@ -1809,19 +1847,24 @@ function _formatSettingsBudgetMoney(val) {
     if (typeof formatCurrency === 'function') {
         return formatCurrency(num);
     }
+    const cfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { code: 'BRL', locale: 'pt-BR', symbol: 'R$' };
     try {
-        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num).replace(/\u00A0/g, ' ');
+        return new Intl.NumberFormat(cfg.locale, { style: 'currency', currency: cfg.code, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num).replace(/\u00A0/g, ' ');
     } catch (_) {
-        return `R$ ${num.toFixed(2).replace('.', ',')}`;
+        return `${cfg.symbol} ${num.toFixed(2)}`;
     }
 }
 
 function _formatSettingsSliderCap(val) {
     const num = Math.max(0, Number(val) || 0);
+    if (typeof formatCurrency === 'function') {
+        return formatCurrency(num, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+    const cfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { code: 'BRL', locale: 'pt-BR', symbol: 'R$' };
     try {
-        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(num).replace(/\u00A0/g, ' ');
+        return new Intl.NumberFormat(cfg.locale, { style: 'currency', currency: cfg.code, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(num).replace(/\u00A0/g, ' ');
     } catch (_) {
-        return `R$ ${Math.round(num)}`;
+        return `${cfg.symbol} ${Math.round(num)}`;
     }
 }
 
@@ -1946,10 +1989,15 @@ function renderSettingsBudgetListHtml(items) {
         return;
     }
 
+    const curCfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { code: 'BRL', symbol: 'R$' };
+    const curSym = curCfg.symbol || 'R$';
+    const curDecSep = curCfg.code === 'BRL' ? ',' : '.';
+    const curPlaceholder = curCfg.code === 'BRL' ? '0,00' : '0.00';
+
     container.innerHTML = items.map(cat => {
         const spentFormatted = _formatSettingsBudgetMoney(cat.spent || 0);
         const numericLimit = Math.max(0, Number(cat.limit) || 0);
-        const limitVal = numericLimit > 0 ? numericLimit.toFixed(2).replace('.', ',') : '';
+        const limitVal = numericLimit > 0 ? numericLimit.toFixed(2).replace('.', curDecSep) : '';
         const sliderMax = _computeBudgetSliderMax(numericLimit);
         const limitDisplay = numericLimit > 0 ? _formatSettingsBudgetMoney(numericLimit) : 'Sem limite';
         const pct = Math.min(100, Math.round(cat.percentage || 0));
@@ -1984,10 +2032,10 @@ function renderSettingsBudgetListHtml(items) {
                 </div>
 
                 <div class="budget-input-col">
-                    <span class="budget-currency-prefix">R$</span>
+                    <span class="budget-currency-prefix" data-currency-symbol>${curSym}</span>
                     <input type="text"
                         class="budget-input-field"
-                        placeholder="0,00"
+                        placeholder="${curPlaceholder}"
                         value="${limitVal}"
                         data-cat-id="${cat.categoryId}"
                         data-cat-name="${cat.name}"
@@ -1995,7 +2043,7 @@ function renderSettingsBudgetListHtml(items) {
                 </div>
 
                 <div class="budget-slider-row">
-                    <span class="budget-slider-bound">R$ 0</span>
+                    <span class="budget-slider-bound">${_formatSettingsSliderCap(0)}</span>
                     <input type="range"
                         class="budget-range-slider"
                         min="0"
@@ -2100,8 +2148,7 @@ async function saveAllSettingsBudgets() {
         inputs.forEach(input => {
             const catId = input.getAttribute('data-cat-id');
             const catName = input.getAttribute('data-cat-name');
-            let rawVal = input.value.trim().replace(/\./g, '').replace(',', '.');
-            const num = parseFloat(rawVal) || 0;
+            const num = _parseSettingsBudgetNumeric(input.value);
 
             if (window.TonuBudget) {
                 window.TonuBudget.setCategoryBudget(userId, catId, num, catName);
@@ -2340,6 +2387,9 @@ function setupSettingsUIListeners() {
 
     const currencySelect = document.getElementById('currencySelect');
     if (currencySelect) {
+        const savedCur = typeof window.getActiveCurrency === 'function' ? window.getActiveCurrency() : (localStorage.getItem('tonu_currency') || 'BRL');
+        currencySelect.value = savedCur;
+        updateCurrencyBadge();
         currencySelect.addEventListener('change', async () => {
             if (typeof window.updateCurrencyBadge === 'function') {
                 window.updateCurrencyBadge();
@@ -2347,6 +2397,16 @@ function setupSettingsUIListeners() {
             await changeCurrency();
         });
     }
+
+    window.addEventListener('tonu_currency_changed', (e) => {
+        const nextCur = e?.detail?.currency || (typeof window.getActiveCurrency === 'function' ? window.getActiveCurrency() : 'BRL');
+        const sel = document.getElementById('currencySelect');
+        if (sel && sel.value !== nextCur) sel.value = nextCur;
+        updateCurrencyBadge();
+        if (e?.detail?.source !== 'settings' && typeof renderSettingsBudgets === 'function') {
+            renderSettingsBudgets();
+        }
+    });
 
     const toggleCorpEventsPref = document.getElementById('toggleCorpEventsPref');
     if (toggleCorpEventsPref) {

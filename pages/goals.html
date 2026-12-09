@@ -186,7 +186,7 @@
                             </div>
                             <div class="hero-stat-data">
                                 <span class="hero-stat-label">Total Poupado</span>
-                                <strong class="hero-stat-value tabular-num" id="statsTotalAccumulated">R$ 0,00</strong>
+                                <strong class="hero-stat-value tabular-num" id="statsTotalAccumulated" data-currency-zero>R$ 0,00</strong>
                                 <span class="kpi-sub-meta" id="kpiSavedSub">Saldo acumulado em metas</span>
                             </div>
                         </div>
@@ -197,7 +197,7 @@
                             </div>
                             <div class="hero-stat-data">
                                 <span class="hero-stat-label">Objetivo Global</span>
-                                <strong class="hero-stat-value tabular-num" id="statsGlobalTarget">R$ 0,00</strong>
+                                <strong class="hero-stat-value tabular-num" id="statsGlobalTarget" data-currency-zero>R$ 0,00</strong>
                                 <span class="kpi-sub-meta" id="kpiTargetSub">0% conquistado</span>
                             </div>
                         </div>
@@ -224,7 +224,7 @@
                                 <div class="hero-stat-bar">
                                     <div class="hero-stat-bar-fill" id="statsGlobalProgressBar"></div>
                                 </div>
-                                <span class="hero-stat-sub" id="statsRemainingGlobal">Faltam R$ 0,00 para todas as metas</span>
+                                <span class="hero-stat-sub" id="statsRemainingGlobal" data-currency-template="Faltam {zero} para todas as metas">Faltam R$ 0,00 para todas as metas</span>
                             </div>
                         </div>
                     </div>
@@ -289,7 +289,7 @@
                                 <div class="cdi-hero-copy">
                                     <div class="cdi-hero-percent tabular-num" id="cdiHeroPercent">100% do CDI</div>
                                     <div class="cdi-hero-subtitle">Rendimento bruto estimado:</div>
-                                    <div class="cdi-hero-yield-val cdi-stat-num" id="cdiStatBruto">+ R$ 0,00</div>
+                                    <div class="cdi-hero-yield-val cdi-stat-num" id="cdiStatBruto" data-currency-zero="+">+ R$ 0,00</div>
                                 </div>
                                 <div class="cdi-hero-illustration" aria-hidden="true">
                                     <svg viewBox="0 0 112 82" width="112" height="82" fill="none">
@@ -312,19 +312,19 @@
                             <div class="cdi-metrics-strip">
                                 <div class="cdi-mini-stat">
                                     <span class="cdi-mini-label">Aportado</span>
-                                    <span class="cdi-mini-value cdi-stat-num" id="cdiStatAportado">R$ 0,00</span>
+                                    <span class="cdi-mini-value cdi-stat-num" id="cdiStatAportado" data-currency-zero>R$ 0,00</span>
                                 </div>
                                 <div class="cdi-mini-stat">
                                     <span class="cdi-mini-label">IOF Est.</span>
-                                    <span class="cdi-mini-value iof cdi-stat-num" id="cdiStatIOF">- R$ 0,00</span>
+                                    <span class="cdi-mini-value iof cdi-stat-num" id="cdiStatIOF" data-currency-zero="-">- R$ 0,00</span>
                                 </div>
                                 <div class="cdi-mini-stat">
                                     <span class="cdi-mini-label">IR Est.</span>
-                                    <span class="cdi-mini-value ir cdi-stat-num" id="cdiStatIR">- R$ 0,00</span>
+                                    <span class="cdi-mini-value ir cdi-stat-num" id="cdiStatIR" data-currency-zero="-">- R$ 0,00</span>
                                 </div>
                                 <div class="cdi-mini-stat net">
                                     <span class="cdi-mini-label">Saldo Líquido</span>
-                                    <span class="cdi-mini-value cdi-stat-num" id="cdiStatLiquido">R$ 0,00</span>
+                                    <span class="cdi-mini-value cdi-stat-num" id="cdiStatLiquido" data-currency-zero>R$ 0,00</span>
                                 </div>
                             </div>
                             <div class="cdi-sync-caption">
@@ -500,12 +500,12 @@
                     <!-- LINHA DE VALORES (ESCONDIDA PARA PROJETOS) -->
                     <div class="form-row" id="goalAmountRow">
                         <div class="form-group" id="goalTargetGroup">
-                            <label for="gTarget" id="lblTarget">Valor Total (R$) *</label>
+                            <label for="gTarget" id="lblTarget" data-currency-template="Valor Total ({symbol}) *">Valor Total (R$) *</label>
                             <input type="text" id="gTarget" class="form-control" placeholder="10.000,00" required
                                 aria-required="true">
                         </div>
                         <div class="form-group" id="goalCurrentGroup">
-                            <label for="gCurrent" id="lblCurrent">Valor Inicial (R$)</label>
+                            <label for="gCurrent" id="lblCurrent" data-currency-template="Valor Inicial ({symbol})">Valor Inicial (R$)</label>
                             <input type="text" id="gCurrent" class="form-control" placeholder="0,00">
                         </div>
                     </div>
@@ -602,13 +602,13 @@
                         <strong id="addValueGoalTitle" class="goal-modal-selected-title"></strong>
                     </div>
                     <div class="form-group">
-                        <label for="addValueAmount">Valor do Aporte (R$) *</label>
+                        <label for="addValueAmount" data-currency-template="Valor do Aporte ({symbol}) *">Valor do Aporte (R$) *</label>
                         <input type="text" id="addValueAmount" class="form-control" placeholder="0,00" required
                             aria-required="true" autofocus>
                     </div>
                     <div class="form-group goal-modal-balance-bar">
-                        <span class="goal-modal-balance-item">Atual: <strong id="addValueCurrent" class="goal-modal-balance-current">R$ 0,00</strong></span>
-                        <span class="goal-modal-balance-item">Meta: <strong id="addValueTarget" class="goal-modal-balance-target">R$ 0,00</strong></span>
+                        <span class="goal-modal-balance-item">Atual: <strong id="addValueCurrent" class="goal-modal-balance-current" data-currency-zero>R$ 0,00</strong></span>
+                        <span class="goal-modal-balance-item">Meta: <strong id="addValueTarget" class="goal-modal-balance-target" data-currency-zero>R$ 0,00</strong></span>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -642,12 +642,12 @@
                         <strong id="withdrawGoalTitle" class="goal-modal-selected-title"></strong>
                     </div>
                     <div class="form-group">
-                        <label for="withdrawAmount">Valor do Resgate (R$) *</label>
+                        <label for="withdrawAmount" data-currency-template="Valor do Resgate ({symbol}) *">Valor do Resgate (R$) *</label>
                         <input type="text" id="withdrawAmount" class="form-control" placeholder="0,00" required
                             aria-required="true" autofocus>
                     </div>
                     <div class="form-group goal-modal-balance-bar">
-                        <span class="goal-modal-balance-item">Saldo Disponível na Meta: <strong id="withdrawCurrent" class="goal-modal-balance-current">R$ 0,00</strong></span>
+                        <span class="goal-modal-balance-item">Saldo Disponível na Meta: <strong id="withdrawCurrent" class="goal-modal-balance-current" data-currency-zero>R$ 0,00</strong></span>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -692,27 +692,27 @@
                 <div class="yield-stats-grid">
                     <div class="yield-stat-box">
                         <div class="yield-stat-label">Aportado</div>
-                        <div id="yieldStatDeposited" class="yield-stat-value">R$ 0,00</div>
+                        <div id="yieldStatDeposited" class="yield-stat-value" data-currency-zero>R$ 0,00</div>
                     </div>
                     <div class="yield-stat-box is-gross">
                         <div class="yield-stat-label">Rendimento</div>
-                        <div id="yieldStatGrossYield" class="yield-stat-value">+R$ 0,00</div>
+                        <div id="yieldStatGrossYield" class="yield-stat-value" data-currency-zero="+">+R$ 0,00</div>
                     </div>
                     <div class="yield-stat-box">
                         <div class="yield-stat-label">Saldo Bruto</div>
-                        <div id="yieldStatGrossTotal" class="yield-stat-value">R$ 0,00</div>
+                        <div id="yieldStatGrossTotal" class="yield-stat-value" data-currency-zero>R$ 0,00</div>
                     </div>
                     <div class="yield-stat-box is-tax">
                         <div class="yield-stat-label">IOF Estimado</div>
-                        <div id="yieldStatIOF" class="yield-stat-value">-R$ 0,00</div>
+                        <div id="yieldStatIOF" class="yield-stat-value" data-currency-zero="-">-R$ 0,00</div>
                     </div>
                     <div class="yield-stat-box is-tax">
                         <div class="yield-stat-label">IR Estimado</div>
-                        <div id="yieldStatIR" class="yield-stat-value">-R$ 0,00</div>
+                        <div id="yieldStatIR" class="yield-stat-value" data-currency-zero="-">-R$ 0,00</div>
                     </div>
                     <div class="yield-stat-box is-net">
                         <div class="yield-stat-label">Saldo Líquido</div>
-                        <div id="yieldStatNetTotal" class="yield-stat-value">R$ 0,00</div>
+                        <div id="yieldStatNetTotal" class="yield-stat-value" data-currency-zero>R$ 0,00</div>
                     </div>
                 </div>
 
@@ -780,7 +780,7 @@
                 <span id="celebrationGoalTitle">Reserva de Emergência</span>
             </div>
             <p class="celebration-message">
-                Você alcançou seu objetivo de <strong id="celebrationGoalAmount" class="celebration-goal-amount">R$ 0,00</strong>! Cada meta conquistada é um marco gigante rumo à sua independência financeira.
+                Você alcançou seu objetivo de <strong id="celebrationGoalAmount" class="celebration-goal-amount" data-currency-zero>R$ 0,00</strong>! Cada meta conquistada é um marco gigante rumo à sua independência financeira.
             </p>
             <div>
                 <span class="celebration-badge-pill">
@@ -879,11 +879,11 @@
                         </select>
                     </div>
                     <div class="cdi-sim-field">
-                        <label for="simInitialAmount">Valor inicial (R$)</label>
+                        <label for="simInitialAmount" data-currency-template="Valor inicial ({symbol})">Valor inicial (R$)</label>
                         <input type="text" id="simInitialAmount" inputmode="decimal" value="1.000,00" placeholder="1.000,00">
                     </div>
                     <div class="cdi-sim-field">
-                        <label for="simMonthlyAmount">Aporte mensal (R$)</label>
+                        <label for="simMonthlyAmount" data-currency-template="Aporte mensal ({symbol})">Aporte mensal (R$)</label>
                         <input type="text" id="simMonthlyAmount" inputmode="decimal" value="300,00" placeholder="300,00">
                     </div>
                     <div class="cdi-sim-field">
@@ -907,25 +907,25 @@
                 <div class="cdi-sim-results-grid">
                     <div class="cdi-sim-result-card">
                         <span class="cdi-sim-res-label">Total Investido</span>
-                        <strong class="cdi-sim-res-value tabular-num" id="simOutInvested">R$ 0,00</strong>
+                        <strong class="cdi-sim-res-value tabular-num" id="simOutInvested" data-currency-zero>R$ 0,00</strong>
                     </div>
                     <div class="cdi-sim-result-card is-yield">
                         <span class="cdi-sim-res-label">Rendimento Bruto</span>
-                        <strong class="cdi-sim-res-value tabular-num" id="simOutGrossYield">+ R$ 0,00</strong>
+                        <strong class="cdi-sim-res-value tabular-num" id="simOutGrossYield" data-currency-zero="+">+ R$ 0,00</strong>
                     </div>
                     <div class="cdi-sim-result-card is-tax">
                         <span class="cdi-sim-res-label" id="simOutTaxLabel">IR Estimado</span>
-                        <strong class="cdi-sim-res-value tabular-num" id="simOutTax">- R$ 0,00</strong>
+                        <strong class="cdi-sim-res-value tabular-num" id="simOutTax" data-currency-zero="-">- R$ 0,00</strong>
                     </div>
                     <div class="cdi-sim-result-card is-net">
                         <span class="cdi-sim-res-label">Saldo Líquido Final</span>
-                        <strong class="cdi-sim-res-value tabular-num" id="simOutNetTotal">R$ 0,00</strong>
+                        <strong class="cdi-sim-res-value tabular-num" id="simOutNetTotal" data-currency-zero>R$ 0,00</strong>
                     </div>
                 </div>
 
                 <div class="cdi-sim-breakdown">
                     <div class="cdi-sim-breakdown-top">
-                        <span>Rendimento líquido estimado: <strong class="tabular-num" id="simOutNetYield">+ R$ 0,00</strong></span>
+                        <span>Rendimento líquido estimado: <strong class="tabular-num" id="simOutNetYield" data-currency-zero="+">+ R$ 0,00</strong></span>
                         <span class="cdi-sim-gain-badge tabular-num" id="simOutGainPct">+0,00%</span>
                     </div>
                     <div class="cdi-sim-bar-track" aria-hidden="true">
@@ -1001,7 +1001,8 @@
 
             function fmtMoney(val) {
                 if (typeof window.formatCurrency === 'function') return window.formatCurrency(Number(val) || 0);
-                return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                const cfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { code: 'BRL', locale: 'pt-BR' };
+                return (Number(val) || 0).toLocaleString(cfg.locale, { style: 'currency', currency: cfg.code });
             }
 
             function fmtDate(val) {
@@ -1566,13 +1567,14 @@
                     ? periodSelectEl.value
                     : selectedChartMonthPeriod;
 
+                const curSym = typeof window.getCurrencySymbol === 'function' ? window.getCurrencySymbol() : 'R$';
                 if (effectiveMode === 'patrimony') {
                     const patrimony = buildPatrimonySeries(sortedSnaps, effectiveGranularity, effectiveYearPeriod, effectiveMonthPeriod);
                     if (patrimony.data.length >= 1) {
                         labels = patrimony.labels;
                         currentTooltipTitles = patrimony.tooltipTitles;
                         datasets = [{
-                            label: 'Patrimônio Total (R$)',
+                            label: `Patrimônio Total (${curSym})`,
                             data: patrimony.data,
                             borderColor: '#2563EB',
                             backgroundColor: isDark ? 'rgba(37, 99, 235, 0.22)' : 'rgba(37, 99, 235, 0.12)',
@@ -1596,7 +1598,7 @@
                             labels = goalYearly.labels;
                             currentTooltipTitles = goalYearly.tooltipTitles;
                             datasets = [{
-                                label: 'Acumulado Líquido em Metas (R$)',
+                                label: `Acumulado Líquido em Metas (${curSym})`,
                                 data: goalYearly.series,
                                 borderColor: '#10B981',
                                 backgroundColor: isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.11)',
@@ -1620,7 +1622,7 @@
                             labels = goalSeries.labels;
                             currentTooltipTitles = goalSeries.labels;
                             datasets = [{
-                                label: 'Acumulado Líquido em Metas (R$)',
+                                label: `Acumulado Líquido em Metas (${curSym})`,
                                 data: goalSeries.series,
                                 borderColor: '#10B981',
                                 backgroundColor: isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.11)',
@@ -1642,7 +1644,7 @@
                         labels = ['Principal Aportado', 'Com Rend. Bruto', 'Saldo Líquido Est.'];
                         currentTooltipTitles = labels;
                         datasets = [{
-                            label: 'Comparativo CDI (R$)',
+                            label: `Comparativo CDI (${curSym})`,
                             data: [cdi.aportado, cdi.aportado + cdi.bruto, cdi.liquido],
                             borderColor: '#2563EB',
                             backgroundColor: ['rgba(59, 130, 246, 0.78)', 'rgba(16, 185, 129, 0.82)', 'rgba(37, 99, 235, 0.94)'],
@@ -1720,6 +1722,9 @@
                                     color: tickColor,
                                     font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' },
                                     callback: function (value) {
+                                        if (typeof window.formatCompactCurrency === 'function') {
+                                            return window.formatCompactCurrency(value);
+                                        }
                                         if (value >= 1000) return 'R$ ' + Math.round(value / 1000) + ' mil';
                                         return 'R$ ' + value;
                                     }
@@ -1771,7 +1776,8 @@
 
             function formatSimInputMoney(val) {
                 const n = Math.max(0, Number(val) || 0);
-                return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const cfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { locale: 'pt-BR' };
+                return n.toLocaleString(cfg.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             }
 
             function getSimIrRate(daysPassed) {

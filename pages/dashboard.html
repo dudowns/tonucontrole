@@ -225,7 +225,7 @@
                             </div>
                         </div>
                         <div class="hero-balance-main">
-                            <div class="hero-balance-value stat-value" id="totalBalance">R$ 0,00</div>
+                            <div class="hero-balance-value stat-value" id="totalBalance" data-currency-zero>R$ 0,00</div>
                             <div class="hero-balance-sub stat-sub" id="balanceStatus">Calculando...</div>
                         </div>
                         <svg class="hero-bg-bars" width="200" height="84" viewBox="0 0 200 84" fill="none" aria-hidden="true">
@@ -246,7 +246,7 @@
                         <div class="stat-icon success"><i class="fas fa-arrow-up" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Total de Receitas</div>
-                            <div class="stat-value" id="totalIncome">R$ 0,00</div>
+                            <div class="stat-value" id="totalIncome" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub" id="incomeTrend">+0% vs anterior</div>
                         </div>
                     </div>
@@ -256,7 +256,7 @@
                         <div class="stat-icon danger"><i class="fas fa-arrow-down" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Total de Despesas</div>
-                            <div class="stat-value" id="totalExpense">R$ 0,00</div>
+                            <div class="stat-value" id="totalExpense" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub" id="expenseTrend">
                                 <span>+0% vs anterior</span>
                                 <span id="expensePendingSub" class="expense-pending-sub"></span>
@@ -269,7 +269,7 @@
                         <div class="stat-icon warning"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Contas a Pagar</div>
-                            <div class="stat-value" id="billsAmount">R$ 0,00</div>
+                            <div class="stat-value" id="billsAmount" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub" id="billsCount">0 pendentes</div>
                         </div>
                     </div>
@@ -279,7 +279,7 @@
                         <div class="stat-icon primary"><i class="fas fa-chart-line" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Investido</div>
-                            <div class="stat-value" id="totalInvested">R$ 0,00</div>
+                            <div class="stat-value" id="totalInvested" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub" id="investedCount">0 ativos</div>
                         </div>
                     </div>
@@ -309,14 +309,14 @@
                             <div class="monthly-summary-item">
                                 <span class="monthly-summary-swatch income"></span>
                                 <span class="monthly-summary-label">Receitas:</span>
-                                <strong id="totalPeriodIncomeVal" class="monthly-summary-val income">R$ 0,00</strong>
-                                <span class="monthly-summary-avg">(méd. <span id="avgIncomeVal">R$ 0,00</span>)</span>
+                                <strong id="totalPeriodIncomeVal" class="monthly-summary-val income" data-currency-zero>R$ 0,00</strong>
+                                <span class="monthly-summary-avg">(méd. <span id="avgIncomeVal" data-currency-zero>R$ 0,00</span>)</span>
                             </div>
                             <div class="monthly-summary-item">
                                 <span class="monthly-summary-swatch expense"></span>
                                 <span class="monthly-summary-label">Despesas:</span>
-                                <strong id="totalPeriodExpenseVal" class="monthly-summary-val expense">R$ 0,00</strong>
-                                <span class="monthly-summary-avg">(méd. <span id="avgExpenseVal">R$ 0,00</span>)</span>
+                                <strong id="totalPeriodExpenseVal" class="monthly-summary-val expense" data-currency-zero>R$ 0,00</strong>
+                                <span class="monthly-summary-avg">(méd. <span id="avgExpenseVal" data-currency-zero>R$ 0,00</span>)</span>
                             </div>
                         </div>
 

@@ -287,7 +287,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 function parseBrazilianNumber(value) {
     if (value === null || value === undefined || value === '') return 0;
     if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
-    let str = String(value).trim().replace(/[R$\s]/gi, '');
+    let str = String(value).trim().replace(/[R$€\s]/gi, '');
     if (!str) return 0;
     str = str.replace(/[^0-9.,-]/g, '');
     if (!str) return 0;
@@ -1903,11 +1903,13 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
                     <button type="button" class="btn-card-action btn-cdi" data-action="open-yield" data-goal-id="${safeId}" title="Extrato e Rendimento CDI">
                         <i class="fas fa-chart-line" aria-hidden="true"></i> CDI
                     </button>
-                    ${!isComplete ? `
-                        <button type="button" class="btn-card-action btn-quick-add" data-action="quick-add" data-goal-id="${safeId}" data-amount="500" title="Aporte rápido de R$ 500">
-                            <i class="fas fa-bolt" aria-hidden="true"></i> +R$ 500
-                        </button>
-                    ` : ''}
+                    ${!isComplete ? (() => {
+                        const quickLabel = typeof formatCurrency === 'function' ? formatCurrency(500, { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : 'R$ 500';
+                        return `
+                        <button type="button" class="btn-card-action btn-quick-add" data-action="quick-add" data-goal-id="${safeId}" data-amount="500" title="Aporte rápido de ${quickLabel}">
+                            <i class="fas fa-bolt" aria-hidden="true"></i> +${quickLabel}
+                        </button>`;
+                    })() : ''}
                     <div class="goal-actions-icons">
                         <button type="button" class="btn-card-icon-only" data-action="edit-goal" data-goal-id="${safeId}" title="Editar detalhes" aria-label="Editar meta">
                             <i class="fas fa-pen" aria-hidden="true"></i>
@@ -2026,6 +2028,9 @@ function selectModalGoalType(type, options = {}) {
     const lblTarget = document.getElementById('lblTarget');
     const gTarget = document.getElementById('gTarget');
 
+    const curCfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { code: 'BRL', symbol: 'R$' };
+    const curSym = curCfg.symbol || 'R$';
+    const isBRL = curCfg.code === 'BRL';
     if (type === 'habit' || type === 'project') {
         if (amountRow) amountRow.style.display = 'none';
         if (cdiGroup) cdiGroup.style.display = 'none';
@@ -2037,24 +2042,24 @@ function selectModalGoalType(type, options = {}) {
         if (currentGroup) currentGroup.style.display = 'none';
         if (cdiGroup) cdiGroup.style.display = 'none';
         if (completedGroup) completedGroup.style.display = 'none';
-        if (lblTarget) lblTarget.innerHTML = 'Meta Mensal de Proventos (R$/mês) *';
-        if (gTarget) { gTarget.required = true; gTarget.placeholder = '500,00'; }
+        if (lblTarget) lblTarget.innerHTML = `Meta Mensal de Proventos (${curSym}/mês) *`;
+        if (gTarget) { gTarget.required = true; gTarget.placeholder = isBRL ? '500,00' : '500.00'; }
     } else if (type === 'wealth' || type === 'net_worth') {
         if (amountRow) amountRow.style.display = 'flex';
         if (targetGroup) targetGroup.style.display = 'block';
         if (currentGroup) currentGroup.style.display = 'none';
         if (cdiGroup) cdiGroup.style.display = 'none';
         if (completedGroup) completedGroup.style.display = 'none';
-        if (lblTarget) lblTarget.innerHTML = 'Meta de Patrimônio Total (R$) *';
-        if (gTarget) { gTarget.required = true; gTarget.placeholder = '100.000,00'; }
+        if (lblTarget) lblTarget.innerHTML = `Meta de Patrimônio Total (${curSym}) *`;
+        if (gTarget) { gTarget.required = true; gTarget.placeholder = isBRL ? '100.000,00' : '100,000.00'; }
     } else { // financial
         if (amountRow) amountRow.style.display = 'flex';
         if (targetGroup) targetGroup.style.display = 'block';
         if (currentGroup) currentGroup.style.display = 'block';
         if (cdiGroup) cdiGroup.style.display = 'block';
         if (completedGroup) completedGroup.style.display = 'block';
-        if (lblTarget) lblTarget.innerHTML = 'Valor Total (R$) *';
-        if (gTarget) { gTarget.required = true; gTarget.placeholder = '10.000,00'; }
+        if (lblTarget) lblTarget.innerHTML = `Valor Total (${curSym}) *`;
+        if (gTarget) { gTarget.required = true; gTarget.placeholder = isBRL ? '10.000,00' : '10,000.00'; }
     }
 }
 window.selectModalGoalType = selectModalGoalType;
@@ -2317,7 +2322,8 @@ function formatNumberInput(value) {
     if (value === null || value === undefined || value === '') return '';
     const num = typeof value === 'number' ? value : parseBrazilianNumber(value);
     if (!Number.isFinite(num)) return '';
-    return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const cfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { locale: 'pt-BR' };
+    return num.toLocaleString(cfg.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function parseNumberInput(value) {
@@ -2614,7 +2620,8 @@ async function saveGoal(event) {
         if (completed && !wasCompleted && type !== 'financial') {
             triggerCelebration(title, Math.max(target, current));
             if (typeof window.sendRealtimePush === 'function') {
-                const amtFormatted = typeof formatCurrency === 'function' ? formatCurrency(Math.max(target, current)) : `R$ ${Math.max(target, current)}`;
+                const sym = typeof window.getCurrencySymbol === 'function' ? window.getCurrencySymbol() : 'R$';
+                const amtFormatted = typeof formatCurrency === 'function' ? formatCurrency(Math.max(target, current)) : `${sym} ${Math.max(target, current)}`;
                 window.sendRealtimePush({
                     title: `🎯 Meta Concluída: ${title}!`,
                     body: `Parabéns! Você bateu 100% da sua meta no valor de ${amtFormatted}.`,
@@ -4454,5 +4461,13 @@ window.saveGoalCdiPercentDirect = saveGoalCdiPercentDirect;
 window.submitQuickDeposit = submitQuickDeposit;
 window.deleteGoalDeposit = deleteGoalDeposit;
 window.updateCdiGlobalCard = updateCdiGlobalCard;
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('tonu_currency_changed', () => {
+        if (typeof window.applyCurrencyToDOM === 'function') window.applyCurrencyToDOM();
+        if (typeof renderFilteredGoals === 'function') renderFilteredGoals();
+        if (typeof updateCdiGlobalCard === 'function') updateCdiGlobalCard();
+    });
+}
 
 console.log('✅ Goals.js carregado com sucesso (V3 RPCs, FIFO, offline seguro e reconciliação)!');

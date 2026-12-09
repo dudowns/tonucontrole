@@ -220,7 +220,7 @@
                     </div>
                     <div class="achievement-banner-right">
                         <div class="achievement-date" id="achievementDateLabelPC">Valor até --/--/----</div>
-                        <div class="achievement-total tabular-num" id="achievementTotalValuePC">R$ 0,00</div>
+                        <div class="achievement-total tabular-num" id="achievementTotalValuePC" data-currency-zero>R$ 0,00</div>
                     </div>
                 </section>
 
@@ -232,7 +232,7 @@
                         <div class="stat-icon primary"><i class="fas fa-coins" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Patrimônio</div>
-                            <div class="stat-value tabular-num" id="totalPatrimony">R$ 0,00</div>
+                            <div class="stat-value tabular-num" id="totalPatrimony" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub tabular-num" id="patrimonyVariation"></div>
                         </div>
                     </div>
@@ -249,14 +249,14 @@
                         <div class="stat-info">
                             <div class="stat-label">Rentabilidade</div>
                             <div class="stat-value tabular-num" id="totalReturn">0,00%</div>
-                            <div class="stat-sub tabular-num" id="totalGain">Ganho de R$ 0,00</div>
+                            <div class="stat-sub tabular-num" id="totalGain" data-currency-template="Ganho de {zero}">Ganho de R$ 0,00</div>
                         </div>
                     </div>
                     <div class="card-stat warning">
                         <div class="stat-icon warning"><i class="fas fa-money-bill-wave" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Proventos</div>
-                            <div class="stat-value tabular-num" id="totalDividends">R$ 0,00</div>
+                            <div class="stat-value tabular-num" id="totalDividends" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub" id="dividendsCount">0 proventos</div>
                         </div>
                     </div>
@@ -369,7 +369,7 @@
                                     <input type="search" id="portfolioSearchInput" placeholder="Buscar ticker..." aria-label="Buscar ativo na carteira">
                                 </div>
                                 <div class="total-value tabular-num">
-                                    <small>Total:</small> <span id="portfolioTotal">R$ 0,00</span>
+                                    <small>Total:</small> <span id="portfolioTotal" data-currency-zero>R$ 0,00</span>
                                 </div>
                             </div>
                         </div>
@@ -427,8 +427,8 @@
                             <div class="lancamentos-header-right">
                                 <div class="lancamentos-summary-pills" aria-label="Resumo dos lançamentos filtrados">
                                     <span class="lanc-pill neutral tabular-num" id="lancCountSummary">0 operações</span>
-                                    <span class="lanc-pill buy tabular-num" id="lancBuySummary">Compras: R$ 0,00</span>
-                                    <span class="lanc-pill sell tabular-num" id="lancSellSummary">Vendas: R$ 0,00</span>
+                                    <span class="lanc-pill buy tabular-num" id="lancBuySummary" data-currency-template="Compras: {zero}">Compras: R$ 0,00</span>
+                                    <span class="lanc-pill sell tabular-num" id="lancSellSummary" data-currency-template="Vendas: {zero}">Vendas: R$ 0,00</span>
                                 </div>
                                 <button type="button" class="btn btn-primary btn-sm" id="btnLancNovo" aria-label="Novo lançamento">
                                     <i class="fas fa-plus" aria-hidden="true"></i> Nova Operação
@@ -506,11 +506,11 @@
                                 </span>
                                 <span class="prov-kpi-chip paid tabular-num" id="provPaidSummaryPill">
                                     <i class="fas fa-check-circle" aria-hidden="true"></i>
-                                    Recebidos: R$ 0,00
+                                    <span data-currency-template="Recebidos: {zero}">Recebidos: R$ 0,00</span>
                                 </span>
                                 <span class="prov-kpi-chip pending tabular-num" id="provPendingSummaryPill">
                                     <i class="far fa-clock" aria-hidden="true"></i>
-                                    A receber: R$ 0,00
+                                    <span data-currency-template="A receber: {zero}">A receber: R$ 0,00</span>
                                 </span>
                             </div>
                             <div class="proventos-action-buttons">
@@ -535,7 +535,7 @@
                                         <span class="metric-pct tabular-num" id="provGoalPct">0,00%</span>
                                     </div>
                                     <div class="metric-val-main tabular-num">
-                                        <span id="provMonthlyAvg">R$ 0,00</span>
+                                        <span id="provMonthlyAvg" data-currency-zero>R$ 0,00</span>
                                         <span class="metric-goal" id="provGoalTarget">/ R$ 500,00</span>
                                         <button type="button" class="btn-info-circle" id="btnEditProvGoal" title="Definir meta mensal de proventos" aria-label="Alterar meta">
                                             <i class="fas fa-pencil-alt" aria-hidden="true"></i>
@@ -553,7 +553,7 @@
                                     <div class="metric-header">
                                         <span>Total de 12 meses <i class="fas fa-info-circle text-muted" title="Soma dos proventos nos últimos 12 meses" aria-hidden="true"></i></span>
                                     </div>
-                                    <div class="metric-val-large tabular-num" id="provTotal12M">R$ 0,00</div>
+                                    <div class="metric-val-large tabular-num" id="provTotal12M" data-currency-zero>R$ 0,00</div>
                                 </div>
 
                                 <div class="summary-metric-divider"></div>
@@ -563,7 +563,7 @@
                                     <div class="metric-header">
                                         <span>Total da carteira <i class="fas fa-info-circle text-muted" title="Total acumulado de proventos em toda a história da carteira" aria-hidden="true"></i></span>
                                     </div>
-                                    <div class="metric-val-large tabular-num" id="provTotalAll">R$ 0,00</div>
+                                    <div class="metric-val-large tabular-num" id="provTotalAll" data-currency-zero>R$ 0,00</div>
                                 </div>
 
                                 <div class="summary-metric-divider"></div>
@@ -652,7 +652,7 @@
                                     <h3 class="section-title">Histórico mensal</h3>
                                 </div>
                                 <div class="header-right">
-                                    <div class="badge-total-pill tabular-num" id="provHistoryTotalPill">Total R$ 0,00</div>
+                                    <div class="badge-total-pill tabular-num" id="provHistoryTotalPill" data-currency-template="Total {zero}">Total R$ 0,00</div>
                                     <div class="select-with-icon">
                                         <i class="fas fa-calendar-check" aria-hidden="true"></i>
                                         <select id="provHistoryStatusSelect" aria-label="Filtrar status histórico">
@@ -719,7 +719,7 @@
                                     <h3 class="section-title">Meus proventos</h3>
                                 </div>
                                 <div class="header-right">
-                                    <div class="badge-total-pill tabular-num" id="provListTotalPill">Total R$ 0,00</div>
+                                    <div class="badge-total-pill tabular-num" id="provListTotalPill" data-currency-template="Total {zero}">Total R$ 0,00</div>
                                     <div class="select-with-icon">
                                         <i class="fas fa-check-circle" aria-hidden="true"></i>
                                         <select id="provListStatusSelect" aria-label="Filtrar status proventos">
@@ -873,16 +873,16 @@
                                 required aria-required="true">
                         </div>
                         <div class="form-group">
-                            <label for="opUnitPrice">Preço Unitário (R$) *</label>
+                            <label for="opUnitPrice" data-currency-template="Preço Unitário ({symbol}) *">Preço Unitário (R$) *</label>
                             <div class="input-prefix">
-                                <span>R$</span>
+                                <span data-currency-symbol>R$</span>
                                 <input type="text" id="opUnitPrice" placeholder="10,50" required aria-required="true">
                             </div>
                         </div>
                         <div class="form-group">
                             <label>Valor Total da Operação</label>
                             <div class="input-prefix readonly">
-                                <span>R$</span>
+                                <span data-currency-symbol>R$</span>
                                 <input type="text" id="opTotalValue" value="0,00" readonly>
                             </div>
                         </div>
@@ -945,7 +945,7 @@
                                 min="0" required aria-required="true">
                         </div>
                         <div class="form-group">
-                            <label for="divUnitValue">Valor por Unidade (R$) *</label>
+                            <label for="divUnitValue" data-currency-template="Valor por Unidade ({symbol}) *">Valor por Unidade (R$) *</label>
                             <input type="text" id="divUnitValue" class="form-control" placeholder="0,50" required
                                 aria-required="true">
                         </div>
@@ -953,7 +953,7 @@
                     <div class="form-group">
                         <label>Valor Total do Provento</label>
                         <div class="input-prefix readonly">
-                            <span>R$</span>
+                            <span data-currency-symbol>R$</span>
                             <input type="text" id="divTotalValue" value="0,00" readonly>
                         </div>
                     </div>
@@ -1003,9 +1003,9 @@
                         Defina o valor que você deseja receber mensalmente em proventos. A barra de progresso da tela de resumo será atualizada com base nesta meta.
                     </p>
                     <div class="form-group">
-                        <label for="goalInputValue">Valor da Meta Mensal (R$) *</label>
+                        <label for="goalInputValue" data-currency-template="Valor da Meta Mensal ({symbol}) *">Valor da Meta Mensal (R$) *</label>
                         <div class="input-prefix">
-                            <span>R$</span>
+                            <span data-currency-symbol>R$</span>
                             <input type="text" id="goalInputValue" class="form-control" placeholder="500,00" required>
                         </div>
                     </div>
@@ -1100,13 +1100,13 @@
                             <input type="number" step="any" min="0" id="corpBonusShares" class="form-control" placeholder="Ex: 10">
                         </div>
                         <div class="form-group">
-                            <label for="corpBonusUnitCost">Custo Unitário Atribuído (R$)</label>
+                            <label for="corpBonusUnitCost" data-currency-template="Custo Unitário Atribuído ({symbol})">Custo Unitário Atribuído (R$)</label>
                             <input type="number" step="0.0001" min="0" id="corpBonusUnitCost" class="form-control" placeholder="Ex: 15,20">
                         </div>
                     </div>
 
                     <div id="corpAmortizationContainer" class="form-group form-row-spaced hidden">
-                        <label for="corpAmortizationPerShare">Amortização por Cota (R$) *</label>
+                        <label for="corpAmortizationPerShare" data-currency-template="Amortização por Cota ({symbol}) *">Amortização por Cota (R$) *</label>
                         <input type="number" step="0.0001" min="0" id="corpAmortizationPerShare" class="form-control" placeholder="Ex: 2,50">
                         <small class="help-text">Reduz o custo médio da posição pelo valor recebido.</small>
                     </div>

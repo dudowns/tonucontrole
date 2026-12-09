@@ -99,7 +99,7 @@ function parseBrazilianNumber(value) {
     if (typeof value === 'number') return isNaN(value) ? 0 : value;
 
     let str = String(value).trim();
-    str = str.replace(/[R$\s]/gi, '');
+    str = str.replace(/[R$€\s]/gi, '');
 
     if (str.includes('.') && str.includes(',')) {
         str = str.replace(/\./g, '').replace(',', '.');
@@ -818,7 +818,8 @@ function updateBalanceVisibilityUI() {
                 if (!el.dataset.realHtml && !el.textContent.includes('•••')) {
                     el.dataset.realHtml = el.innerHTML;
                 }
-                el.textContent = 'R$ ••••••';
+                const curSym = typeof window.getCurrencySymbol === 'function' ? window.getCurrencySymbol() : 'R$';
+                el.textContent = `${curSym} ••••••`;
             } else if (el.dataset.realHtml) {
                 el.innerHTML = el.dataset.realHtml;
             }
@@ -1954,9 +1955,10 @@ function calculateCurrentCustodyCost(investments = []) {
     const parseVal = (val) => {
         if (val === null || val === undefined || val === '') return 0;
         if (typeof val === 'number') return isNaN(val) ? 0 : val;
-        let s = String(val).replace(/[R$\s]/gi, '').trim();
-        if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
-        else if (s.includes(',')) s = s.replace(',', '.');
+        let s = String(val).replace(/(?:BRL|USD|EUR|US\$|R\$|[€$\s])/gi, '').trim();
+        const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+        if (lc !== -1 && ld !== -1) s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+        else if (lc !== -1) s = s.replace(',', '.');
         const n = parseFloat(s);
         return isNaN(n) ? 0 : n;
     };
@@ -2971,7 +2973,7 @@ async function generateDashboardInsights() {
                                 ? (monthInvSummary.vendas > 0
                                     ? `Neste mês investiu ${formatCurrency(monthInvSummary.net)} (Compras ${formatCurrency(monthInvSummary.compras)} • Vendas ${formatCurrency(monthInvSummary.vendas)})`
                                     : `Neste mês você investiu ${formatCurrency(monthInvSummary.compras)} • ${formatCurrency(totalDividends)} proventos`)
-                                : `${formatCurrency(totalDividends)} proventos • R$ 0,00 no mês (Custódia ${formatCurrency(totalAportes)})`}</span>
+                                : `${formatCurrency(totalDividends)} proventos • ${formatCurrency(0)} no mês (Custódia ${formatCurrency(totalAportes)})`}</span>
                         </div>
                     </div>
                     <span class="insight-metric-badge badge badge-primary" style="font-size:10px;">
@@ -3431,7 +3433,7 @@ async function loadCategoryChart() {
 
                         ctx.font = "800 18px 'Inter', sans-serif";
                         ctx.fillStyle = isDarkTheme ? '#F8FAFC' : '#0F172A';
-                        ctx.fillText('R$ 0,00', centerX, centerY - 8);
+                        ctx.fillText(typeof formatCurrency === 'function' ? formatCurrency(0) : 'R$ 0,00', centerX, centerY - 8);
 
                         ctx.font = "500 11px 'Inter', sans-serif";
                         ctx.fillStyle = isDarkTheme ? '#94A3B8' : '#64748B';
@@ -4456,6 +4458,7 @@ function _formatDesktopInsightRichHtml(rawText) {
         (full, numStr) => {
             const parsed = Number(String(numStr).replace(/\./g, '').replace(',', '.'));
             if (!Number.isFinite(parsed) || parsed < 0) return full;
+            if (typeof formatCurrency === 'function') return formatCurrency(parsed);
             const fixed = parsed.toFixed(2).split('.');
             const intPart = fixed[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
             return `R$ ${intPart},${fixed[1]}`;
@@ -4464,7 +4467,7 @@ function _formatDesktopInsightRichHtml(rawText) {
 
     const escaped = _escapeAiInsightHtml(normalizedText);
     return escaped.replace(
-        /-?R\$\s*\d+(?:\.\d{3})*(?:,\d{1,2})?|-?R\$\s*\d+(?:,\d{1,2})?|\d+(?:[.,]\d+)?%/g,
+        /-?(?:R\$|US\$|\$|€)\s*\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?|-?(?:R\$|US\$|\$|€)\s*\d+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?%/g,
         (match) => `<strong class="ai-insight-num">${match}</strong>`
     );
 }
@@ -5104,13 +5107,14 @@ window.DashboardWidgets = {
         const container = document.getElementById(`widget-${id}`);
         if (!container) return;
 
+        const zeroCur = typeof formatCurrency === 'function' ? formatCurrency(0) : 'R$ 0,00';
         switch (id) {
             case 'summary':
                 container.innerHTML = `
                     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
-                        <div><span style="font-size:11px;color:#94a3b8;">Receitas</span><br><span style="font-size:18px;font-weight:700;color:#10B981;" id="wIncome">R$ 0,00</span></div>
-                        <div><span style="font-size:11px;color:#94a3b8;">Despesas</span><br><span style="font-size:18px;font-weight:700;color:#F43F5E;" id="wExpense">R$ 0,00</span></div>
-                        <div><span style="font-size:11px;color:#94a3b8;">Saldo</span><br><span style="font-size:18px;font-weight:700;color:#2563EB;" id="wBalance">R$ 0,00</span></div>
+                        <div><span style="font-size:11px;color:#94a3b8;">Receitas</span><br><span style="font-size:18px;font-weight:700;color:#10B981;" id="wIncome">${zeroCur}</span></div>
+                        <div><span style="font-size:11px;color:#94a3b8;">Despesas</span><br><span style="font-size:18px;font-weight:700;color:#F43F5E;" id="wExpense">${zeroCur}</span></div>
+                        <div><span style="font-size:11px;color:#94a3b8;">Saldo</span><br><span style="font-size:18px;font-weight:700;color:#2563EB;" id="wBalance">${zeroCur}</span></div>
                     </div>
                 `;
                 setTimeout(() => {
@@ -5130,7 +5134,7 @@ window.DashboardWidgets = {
                         </div>
                         <div>
                             <div style="font-size:11px;color:#94a3b8;">Receitas</div>
-                            <div style="font-size:20px;font-weight:700;color:#10B981;" id="wIncomeOnly">R$ 0,00</div>
+                            <div style="font-size:20px;font-weight:700;color:#10B981;" id="wIncomeOnly">${zeroCur}</div>
                         </div>
                     </div>
                 `;
@@ -5147,7 +5151,7 @@ window.DashboardWidgets = {
                         </div>
                         <div>
                             <div style="font-size:11px;color:#94a3b8;">Despesas</div>
-                            <div style="font-size:20px;font-weight:700;color:#F43F5E;" id="wExpenseOnly">R$ 0,00</div>
+                            <div style="font-size:20px;font-weight:700;color:#F43F5E;" id="wExpenseOnly">${zeroCur}</div>
                         </div>
                     </div>
                 `;
@@ -5164,7 +5168,7 @@ window.DashboardWidgets = {
                         </div>
                         <div>
                             <div style="font-size:11px;color:#94a3b8;">Saldo</div>
-                            <div style="font-size:20px;font-weight:700;color:#2563EB;" id="wBalanceOnly">R$ 0,00</div>
+                            <div style="font-size:20px;font-weight:700;color:#2563EB;" id="wBalanceOnly">${zeroCur}</div>
                         </div>
                     </div>
                 `;
@@ -5178,7 +5182,7 @@ window.DashboardWidgets = {
                     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
                         <div><span style="font-size:11px;color:#94a3b8;">Pendentes</span><br><span style="font-size:18px;font-weight:700;color:#F59E0B;" id="wBillsPending">0</span></div>
                         <div><span style="font-size:11px;color:#94a3b8;">Pagas</span><br><span style="font-size:18px;font-weight:700;color:#10B981;" id="wBillsPaid">0</span></div>
-                        <div><span style="font-size:11px;color:#94a3b8;">Total</span><br><span style="font-size:18px;font-weight:700;color:#2563EB;" id="wBillsTotal">R$ 0,00</span></div>
+                        <div><span style="font-size:11px;color:#94a3b8;">Total</span><br><span style="font-size:18px;font-weight:700;color:#2563EB;" id="wBillsTotal">${zeroCur}</span></div>
                     </div>
                 `;
                 setTimeout(() => {
@@ -5193,7 +5197,7 @@ window.DashboardWidgets = {
             case 'patrimony':
                 container.innerHTML = `
                     <div style="text-align:center;padding:8px 0;">
-                        <div style="font-size:28px;font-weight:800;color:#2563EB;" id="wPatrimony">R$ 0,00</div>
+                        <div style="font-size:28px;font-weight:800;color:#2563EB;" id="wPatrimony">${zeroCur}</div>
                         <div style="font-size:12px;color:#94a3b8;">Patrimônio Total</div>
                     </div>
                 `;
@@ -5276,4 +5280,13 @@ document.addEventListener('DOMContentLoaded', function () {
             window.DashboardWidgets.init();
         }
     }, 1500);
+});
+
+window.addEventListener('tonu_currency_changed', function () {
+    if (typeof window.applyCurrencyToDOM === 'function') window.applyCurrencyToDOM();
+    if (typeof loadDashboard === 'function') {
+        loadDashboard();
+    } else if (typeof loadDashboardData === 'function') {
+        loadDashboardData();
+    }
 });

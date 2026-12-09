@@ -223,7 +223,7 @@
                             <div class="profile-stat-cell">
                                 <div class="profile-stat-icon currency"><i class="fas fa-coins" aria-hidden="true"></i></div>
                                 <div class="profile-stat-info">
-                                    <span class="profile-stat-value" id="displayCurrencyLabel">BRL (R$)</span>
+                                    <span class="profile-stat-value" id="displayCurrencyLabel" data-currency-label="code-symbol">BRL (R$)</span>
                                     <span class="profile-stat-label">Moeda Padrão</span>
                                 </div>
                             </div>
@@ -771,6 +771,9 @@
                 document.documentElement.setAttribute('data-theme', 'dark');
                 document.querySelector('.theme-toggle-btn i')?.classList.replace('fa-moon', 'fa-sun');
             }
+            const savedCur = typeof window.getActiveCurrency === 'function' ? window.getActiveCurrency() : (localStorage.getItem('tonu_currency') || 'BRL');
+            const curSel = document.getElementById('currencySelect');
+            if (curSel) curSel.value = savedCur;
             syncDesktopThemeSwitch(savedTheme);
             updateCurrencyBadge();
 

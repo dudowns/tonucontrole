@@ -641,6 +641,9 @@
         if (!yearsList.includes(targetYear)) targetYear = yearsList[0] || currentRealYear;
 
         const formatMoney = (val) => {
+            if (typeof window !== 'undefined' && typeof window.formatCurrency === 'function') {
+                return window.formatCurrency(val);
+            }
             const n = Number(val) || 0;
             return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         };

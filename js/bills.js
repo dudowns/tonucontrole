@@ -49,22 +49,30 @@
         }
         if (val === null || val === undefined || val === '') val = 0;
         if (typeof val === 'string') {
-            const cleaned = val.replace(/[R$\s]/g, '');
-            if (cleaned.includes(',') && cleaned.includes('.')) {
-                val = cleaned.replace(/\./g, '').replace(',', '.');
-            } else if (cleaned.includes(',')) {
-                val = cleaned.replace(',', '.');
+            if (typeof window.parseCurrencyInput === 'function') {
+                val = window.parseCurrencyInput(val);
+            } else {
+                const cleaned = val.replace(/(?:BRL|USD|EUR|US\$|R\$|[€$\s])/gi, '');
+                const lc = cleaned.lastIndexOf(','), ld = cleaned.lastIndexOf('.');
+                if (lc !== -1 && ld !== -1) {
+                    val = lc > ld ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned.replace(/,/g, '');
+                } else if (lc !== -1) {
+                    val = cleaned.replace(',', '.');
+                } else {
+                    val = cleaned;
+                }
+                val = parseFloat(val);
             }
-            val = parseFloat(val);
         }
         const num = Number(val) || 0;
+        const cfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { code: 'BRL', locale: 'pt-BR', symbol: 'R$' };
         try {
-            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num).replace(/\u00A0/g, ' ');
+            return new Intl.NumberFormat(cfg.locale, { style: 'currency', currency: cfg.code, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num).replace(/\u00A0/g, ' ');
         } catch {
             const isNegative = num < 0;
             const parts = Math.abs(num).toFixed(2).split('.');
-            const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-            const res = 'R$ ' + intPart + ',' + parts[1];
+            const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, cfg.code === 'BRL' ? '.' : ',');
+            const res = cfg.symbol + (cfg.code === 'BRL' ? ' ' : '') + intPart + (cfg.code === 'BRL' ? ',' : '.') + parts[1];
             return isNegative ? '-' + res : res;
         }
     }

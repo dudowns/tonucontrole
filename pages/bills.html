@@ -146,7 +146,7 @@
                         </div>
                         <div class="stat-info">
                             <div class="stat-label">Total a Pagar</div>
-                            <div class="stat-value" id="billsStatTotal">R$ 0,00</div>
+                            <div class="stat-value" id="billsStatTotal" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub" id="billsStatTotalCount">0 contas</div>
                         </div>
                     </div>
@@ -157,7 +157,7 @@
                         </div>
                         <div class="stat-info">
                             <div class="stat-label">Pagas no Mês</div>
-                            <div class="stat-value text-success" id="billsStatPaid">R$ 0,00</div>
+                            <div class="stat-value text-success" id="billsStatPaid" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub" id="billsStatPaidCount">0 pagas</div>
                         </div>
                     </div>
@@ -168,7 +168,7 @@
                         </div>
                         <div class="stat-info">
                             <div class="stat-label">Pendentes</div>
-                            <div class="stat-value text-warning" id="billsStatPending">R$ 0,00</div>
+                            <div class="stat-value text-warning" id="billsStatPending" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub" id="billsStatPendingCount">0 a vencer</div>
                         </div>
                     </div>
@@ -179,7 +179,7 @@
                         </div>
                         <div class="stat-info">
                             <div class="stat-label">Atrasadas</div>
-                            <div class="stat-value text-danger" id="billsStatOverdue">R$ 0,00</div>
+                            <div class="stat-value text-danger" id="billsStatOverdue" data-currency-zero>R$ 0,00</div>
                             <div class="stat-sub" id="billsStatOverdueCount">0 atrasadas</div>
                         </div>
                     </div>
@@ -229,7 +229,7 @@
                             <div style="font-size:13px; font-weight:700; color:var(--color-text);">
                                 <span id="bannerInstallmentActiveCount">0</span> Contas Parceladas em Andamento
                             </div>
-                            <div style="font-size:11px; color:var(--color-text-muted);" id="bannerInstallmentDetails">
+                            <div style="font-size:11px; color:var(--color-text-muted);" id="bannerInstallmentDetails" data-currency-template="Total de parcelas a vencer: 0 • Saldo devedor total: {zero}">
                                 Total de parcelas a vencer: 0 • Saldo devedor total: R$ 0,00
                             </div>
                         </div>
@@ -263,7 +263,7 @@
                 <div style="display:flex; align-items:center; gap:8px; font-size:14px;">
                     <span id="selectedBillsCountText" style="font-weight:600; color:var(--color-primary,#4338CA);">0 selecionada(s)</span>
                     <span style="color:var(--color-text-muted,#94a3b8);">·</span>
-                    <span style="color:var(--color-text,#2d3436);">Total: <strong id="selectedBillsTotalText" style="color:var(--color-primary,#4338CA); font-size:16px;">R$ 0,00</strong></span>
+                    <span style="color:var(--color-text,#2d3436);">Total: <strong id="selectedBillsTotalText" data-currency-zero style="color:var(--color-primary,#4338CA); font-size:16px;">R$ 0,00</strong></span>
                 </div>
                 <button type="button" class="btn btn-outline btn-sm" data-bill-action="cancel-selection" style="border-radius:999px; padding:4px 12px; font-size:12px; font-weight:600;">
                     <i class="fas fa-times" aria-hidden="true"></i> Cancelar
@@ -294,7 +294,7 @@
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="billAmount">Valor (R$) *</label>
+                            <label for="billAmount" data-currency-template="Valor ({symbol}) *">Valor (R$) *</label>
                             <input type="number" id="billAmount" class="form-control" placeholder="0,00" step="0.01" min="0.01" required>
                         </div>
                         <div class="form-group">
@@ -344,7 +344,7 @@
                         </div>
                         <div id="billInstallmentSummaryBox" style="font-size:11px; padding:6px 10px; border-radius:6px; background:#DBEAFE; color:#1E3A8A; margin-bottom:6px;">
                             <div style="font-weight:700;" id="billInstallmentRemainingText">Faltam 1 parcelas</div>
-                            <div style="font-size:10px; opacity:0.9;" id="billInstallmentTotalRemainingText">Restam R$ 0,00 a pagar</div>
+                            <div style="font-size:10px; opacity:0.9;" id="billInstallmentTotalRemainingText" data-currency-template="Restam {zero} a pagar">Restam R$ 0,00 a pagar</div>
                         </div>
                         <div id="billGenerateFutureGroup" style="display:flex; align-items:center; gap:6px;">
                             <input type="checkbox" id="billGenerateFuture" checked style="cursor:pointer;">

@@ -193,21 +193,21 @@
                         <div class="stat-icon success"><i class="fas fa-arrow-up" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Receitas</div>
-                            <div class="stat-value" id="totalIncome">R$ 0,00</div>
+                            <div class="stat-value" id="totalIncome" data-currency-zero>R$ 0,00</div>
                         </div>
                     </div>
                     <div class="card-stat danger">
                         <div class="stat-icon danger"><i class="fas fa-arrow-down" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Despesas</div>
-                            <div class="stat-value" id="totalExpense">R$ 0,00</div>
+                            <div class="stat-value" id="totalExpense" data-currency-zero>R$ 0,00</div>
                         </div>
                     </div>
                     <div class="card-stat primary">
                         <div class="stat-icon primary"><i class="fas fa-wallet" aria-hidden="true"></i></div>
                         <div class="stat-info">
                             <div class="stat-label">Saldo</div>
-                            <div class="stat-value" id="totalBalance">R$ 0,00</div>
+                            <div class="stat-value" id="totalBalance" data-currency-zero>R$ 0,00</div>
                         </div>
                     </div>
                     <div class="card-stat info">
@@ -288,12 +288,12 @@
                             <input type="date" id="filterDateEnd" class="form-control">
                         </div>
                         <div>
-                            <label class="tx-adv-filter-label" for="filterMinAmount">Valor Mín (R$):</label>
+                            <label class="tx-adv-filter-label" for="filterMinAmount" data-currency-template="Valor Mín ({symbol}):">Valor Mín (R$):</label>
                             <input type="number" id="filterMinAmount" class="form-control" placeholder="0,00"
                                 step="0.01">
                         </div>
                         <div>
-                            <label class="tx-adv-filter-label" for="filterMaxAmount">Valor Máx (R$):</label>
+                            <label class="tx-adv-filter-label" for="filterMaxAmount" data-currency-template="Valor Máx ({symbol}):">Valor Máx (R$):</label>
                             <input type="number" id="filterMaxAmount" class="form-control" placeholder="Sem limite"
                                 step="0.01">
                         </div>
@@ -353,7 +353,7 @@
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="tAmount">Valor (R$) *</label>
+                            <label for="tAmount" data-currency-template="Valor ({symbol}) *">Valor (R$) *</label>
                             <input type="number" id="tAmount" class="form-control" placeholder="0,00" step="0.01"
                                 min="0.01" required aria-required="true">
                         </div>
@@ -425,7 +425,7 @@
                         </div>
                         <div id="tInstallmentSummaryBox" class="tx-installment-summary-box">
                             <div class="tx-installment-remaining-text" id="tInstallmentRemainingText">Faltam 1 parcelas</div>
-                            <div class="tx-installment-total-remaining-text" id="tInstallmentTotalRemainingText">Restam R$ 0,00 a pagar</div>
+                            <div class="tx-installment-total-remaining-text" id="tInstallmentTotalRemainingText" data-currency-template="Restam {zero} a pagar">Restam R$ 0,00 a pagar</div>
                         </div>
                         <div id="tGenerateFutureGroup" class="tx-generate-future-group">
                             <input type="checkbox" id="tGenerateFuture" class="tx-generate-future-checkbox" checked>

@@ -129,7 +129,8 @@
         var fmt = typeof formatter === 'function'
             ? formatter
             : (typeof window.formatCurrency === 'function' ? window.formatCurrency : function (v) {
-                return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+                var sym = typeof window.getCurrencySymbol === 'function' ? window.getCurrencySymbol() : 'R$';
+                return sym + ' ' + Number(v || 0).toFixed(2);
             });
 
         if (isPrivacyHidden() && el.hasAttribute('data-sensitive')) {

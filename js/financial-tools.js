@@ -13,22 +13,30 @@
         }
         if (val === null || val === undefined || val === '') val = 0;
         if (typeof val === 'string') {
-            const cleaned = val.replace(/[R$\s]/g, '');
-            if (cleaned.includes(',') && cleaned.includes('.')) {
-                val = cleaned.replace(/\./g, '').replace(',', '.');
-            } else if (cleaned.includes(',')) {
-                val = cleaned.replace(',', '.');
+            if (typeof window.parseCurrencyInput === 'function') {
+                val = window.parseCurrencyInput(val);
+            } else {
+                const cleaned = val.replace(/(?:BRL|USD|EUR|US\$|R\$|[€$\s])/gi, '');
+                const lc = cleaned.lastIndexOf(','), ld = cleaned.lastIndexOf('.');
+                if (lc !== -1 && ld !== -1) {
+                    val = lc > ld ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned.replace(/,/g, '');
+                } else if (lc !== -1) {
+                    val = cleaned.replace(',', '.');
+                } else {
+                    val = cleaned;
+                }
+                val = parseFloat(val);
             }
-            val = parseFloat(val);
         }
         const num = Number(val) || 0;
+        const cfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { code: 'BRL', locale: 'pt-BR', symbol: 'R$' };
         try {
-            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num).replace(/\u00A0/g, ' ');
+            return new Intl.NumberFormat(cfg.locale, { style: 'currency', currency: cfg.code, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num).replace(/\u00A0/g, ' ');
         } catch {
             const isNegative = num < 0;
             const parts = Math.abs(num).toFixed(2).split('.');
-            const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-            const res = 'R$ ' + intPart + ',' + parts[1];
+            const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, cfg.code === 'BRL' ? '.' : ',');
+            const res = cfg.symbol + (cfg.code === 'BRL' ? ' ' : '') + intPart + (cfg.code === 'BRL' ? ',' : '.') + parts[1];
             return isNegative ? '-' + res : res;
         }
     }
@@ -536,7 +544,7 @@
                                 </div>
                                 <div class="tonu-budget-cat-meta">
                                     Gasto no mês: <strong>${formatMoney(prog.spent)}</strong>
-                                    ${prog.limit > 0 ? ` • Restante: <span class="${prog.isExceeded ? 'tonu-text-danger' : 'tonu-text-success'} tonu-font-semibold">${prog.isExceeded ? 'R$ 0,00' : formatMoney(prog.remaining)}</span>` : ''}
+                                    ${prog.limit > 0 ? ` • Restante: <span class="${prog.isExceeded ? 'tonu-text-danger' : 'tonu-text-success'} tonu-font-semibold">${prog.isExceeded ? formatMoney(0) : formatMoney(prog.remaining)}</span>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -545,14 +553,14 @@
                         <div class="tonu-budget-controls">
                             <span class="tonu-budget-limit-label">Limite Mensal:</span>
                             <div class="tonu-budget-input-wrap">
-                                <span class="tonu-budget-input-prefix">R$</span>
+                                <span class="tonu-budget-input-prefix" data-currency-symbol>${typeof window.getCurrencySymbol === 'function' ? window.getCurrencySymbol() : 'R$'}</span>
                                 <input type="number" step="10" min="0" id="budget_input_${prog.categoryId}" class="tonu-budget-input" value="${prog.limit || ''}" placeholder="Sem limite">
                             </div>
                             <!-- PRESETS -->
                             <div class="tonu-budget-presets">
-                                <button type="button" class="tonu-budget-preset-btn" title="Definir R$ 100" data-preset-target="budget_input_${prog.categoryId}" data-preset-val="100">100</button>
-                                <button type="button" class="tonu-budget-preset-btn" title="Definir R$ 250" data-preset-target="budget_input_${prog.categoryId}" data-preset-val="250">250</button>
-                                <button type="button" class="tonu-budget-preset-btn" title="Definir R$ 500" data-preset-target="budget_input_${prog.categoryId}" data-preset-val="500">500</button>
+                                <button type="button" class="tonu-budget-preset-btn" title="Definir ${formatMoney(100)}" data-preset-target="budget_input_${prog.categoryId}" data-preset-val="100">100</button>
+                                <button type="button" class="tonu-budget-preset-btn" title="Definir ${formatMoney(250)}" data-preset-target="budget_input_${prog.categoryId}" data-preset-val="250">250</button>
+                                <button type="button" class="tonu-budget-preset-btn" title="Definir ${formatMoney(500)}" data-preset-target="budget_input_${prog.categoryId}" data-preset-val="500">500</button>
                             </div>
                         </div>
                     </div>
@@ -623,7 +631,8 @@
             } else {
                 const name = prompt('Nome da nova categoria:');
                 if (name && name.trim()) {
-                    const limit = prompt(`Limite mensal em R$ para "${name.trim()}" (opcional):`, '100');
+                    const sym = typeof window.getCurrencySymbol === 'function' ? window.getCurrencySymbol() : 'R$';
+                    const limit = prompt(`Limite mensal em ${sym} para "${name.trim()}" (opcional):`, '100');
                     const num = parseFloat(limit) || 0;
                     this.setCategoryBudget(userId, null, num, name.trim());
                     if (window.showToast) window.showToast(`Categoria "${name.trim()}" configurada com limite de ${formatMoney(num)}!`, 'success');
@@ -933,7 +942,7 @@
             let existingModal = document.getElementById('weeklySummaryModal');
             if (existingModal) existingModal.remove();
 
-            const fmt = (val) => (val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const fmt = (val) => formatMoney(val || 0);
             const isEconomy = data.expenseDiffPercent <= 0;
             const diffIcon = isEconomy ? 'fa-arrow-down' : 'fa-arrow-up';
             const diffText = Math.abs(data.expenseDiffPercent).toFixed(1) + '% em relação à semana anterior';
@@ -1709,7 +1718,7 @@
 
                 let rawDate = row[dateIdx]?.trim().replace(/["']/g, '');
                 let description = row[descIdx]?.trim().replace(/["']/g, '') || 'Lançamento Importado';
-                let rawAmountStr = row[amountIdx]?.trim().replace(/["'R$\s]/g, '');
+                let rawAmountStr = row[amountIdx]?.trim().replace(/["']|(?:BRL|USD|EUR|US\$|R\$|[€$\s])/gi, '');
 
                 if (!rawDate || !rawAmountStr) continue;
 

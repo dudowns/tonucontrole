@@ -206,7 +206,7 @@ function parseBrazilianNumber(value) {
     if (typeof value === 'number') return isNaN(value) ? 0 : value;
 
     let str = String(value).trim();
-    str = str.replace(/[R$\s]/gi, '');
+    str = str.replace(/[R$€\s]/gi, '');
 
     if (str.includes('.') && str.includes(',')) {
         str = str.replace(/\./g, '').replace(',', '.');
@@ -1066,7 +1066,9 @@ async function saveDividend(e) {
         }
 
         if (Math.abs(totalValInput - expectedTotal) > 0.01) {
-            showToast(`❌ Inconsistência de valores: Total (R$ ${totalValInput.toFixed(2)}) não confere com Quantidade × Unitário (R$ ${expectedTotal.toFixed(2)})`, 'error');
+            const totFmt = typeof formatCurrency === 'function' ? formatCurrency(totalValInput) : totalValInput.toFixed(2);
+            const expFmt = typeof formatCurrency === 'function' ? formatCurrency(expectedTotal) : expectedTotal.toFixed(2);
+            showToast(`❌ Inconsistência de valores: Total (${totFmt}) não confere com Quantidade × Unitário (${expFmt})`, 'error');
             if (btn) {
                 btn.disabled = false;
                 btn.innerHTML = originalText;
@@ -3144,7 +3146,7 @@ function renderProventosHistoryTable() {
             </tr>
         `;
         const totalPill = document.getElementById('provHistoryTotalPill');
-        if (totalPill) totalPill.textContent = 'Total R$ 0,00';
+        if (totalPill) totalPill.textContent = `Total ${typeof formatCurrency === 'function' ? formatCurrency(0) : 'R$ 0,00'}`;
         return;
     }
 
@@ -3576,7 +3578,7 @@ function renderDividendsTable() {
 function openMonthlyGoalModal() {
     const current = localStorage.getItem('tonu_dividend_monthly_goal') || '500';
     const input = document.getElementById('goalInputValue');
-    if (input) input.value = formatCurrency(parseFloat(current)).replace('R$', '').trim();
+    if (input) input.value = formatCurrency(parseFloat(current)).replace(/(?:BRL|USD|EUR|US\$|R\$|[€$])/gi, '').trim();
     openModal('monthlyGoalModal');
 }
 
@@ -6231,15 +6233,16 @@ function renderCorporateEvents() {
         } else if (evType === 'Bonificação') {
             detail = `+${ev.bonus_shares || 0} cotas bonificadas`;
             cotasImpact = `+${ev.bonus_shares || 0} cotas`;
-            costImpact = ev.bonus_unit_cost ? `Custo: R$ ${parseFloat(ev.bonus_unit_cost).toFixed(2)}/un` : 'Sem custo adicional';
+            costImpact = ev.bonus_unit_cost ? `Custo: ${formatCurrency(parseFloat(ev.bonus_unit_cost))}/un` : 'Sem custo adicional';
         } else if (evType === 'Subscrição') {
             detail = `+${ev.bonus_shares || 0} cotas exercidas`;
             cotasImpact = `+${ev.bonus_shares || 0} cotas`;
-            costImpact = ev.bonus_unit_cost ? `Preço: R$ ${parseFloat(ev.bonus_unit_cost).toFixed(2)}/un` : 'Exercício';
+            costImpact = ev.bonus_unit_cost ? `Preço: ${formatCurrency(parseFloat(ev.bonus_unit_cost))}/un` : 'Exercício';
         } else if (evType === 'Amortização') {
-            detail = `R$ ${parseFloat(ev.amortization_per_share || 0).toFixed(2)} por cota`;
+            const amortVal = formatCurrency(parseFloat(ev.amortization_per_share || 0));
+            detail = `${amortVal} por cota`;
             cotasImpact = 'Sem alteração de cotas';
-            costImpact = `- R$ ${parseFloat(ev.amortization_per_share || 0).toFixed(2)} no PM`;
+            costImpact = `- ${amortVal} no PM`;
         }
 
         const dateStr = ev.event_date ? new Date(ev.event_date + 'T12:00:00').toLocaleDateString('pt-BR') : '--';
@@ -6651,6 +6654,13 @@ function initInvestmentsDesktopBindings() {
         } else if (currentTab === 'carteira' || (carteiraTab && carteiraTab.classList.contains('active'))) {
             renderChart();
             renderPieChart();
+        }
+    });
+
+    window.addEventListener('tonu_currency_changed', () => {
+        if (typeof window.applyCurrencyToDOM === 'function') window.applyCurrencyToDOM();
+        if (typeof refreshDashboard === 'function') {
+            refreshDashboard();
         }
     });
 }
