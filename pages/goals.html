@@ -239,12 +239,28 @@
                                     <i class="fas fa-chart-line" aria-hidden="true"></i>
                                     <span id="goalsEvolutionTitleText">Seu patrimônio em evolução</span>
                                 </h2>
-                                <span class="panel-card-subtitle" id="goalsEvolutionSubtitle">Evolução histórica consolidada da carteira</span>
+                                <span class="panel-card-subtitle" id="goalsEvolutionSubtitle">Evolução mensal consolidada da carteira</span>
                             </div>
-                            <div class="evolution-mode-switch" role="tablist" aria-label="Série do gráfico">
-                                <button type="button" class="evolution-mode-btn active" data-chart-mode="patrimony" aria-selected="true">Patrimônio</button>
-                                <button type="button" class="evolution-mode-btn" data-chart-mode="goals" aria-selected="false">Metas</button>
-                                <button type="button" class="evolution-mode-btn" data-chart-mode="cdi" aria-selected="false">CDI</button>
+                            <div class="evolution-header-controls">
+                                <div class="evolution-period-controls" id="goalsEvolutionPeriodControls">
+                                    <div class="evolution-select-pill">
+                                        <i class="fas fa-layer-group" aria-hidden="true"></i>
+                                        <select id="goalsEvolutionGranularity" aria-label="Periodicidade do gráfico">
+                                            <option value="monthly" selected>Mês a mês</option>
+                                            <option value="yearly">Ano a ano</option>
+                                            <option value="daily">Por mês</option>
+                                        </select>
+                                    </div>
+                                    <div class="evolution-select-pill" id="goalsEvolutionPeriodWrap">
+                                        <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                                        <select id="goalsEvolutionPeriodSelect" aria-label="Selecionar ano ou mês"></select>
+                                    </div>
+                                </div>
+                                <div class="evolution-mode-switch" role="tablist" aria-label="Série do gráfico">
+                                    <button type="button" class="evolution-mode-btn active" data-chart-mode="patrimony" aria-selected="true">Patrimônio</button>
+                                    <button type="button" class="evolution-mode-btn" data-chart-mode="goals" aria-selected="false">Metas</button>
+                                    <button type="button" class="evolution-mode-btn" data-chart-mode="cdi" aria-selected="false">CDI</button>
+                                </div>
                             </div>
                         </div>
                         <div class="evolution-chart-wrap">
@@ -962,6 +978,11 @@
             let evolutionChartInstance = null;
             let activeChartMode = 'patrimony';
             let userSelectedChartMode = null;
+            let activeChartGranularity = 'monthly';
+            let selectedChartYearPeriod = null;
+            let selectedChartMonthPeriod = null;
+            let lastSyncedCycleKey = null;
+            let currentTooltipTitles = [];
             let cachedUser = null;
             let cachedSnapshots = [];
             let cachedGoalsList = [];
@@ -1258,12 +1279,206 @@
                 return { labels: labels, series: series };
             }
 
+            function buildGoalsYearlySeries() {
+                const yearlyNet = new Map();
+                cachedDepositsList.forEach(function (d) {
+                    const yr = String(d.deposit_date || (d.created_at ? d.created_at.slice(0, 10) : '')).slice(0, 4);
+                    if (!/^\d{4}$/.test(yr)) return;
+                    yearlyNet.set(yr, (yearlyNet.get(yr) || 0) + (Number(d.amount) || 0));
+                });
+                cachedWithdrawalsList.forEach(function (w) {
+                    const yr = String(w.withdrawal_date || (w.created_at ? w.created_at.slice(0, 10) : '')).slice(0, 4);
+                    if (!/^\d{4}$/.test(yr)) return;
+                    yearlyNet.set(yr, (yearlyNet.get(yr) || 0) - (Number(w.amount) || 0));
+                });
+                const years = Array.from(yearlyNet.keys()).sort();
+                if (years.length === 0) return { labels: [], series: [], tooltipTitles: [] };
+                let running = 0;
+                const series = years.map(function (yr) {
+                    running = Math.max(0, running + (yearlyNet.get(yr) || 0));
+                    return Math.round(running * 100) / 100;
+                });
+                return { labels: years, series: series, tooltipTitles: years.map(y => 'Ano ' + y) };
+            }
+
+            function getSortedValidSnapshots() {
+                return (cachedSnapshots || [])
+                    .filter(function (s) {
+                        return s && s.date && /^\d{4}-\d{2}-\d{2}/.test(String(s.date));
+                    })
+                    .slice()
+                    .sort(function (a, b) {
+                        const da = String(a.date).slice(0, 10);
+                        const db = String(b.date).slice(0, 10);
+                        if (da !== db) return da.localeCompare(db);
+                        return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+                    });
+            }
+
             function getFilteredSnapshots(state) {
                 return cachedSnapshots.filter(function (s) {
                     if (!s || !s.date) return false;
                     if (state.mode === 'continuous') return true;
                     return parseInt(String(s.date).slice(0, 4), 10) === state.year;
                 });
+            }
+
+            function formatMonthYearLabel(ym, fullYear) {
+                const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+                const parts = String(ym || '').split('-');
+                if (parts.length < 2) return ym;
+                const mIdx = parseInt(parts[1], 10) - 1;
+                const yr = fullYear ? parts[0] : parts[0].slice(2);
+                return (monthNames[mIdx] || parts[1]) + '/' + yr;
+            }
+
+            function getAvailableYearsForChart(effectiveMode, state, sortedSnaps) {
+                const set = new Set();
+                set.add(String(state.year));
+                if (effectiveMode === 'goals') {
+                    cachedDepositsList.forEach(function (d) {
+                        const yr = String(d.deposit_date || (d.created_at ? d.created_at.slice(0, 10) : '')).slice(0, 4);
+                        if (/^\d{4}$/.test(yr)) set.add(yr);
+                    });
+                    cachedWithdrawalsList.forEach(function (w) {
+                        const yr = String(w.withdrawal_date || (w.created_at ? w.created_at.slice(0, 10) : '')).slice(0, 4);
+                        if (/^\d{4}$/.test(yr)) set.add(yr);
+                    });
+                } else {
+                    sortedSnaps.forEach(function (s) {
+                        const yr = String(s.date).slice(0, 4);
+                        if (/^\d{4}$/.test(yr)) set.add(yr);
+                    });
+                }
+                return Array.from(set).sort(function (a, b) { return b.localeCompare(a); });
+            }
+
+            function getAvailableMonthsForChart(sortedSnaps) {
+                const set = new Set();
+                sortedSnaps.forEach(function (s) {
+                    const ym = String(s.date).slice(0, 7);
+                    if (/^\d{4}-\d{2}$/.test(ym)) set.add(ym);
+                });
+                return Array.from(set).sort(function (a, b) { return b.localeCompare(a); });
+            }
+
+            function syncEvolutionPeriodControls(effectiveMode, state, sortedSnaps) {
+                const controlsWrap = document.getElementById('goalsEvolutionPeriodControls');
+                const granSelect = document.getElementById('goalsEvolutionGranularity');
+                const periodWrap = document.getElementById('goalsEvolutionPeriodWrap');
+                const periodSelect = document.getElementById('goalsEvolutionPeriodSelect');
+                if (!controlsWrap || !granSelect || !periodWrap || !periodSelect) return;
+
+                if (effectiveMode === 'cdi') {
+                    controlsWrap.classList.add('hidden');
+                    return;
+                }
+                controlsWrap.classList.remove('hidden');
+
+                const dailyOpt = granSelect.querySelector('option[value="daily"]');
+                if (dailyOpt) {
+                    dailyOpt.hidden = effectiveMode === 'goals';
+                    dailyOpt.disabled = effectiveMode === 'goals';
+                }
+
+                let granularity = activeChartGranularity;
+                if (effectiveMode === 'goals' && granularity === 'daily') {
+                    granularity = 'monthly';
+                }
+                if (granSelect.value !== granularity) {
+                    granSelect.value = granularity;
+                }
+
+                if (granularity === 'yearly') {
+                    periodWrap.classList.add('hidden');
+                    return;
+                }
+
+                periodWrap.classList.remove('hidden');
+
+                if (granularity === 'daily') {
+                    const months = getAvailableMonthsForChart(sortedSnaps);
+                    if (months.length === 0) {
+                        const fallbackYm = state.year + '-' + String(new Date().getMonth() + 1).padStart(2, '0');
+                        periodSelect.innerHTML = '<option value="' + fallbackYm + '">' + formatMonthYearLabel(fallbackYm, true) + '</option>';
+                        selectedChartMonthPeriod = fallbackYm;
+                        return;
+                    }
+                    const defaultMonth = months.find(ym => ym.startsWith(String(state.year) + '-')) || months[0];
+                    if (!selectedChartMonthPeriod || !months.includes(selectedChartMonthPeriod)) {
+                        selectedChartMonthPeriod = defaultMonth;
+                    }
+                    periodSelect.innerHTML = months.map(function (ym) {
+                        return '<option value="' + ym + '">' + formatMonthYearLabel(ym, true) + '</option>';
+                    }).join('');
+                    periodSelect.value = selectedChartMonthPeriod;
+                } else {
+                    const years = getAvailableYearsForChart(effectiveMode, state, sortedSnaps);
+                    const defaultYearPeriod = state.mode === 'continuous' ? 'all' : String(state.year);
+                    let targetPeriod = selectedChartYearPeriod || defaultYearPeriod;
+                    if (targetPeriod !== 'all' && !years.includes(targetPeriod)) {
+                        targetPeriod = defaultYearPeriod;
+                    }
+                    periodSelect.innerHTML = '<option value="all">Todos os anos</option>' +
+                        years.map(function (yr) {
+                            return '<option value="' + yr + '">Ano ' + yr + '</option>';
+                        }).join('');
+                    periodSelect.value = targetPeriod;
+                }
+            }
+
+            function buildPatrimonySeries(sortedSnaps, granularity, yearPeriod, monthPeriod) {
+                if (!sortedSnaps || sortedSnaps.length === 0) {
+                    return { labels: [], data: [], tooltipTitles: [] };
+                }
+
+                if (granularity === 'yearly') {
+                    const byYear = new Map();
+                    sortedSnaps.forEach(function (s) {
+                        const yr = String(s.date).slice(0, 4);
+                        if (/^\d{4}$/.test(yr)) byYear.set(yr, s);
+                    });
+                    const years = Array.from(byYear.keys()).sort();
+                    return {
+                        labels: years,
+                        data: years.map(yr => Number(byYear.get(yr).total_equity) || 0),
+                        tooltipTitles: years.map(yr => yr + ' · fechamento ' + fmtDate(byYear.get(yr).date))
+                    };
+                }
+
+                if (granularity === 'daily') {
+                    const byDay = new Map();
+                    sortedSnaps.forEach(function (s) {
+                        const iso = String(s.date).slice(0, 10);
+                        if (monthPeriod && iso.slice(0, 7) !== monthPeriod) return;
+                        byDay.set(iso, s);
+                    });
+                    const days = Array.from(byDay.keys()).sort();
+                    return {
+                        labels: days.map(function (iso) {
+                            const p = iso.split('-');
+                            return p.length === 3 ? (p[2] + '/' + p[1]) : iso;
+                        }),
+                        data: days.map(d => Number(byDay.get(d).total_equity) || 0),
+                        tooltipTitles: days.map(d => fmtDate(d))
+                    };
+                }
+
+                // Default: Mês a mês (fechamento de cada mês)
+                const byMonth = new Map();
+                sortedSnaps.forEach(function (s) {
+                    const iso = String(s.date).slice(0, 10);
+                    const ym = iso.slice(0, 7);
+                    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+                    if (yearPeriod && yearPeriod !== 'all' && ym.slice(0, 4) !== String(yearPeriod)) return;
+                    byMonth.set(ym, s);
+                });
+                const months = Array.from(byMonth.keys()).sort();
+                return {
+                    labels: months.map(ym => formatMonthYearLabel(ym, false)),
+                    data: months.map(ym => Number(byMonth.get(ym).total_equity) || 0),
+                    tooltipTitles: months.map(ym => formatMonthYearLabel(ym, true) + ' · fechamento ' + fmtDate(byMonth.get(ym).date))
+                };
             }
 
             function getCdiValues() {
@@ -1281,7 +1496,7 @@
                 return 'patrimony';
             }
 
-            function syncChartHeaderAndButtons(mode) {
+            function syncChartHeaderAndButtons(mode, granularity) {
                 activeChartMode = mode;
                 document.querySelectorAll('.evolution-mode-btn').forEach(function (b) {
                     const isActive = b.dataset.chartMode === mode;
@@ -1295,7 +1510,9 @@
 
                 if (mode === 'goals') {
                     if (titleEl) titleEl.textContent = 'Evolução acumulada das metas';
-                    if (subEl) subEl.textContent = 'Acumulado líquido mensal com base nos aportes e resgates reais';
+                    if (subEl) subEl.textContent = granularity === 'yearly'
+                        ? 'Acumulado líquido anual com base nos aportes e resgates reais'
+                        : 'Acumulado líquido mensal com base nos aportes e resgates reais';
                     if (iconEl) iconEl.className = 'fas fa-piggy-bank';
                 } else if (mode === 'cdi') {
                     if (titleEl) titleEl.textContent = 'Comparativo de rendimento CDI';
@@ -1303,7 +1520,11 @@
                     if (iconEl) iconEl.className = 'fas fa-coins';
                 } else {
                     if (titleEl) titleEl.textContent = 'Seu patrimônio em evolução';
-                    if (subEl) subEl.textContent = 'Evolução histórica consolidada da carteira';
+                    if (subEl) {
+                        if (granularity === 'yearly') subEl.textContent = 'Evolução anual consolidada da carteira (fechamento do ano)';
+                        else if (granularity === 'daily') subEl.textContent = 'Evolução diária da carteira no mês selecionado';
+                        else subEl.textContent = 'Evolução mensal consolidada da carteira (fechamento do mês)';
+                    }
                     if (iconEl) iconEl.className = 'fas fa-chart-line';
                 }
             }
@@ -1316,59 +1537,110 @@
                 if (!canvas || !emptyBox) return;
 
                 const state = getActiveCycleState();
+                const cycleKey = state.mode + ':' + state.year;
+                if (lastSyncedCycleKey !== null && lastSyncedCycleKey !== cycleKey) {
+                    selectedChartYearPeriod = null;
+                    selectedChartMonthPeriod = null;
+                }
+                lastSyncedCycleKey = cycleKey;
+
+                const sortedSnaps = getSortedValidSnapshots();
                 const effectiveMode = resolvePreferredChartMode(state);
-                syncChartHeaderAndButtons(effectiveMode);
+                const effectiveGranularity = (effectiveMode === 'goals' && activeChartGranularity === 'daily')
+                    ? 'monthly'
+                    : activeChartGranularity;
+
+                syncEvolutionPeriodControls(effectiveMode, state, sortedSnaps);
+                syncChartHeaderAndButtons(effectiveMode, effectiveGranularity);
 
                 const isDark = document.body.classList.contains('dark-theme') || document.documentElement.getAttribute('data-theme') === 'dark';
                 let labels = [];
                 let datasets = [];
+                currentTooltipTitles = [];
+
+                const periodSelectEl = document.getElementById('goalsEvolutionPeriodSelect');
+                const effectiveYearPeriod = (effectiveGranularity === 'monthly' && periodSelectEl && periodSelectEl.value)
+                    ? periodSelectEl.value
+                    : (selectedChartYearPeriod || (state.mode === 'continuous' ? 'all' : String(state.year)));
+                const effectiveMonthPeriod = (effectiveGranularity === 'daily' && periodSelectEl && periodSelectEl.value)
+                    ? periodSelectEl.value
+                    : selectedChartMonthPeriod;
 
                 if (effectiveMode === 'patrimony') {
-                    const filtered = getFilteredSnapshots(state);
-                    if (filtered.length >= 2) {
-                        labels = filtered.map(s => fmtDate(s.date));
+                    const patrimony = buildPatrimonySeries(sortedSnaps, effectiveGranularity, effectiveYearPeriod, effectiveMonthPeriod);
+                    if (patrimony.data.length >= 1) {
+                        labels = patrimony.labels;
+                        currentTooltipTitles = patrimony.tooltipTitles;
                         datasets = [{
                             label: 'Patrimônio Total (R$)',
-                            data: filtered.map(s => Number(s.total_equity) || 0),
+                            data: patrimony.data,
                             borderColor: '#2563EB',
                             backgroundColor: isDark ? 'rgba(37, 99, 235, 0.22)' : 'rgba(37, 99, 235, 0.12)',
                             fill: true,
                             tension: 0.32,
-                            pointRadius: 4,
+                            pointRadius: patrimony.data.length === 1 ? 6 : 4,
                             pointBackgroundColor: '#FFFFFF',
                             pointBorderColor: '#2563EB',
                             pointBorderWidth: 2
                         }];
                     } else if (emptyTitle && emptyDesc) {
-                        emptyTitle.textContent = filtered.length === 1
-                            ? ('Patrimônio atual registrado: ' + fmtMoney(filtered[0].total_equity))
-                            : 'Sem snapshots patrimoniais suficientes';
-                        emptyDesc.textContent = 'A curva patrimonial é exibida a partir de 2 registros históricos na aba Investimentos.';
+                        emptyTitle.textContent = 'Sem snapshots patrimoniais para este período';
+                        emptyDesc.textContent = sortedSnaps.length > 0
+                            ? 'Selecione outro ano ou "Todos os anos" no seletor acima para visualizar seu histórico.'
+                            : 'A curva patrimonial é exibida após o registro de snapshots na aba Investimentos.';
                     }
                 } else if (effectiveMode === 'goals') {
-                    const goalSeries = buildGoalsMonthlySeries(state);
-                    if (goalSeries.series.length >= 1) {
-                        labels = goalSeries.labels;
-                        datasets = [{
-                            label: 'Acumulado Líquido em Metas (R$)',
-                            data: goalSeries.series,
-                            borderColor: '#10B981',
-                            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.11)',
-                            fill: true,
-                            tension: 0.3,
-                            pointRadius: 4,
-                            pointBackgroundColor: '#FFFFFF',
-                            pointBorderColor: '#10B981',
-                            pointBorderWidth: 2
-                        }];
-                    } else if (emptyTitle && emptyDesc) {
-                        emptyTitle.textContent = 'Sem movimentações de metas neste ciclo';
-                        emptyDesc.textContent = 'Faça um aporte ou resgate em suas metas financeiras para construir a evolução acumulada real.';
+                    if (effectiveGranularity === 'yearly') {
+                        const goalYearly = buildGoalsYearlySeries();
+                        if (goalYearly.series.length >= 1) {
+                            labels = goalYearly.labels;
+                            currentTooltipTitles = goalYearly.tooltipTitles;
+                            datasets = [{
+                                label: 'Acumulado Líquido em Metas (R$)',
+                                data: goalYearly.series,
+                                borderColor: '#10B981',
+                                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.11)',
+                                fill: true,
+                                tension: 0.3,
+                                pointRadius: goalYearly.series.length === 1 ? 6 : 4,
+                                pointBackgroundColor: '#FFFFFF',
+                                pointBorderColor: '#10B981',
+                                pointBorderWidth: 2
+                            }];
+                        } else if (emptyTitle && emptyDesc) {
+                            emptyTitle.textContent = 'Sem movimentações de metas registradas';
+                            emptyDesc.textContent = 'Faça um aporte ou resgate em suas metas financeiras para construir a evolução acumulada real.';
+                        }
+                    } else {
+                        const goalState = effectiveYearPeriod === 'all'
+                            ? { mode: 'continuous', year: state.year }
+                            : { mode: 'year', year: parseInt(effectiveYearPeriod, 10) || state.year };
+                        const goalSeries = buildGoalsMonthlySeries(goalState);
+                        if (goalSeries.series.length >= 1) {
+                            labels = goalSeries.labels;
+                            currentTooltipTitles = goalSeries.labels;
+                            datasets = [{
+                                label: 'Acumulado Líquido em Metas (R$)',
+                                data: goalSeries.series,
+                                borderColor: '#10B981',
+                                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.11)',
+                                fill: true,
+                                tension: 0.3,
+                                pointRadius: goalSeries.series.length === 1 ? 6 : 4,
+                                pointBackgroundColor: '#FFFFFF',
+                                pointBorderColor: '#10B981',
+                                pointBorderWidth: 2
+                            }];
+                        } else if (emptyTitle && emptyDesc) {
+                            emptyTitle.textContent = 'Sem movimentações de metas neste período';
+                            emptyDesc.textContent = 'Faça um aporte ou resgate em suas metas financeiras para construir a evolução acumulada real.';
+                        }
                     }
                 } else if (effectiveMode === 'cdi') {
                     const cdi = getCdiValues();
                     if (cdi.aportado > 0) {
                         labels = ['Principal Aportado', 'Com Rend. Bruto', 'Saldo Líquido Est.'];
+                        currentTooltipTitles = labels;
                         datasets = [{
                             label: 'Comparativo CDI (R$)',
                             data: [cdi.aportado, cdi.aportado + cdi.bruto, cdi.liquido],
@@ -1425,6 +1697,11 @@
                             },
                             tooltip: {
                                 callbacks: {
+                                    title: function (items) {
+                                        if (!items || !items.length) return '';
+                                        const idx = items[0].dataIndex;
+                                        return currentTooltipTitles[idx] || items[0].label || '';
+                                    },
                                     label: function (ctx) {
                                         return (ctx.dataset.label || '') + ': ' + fmtMoney(ctx.parsed.y);
                                     }
@@ -1835,6 +2112,21 @@
                         userSelectedChartMode = btn.dataset.chartMode || 'patrimony';
                         renderEvolutionChart();
                     });
+                });
+
+                document.getElementById('goalsEvolutionGranularity')?.addEventListener('change', function (ev) {
+                    activeChartGranularity = ev.target.value || 'monthly';
+                    renderEvolutionChart();
+                });
+
+                document.getElementById('goalsEvolutionPeriodSelect')?.addEventListener('change', function (ev) {
+                    const val = ev.target.value;
+                    if (activeChartGranularity === 'daily') {
+                        selectedChartMonthPeriod = val || null;
+                    } else {
+                        selectedChartYearPeriod = val || null;
+                    }
+                    renderEvolutionChart();
                 });
 
                 document.getElementById('btnCdiSimulate')?.addEventListener('click', function () {

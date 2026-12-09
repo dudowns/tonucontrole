@@ -7407,6 +7407,53 @@ body.dark-theme.mobile-goals-page .btn-goal-act.withdraw {
     color: #FFFFFF;
 }
 
+.mobile-goals-page .evo-period-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.mobile-goals-page .evo-period-controls.hidden,
+.mobile-goals-page .evo-select-pill.hidden {
+    display: none !important;
+}
+
+.mobile-goals-page .evo-select-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    background: var(--mob-surface-2, #F8FAFC);
+    border: 1px solid var(--mob-border, #E2E8F0);
+    color: var(--mob-text-muted, #64748B);
+    font-size: 11px;
+    font-weight: 700;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.mobile-goals-page .evo-select-pill i {
+    color: #2563EB;
+    font-size: 11px;
+    flex-shrink: 0;
+}
+
+.mobile-goals-page .evo-select-pill select {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--mob-text, #0F172A);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    outline: none;
+    min-width: 0;
+}
+
 .mobile-goals-page .evo-chart-box {
     position: relative;
     height: 175px;
@@ -8079,6 +8126,7 @@ body.dark-theme.mobile-goals-page .mob-companion-summary {
 body.dark-theme.mobile-goals-page .cycle-conquest-pill,
 body.dark-theme.mobile-goals-page .analytics-primary-tabs,
 body.dark-theme.mobile-goals-page .evo-sub-tabs,
+body.dark-theme.mobile-goals-page .evo-select-pill,
 body.dark-theme.mobile-goals-page .evo-chart-empty,
 body.dark-theme.mobile-goals-page .mobile-goals-search-clear,
 body.dark-theme.mobile-goals-page .recent-mov-link,
@@ -8091,6 +8139,15 @@ body.dark-theme.mobile-goals-page .mob-companion-summary,
 body.dark-theme.mobile-goals-page .mob-companion-row {
     background: var(--bg-subtle, #1A2744) !important;
     border-color: var(--border-hairline, #223254) !important;
+}
+
+body.dark-theme.mobile-goals-page .evo-select-pill select {
+    color: var(--text-primary, #F1F5F9) !important;
+}
+
+body.dark-theme.mobile-goals-page .evo-select-pill select option {
+    background: #131C31;
+    color: #F1F5F9;
 }
 
 body.dark-theme.mobile-goals-page .analytics-tab-btn.active {
