@@ -791,6 +791,10 @@ function updateBalanceVisibilityUI() {
     const cardBtn = document.querySelector('.eye-toggle-btn');
     if (cardBtn) cardBtn.title = isHidden ? 'Mostrar valores' : 'Ocultar valores';
 
+    if (typeof window.applyGlobalPrivacyState === 'function') {
+        window.applyGlobalPrivacyState(isHidden);
+    }
+
     const elementsToMask = [
         'totalBalance',
         'totalIncome',
@@ -1535,7 +1539,7 @@ function _applyDashboardSummaryCards(currentTxs, prevTxs) {
                 trendSpan.className = trendClass;
             }
             if (billsTotal > 0) {
-                expensePendingSubEl.innerHTML = `<i class="fas fa-clock" style="margin-right:2px;"></i> Falta pagar: <strong>${formatCurrency(billsTotal)}</strong>`;
+                expensePendingSubEl.innerHTML = `<i class="fas fa-clock" style="margin-right:2px;"></i> Falta pagar: <strong data-sensitive>${formatCurrency(billsTotal)}</strong>`;
                 expensePendingSubEl.style.color = '#F59E0B';
             } else {
                 expensePendingSubEl.innerHTML = `<i class="fas fa-check-circle" style="margin-right:2px;"></i> Nenhuma pendência`;
@@ -1550,7 +1554,7 @@ function _applyDashboardSummaryCards(currentTxs, prevTxs) {
     if (balanceStatusEl) {
         const projected = balance - billsTotal;
         if (billsTotal > 0) {
-            balanceStatusEl.innerHTML = `<span>Previsto pós-contas: <strong style="color:${projected >= 0 ? '#00B894' : '#FF7675'}">${formatCurrency(projected)}</strong></span>`;
+            balanceStatusEl.innerHTML = `<span>Previsto pós-contas: <strong data-sensitive style="color:${projected >= 0 ? '#00B894' : '#FF7675'}">${formatCurrency(projected)}</strong></span>`;
         } else {
             if (balance > 0) {
                 balanceStatusEl.innerHTML = `<span style="color:#00B894; font-weight:600;"><i class="fas fa-arrow-trend-up"></i> Positivo</span>`;
@@ -1694,8 +1698,8 @@ async function checkOverdueBills() {
             }
             if (descEl) {
                 const total = data.reduce((sum, b) => sum + Number(b.amount), 0);
-                descEl.textContent =
-                    `Total em atraso: ${formatCurrency(total)}. Acesse a lista e efetue o pagamento.`;
+                descEl.innerHTML =
+                    `Total em atraso: <span data-sensitive>${formatCurrency(total)}</span>. Acesse a lista e efetue o pagamento.`;
             }
         } else {
             banner.style.display = 'none';
@@ -2511,7 +2515,7 @@ async function generateDashboardInsights() {
                     <i class="fas fa-scissors" style="color:#ef4444;"></i>
                     <div>
                         <strong>Redução em ${stripHTML(topCategory)}:</strong>
-                        Economizar 15% nessa categoria libera <strong>${formatCurrency(saving15)}/mês</strong> (${formatCurrency(annualSaving)} ao ano) para ${destination}.
+                        Economizar 15% nessa categoria libera <strong data-sensitive>${formatCurrency(saving15)}/mês</strong> (<span data-sensitive>${formatCurrency(annualSaving)}</span> ao ano) para ${destination}.
                     </div>
                 </div>
             `;
@@ -2534,7 +2538,7 @@ async function generateDashboardInsights() {
                     <i class="fas fa-shield-alt" style="color:#10b981;"></i>
                     <div>
                         <strong>Capacidade livre para aporte:</strong>
-                        Após pagar e provisionar as contas (${formatCurrency(pendingBillsAmount)} pendentes), você tem <strong>${formatCurrency(safeFreeCash)} livres</strong> para investir com segurança.
+                        Após pagar e provisionar as contas (<span data-sensitive>${formatCurrency(pendingBillsAmount)}</span> pendentes), você tem <strong data-sensitive>${formatCurrency(safeFreeCash)} livres</strong> para investir com segurança.
                     </div>
                 </div>
             `;
@@ -2544,7 +2548,7 @@ async function generateDashboardInsights() {
                     <i class="fas fa-exclamation-circle" style="color:#f59e0b;"></i>
                     <div>
                         <strong>Atenção à liquidez:</strong>
-                        Suas contas a pagar somam <strong>${formatCurrency(pendingBillsAmount)}</strong> pendentes. Priorize quitar os vencimentos antes de realizar novas compras ou aportes.
+                        Suas contas a pagar somam <strong data-sensitive>${formatCurrency(pendingBillsAmount)}</strong> pendentes. Priorize quitar os vencimentos antes de realizar novas compras ou aportes.
                     </div>
                 </div>
             `;
@@ -2577,7 +2581,7 @@ async function generateDashboardInsights() {
                     <i class="fas fa-coins" style="color:#4338CA;"></i>
                     <div>
                         <strong>Renda Passiva ativa:</strong>
-                        Você recebeu <strong>${formatCurrency(totalDividends)}</strong> em proventos neste mês. Cada novo aporte amplia os rendimentos futuros.
+                        Você recebeu <strong data-sensitive>${formatCurrency(totalDividends)}</strong> em proventos neste mês. Cada novo aporte amplia os rendimentos futuros.
                     </div>
                 </div>
             `;
@@ -2607,7 +2611,7 @@ async function generateDashboardInsights() {
                     <i class="fas fa-wallet" style="color:#f59e0b;"></i>
                     <div>
                         <strong>Caixa Reserva no mês:</strong>
-                        Você guardou <strong>${formatCurrency(reserveDeposited)}</strong> e precisou utilizar <strong>${formatCurrency(reserveUsed)}</strong> da reserva (saldo atual: <strong>${formatCurrency(reserveBalance)}</strong>).
+                        Você guardou <strong data-sensitive>${formatCurrency(reserveDeposited)}</strong> e precisou utilizar <strong data-sensitive>${formatCurrency(reserveUsed)}</strong> da reserva (saldo atual: <strong data-sensitive>${formatCurrency(reserveBalance)}</strong>).
                     </div>
                 </div>
             `;
@@ -2617,7 +2621,7 @@ async function generateDashboardInsights() {
                     <i class="fas fa-wallet" style="color:#f59e0b;"></i>
                     <div>
                         <strong>Uso do Caixa Reserva:</strong>
-                        Você precisou utilizar <strong>${formatCurrency(reserveUsed)}</strong> da reserva neste mês (saldo restante: <strong>${formatCurrency(reserveBalance)}</strong>). Quando voltar a sobrar dinheiro, priorize recompor a reserva.
+                        Você precisou utilizar <strong data-sensitive>${formatCurrency(reserveUsed)}</strong> da reserva neste mês (saldo restante: <strong data-sensitive>${formatCurrency(reserveBalance)}</strong>). Quando voltar a sobrar dinheiro, priorize recompor a reserva.
                     </div>
                 </div>
             `;
@@ -2627,7 +2631,7 @@ async function generateDashboardInsights() {
                     <i class="fas fa-wallet" style="color:#10b981;"></i>
                     <div>
                         <strong>Reforço no Caixa Reserva:</strong>
-                        Você guardou <strong>${formatCurrency(reserveDeposited)}</strong> na reserva neste mês, somando <strong>${formatCurrency(reserveBalance)}</strong> disponíveis para cobrir meses negativos.
+                        Você guardou <strong data-sensitive>${formatCurrency(reserveDeposited)}</strong> na reserva neste mês, somando <strong data-sensitive>${formatCurrency(reserveBalance)}</strong> disponíveis para cobrir meses negativos.
                     </div>
                 </div>
             `;
@@ -2638,7 +2642,7 @@ async function generateDashboardInsights() {
                     <div>
                         <strong>Atenção (${consecutiveNegativeMonths} meses seguidos no negativo):</strong>
                         ${reserveBalance > 0
-                            ? `Você possui <strong>${formatCurrency(reserveBalance)}</strong> no Caixa Reserva para cobrir parte desse déficit e reorganizar os gastos.`
+                            ? `Você possui <strong data-sensitive>${formatCurrency(reserveBalance)}</strong> no Caixa Reserva para cobrir parte desse déficit e reorganizar os gastos.`
                             : `Nos meses em que sobrar dinheiro na mão, separe uma parte no Caixa Reserva para proteger seu orçamento contra sequências negativas.`}
                     </div>
                 </div>
@@ -2648,9 +2652,9 @@ async function generateDashboardInsights() {
                 <div class="insight-strategy-item">
                     <i class="fas fa-wallet" style="color:#f59e0b;"></i>
                     <div>
-                        <strong>Saldo operacional negativo (${formatCurrency(netBalance)}):</strong>
+                        <strong>Saldo operacional negativo (<span data-sensitive>${formatCurrency(netBalance)}</span>):</strong>
                         ${reserveBalance > 0
-                            ? `Seu Caixa Reserva tem <strong>${formatCurrency(reserveBalance)}</strong> disponíveis caso precise cobrir este mês.`
+                            ? `Seu Caixa Reserva tem <strong data-sensitive>${formatCurrency(reserveBalance)}</strong> disponíveis caso precise cobrir este mês.`
                             : `Quando houver sobra mensal, comece seu Caixa Reserva para evitar apertos em meses negativos.`}
                     </div>
                 </div>
@@ -2661,7 +2665,7 @@ async function generateDashboardInsights() {
                     <i class="fas fa-wallet" style="color:#10b981;"></i>
                     <div>
                         <strong>Sobra disponível para reserva:</strong>
-                        Este mês fechou com saldo operacional de <strong>${formatCurrency(netBalance)}</strong>. Considere guardar parte dessa sobra no Caixa Reserva (atual: <strong>${formatCurrency(reserveBalance)}</strong>).
+                        Este mês fechou com saldo operacional de <strong data-sensitive>${formatCurrency(netBalance)}</strong>. Considere guardar parte dessa sobra no Caixa Reserva (atual: <strong data-sensitive>${formatCurrency(reserveBalance)}</strong>).
                     </div>
                 </div>
             `;
@@ -2686,11 +2690,11 @@ async function generateDashboardInsights() {
                 <div class="insight-strategy-item strategy-extra-box">
                     <i class="fas fa-motorcycle strategy-extra-icon"></i>
                     <div>
-                        <strong class="strategy-extra-title">Estratégia para Bicos e Extras (${formatCurrency(totalExtraIncome)}):</strong>
+                        <strong class="strategy-extra-title">Estratégia para Bicos e Extras (<span data-sensitive>${formatCurrency(totalExtraIncome)}</span>):</strong>
                         <div class="strategy-extra-list">
-                            <span>• <strong>40% (${formatCurrency(partAdiantar)})</strong> ➔ <em>Adiantar empréstimos/dívidas:</em> ${loanAdvice}.</span>
-                            <span>• <strong>30% (${formatCurrency(partFazerAlgo)})</strong> ➔ <em>Fazer alguma coisa:</em> ${doingAdvice}.</span>
-                            <span>• <strong>30% (${formatCurrency(partGuardar)})</strong> ➔ <em>Guardar e investir:</em> aportar em reserva de emergência ou ativos geradores de renda.</span>
+                            <span>• <strong>40% (<span data-sensitive>${formatCurrency(partAdiantar)}</span>)</strong> ➔ <em>Adiantar empréstimos/dívidas:</em> ${loanAdvice}.</span>
+                            <span>• <strong>30% (<span data-sensitive>${formatCurrency(partFazerAlgo)}</span>)</strong> ➔ <em>Fazer alguma coisa:</em> ${doingAdvice}.</span>
+                            <span>• <strong>30% (<span data-sensitive>${formatCurrency(partGuardar)}</span>)</strong> ➔ <em>Guardar e investir:</em> aportar em reserva de emergência ou ativos geradores de renda.</span>
                         </div>
                     </div>
                 </div>
@@ -2783,7 +2787,7 @@ async function generateDashboardInsights() {
                     <div class="action-icon action-icon-urgent"><i class="fas fa-exclamation-triangle"></i></div>
                     <div class="action-info">
                         <strong>Pagar Agora: ${stripHTML(urgentBill.description || 'Conta')}</strong>
-                        <span>${isOverdue ? 'Conta atrasada' : 'Vence em até 48h'} · ${formatCurrency(urgentBill.amount)}</span>
+                        <span>${isOverdue ? 'Conta atrasada' : 'Vence em até 48h'} · <span data-sensitive>${formatCurrency(urgentBill.amount)}</span></span>
                     </div>
                     <span class="action-btn-pill action-btn-urgent">Pagar</span>
                 </div>
@@ -2903,7 +2907,7 @@ async function generateDashboardInsights() {
                         </div>
                         <div class="insight-metric-text">
                             <span class="label">Saldo Operacional no Mês</span>
-                            <span class="val">${formatCurrency(netBalance)}</span>
+                            <span class="val" data-sensitive>${formatCurrency(netBalance)}</span>
                         </div>
                     </div>
                     <span class="insight-metric-badge badge badge-${savingsClass}">${savingsLabel}</span>
@@ -2918,16 +2922,16 @@ async function generateDashboardInsights() {
                         <div class="insight-metric-text">
                             <span class="label">Caixa Reserva</span>
                             <span class="val">${reserveUsed > 0 && reserveDeposited > 0
-                                ? `Guardou ${formatCurrency(reserveDeposited)} • Usou ${formatCurrency(reserveUsed)} da reserva`
+                                ? `Guardou <span data-sensitive>${formatCurrency(reserveDeposited)}</span> • Usou <span data-sensitive>${formatCurrency(reserveUsed)}</span> da reserva`
                                 : (reserveUsed > 0
-                                    ? `Você precisou utilizar ${formatCurrency(reserveUsed)} da reserva`
+                                    ? `Você precisou utilizar <span data-sensitive>${formatCurrency(reserveUsed)}</span> da reserva`
                                     : (reserveDeposited > 0
-                                        ? `Você guardou ${formatCurrency(reserveDeposited)} na reserva`
-                                        : `Saldo atual na reserva: ${formatCurrency(reserveBalance)}`))}</span>
+                                        ? `Você guardou <span data-sensitive>${formatCurrency(reserveDeposited)}</span> na reserva`
+                                        : `Saldo atual na reserva: <span data-sensitive>${formatCurrency(reserveBalance)}</span>`))}</span>
                         </div>
                     </div>
                     <span class="insight-metric-badge badge ${reserveUsed > 0 ? 'badge-warning' : (reserveDeposited > 0 ? 'badge-success' : (netBalance < 0 && reserveBalance > 0 ? 'badge-warning' : 'badge-info'))}">
-                        Saldo ${formatCurrency(reserveBalance)}
+                        Saldo <span data-sensitive>${formatCurrency(reserveBalance)}</span>
                     </span>
                 </div>
 
@@ -2939,7 +2943,7 @@ async function generateDashboardInsights() {
                         </div>
                         <div class="insight-metric-text">
                             <span class="label">Maior Centro de Custo</span>
-                            <span class="val">${stripHTML(topCategory)} (${formatCurrency(topCatAmount)})</span>
+                            <span class="val">${stripHTML(topCategory)} (<span data-sensitive>${formatCurrency(topCatAmount)}</span>)</span>
                         </div>
                     </div>
                     <span class="insight-metric-badge badge badge-muted">${topCatPct}% das saídas</span>
@@ -2953,7 +2957,7 @@ async function generateDashboardInsights() {
                         </div>
                         <div class="insight-metric-text">
                             <span class="label">Contas a Pagar</span>
-                            <span class="val">${paidBills.length} de ${totalBillsCount} pagas (${formatCurrency(pendingBillsAmount)} pendentes)</span>
+                            <span class="val">${paidBills.length} de ${totalBillsCount} pagas (<span data-sensitive>${formatCurrency(pendingBillsAmount)}</span> pendentes)</span>
                         </div>
                     </div>
                     <span class="insight-metric-badge badge ${overdueBills.length > 0 ? 'badge-danger' : (pendingBills.length === 0 && totalBillsCount > 0 ? 'badge-success' : 'badge-warning')}">
@@ -2971,9 +2975,9 @@ async function generateDashboardInsights() {
                             <span class="label">Investimentos & Renda Passiva</span>
                             <span class="val">${monthInvSummary.opsCount > 0
                                 ? (monthInvSummary.vendas > 0
-                                    ? `Neste mês investiu ${formatCurrency(monthInvSummary.net)} (Compras ${formatCurrency(monthInvSummary.compras)} • Vendas ${formatCurrency(monthInvSummary.vendas)})`
-                                    : `Neste mês você investiu ${formatCurrency(monthInvSummary.compras)} • ${formatCurrency(totalDividends)} proventos`)
-                                : `${formatCurrency(totalDividends)} proventos • ${formatCurrency(0)} no mês (Custódia ${formatCurrency(totalAportes)})`}</span>
+                                    ? `Neste mês investiu <span data-sensitive>${formatCurrency(monthInvSummary.net)}</span> (Compras <span data-sensitive>${formatCurrency(monthInvSummary.compras)}</span> • Vendas <span data-sensitive>${formatCurrency(monthInvSummary.vendas)}</span>)`
+                                    : `Neste mês você investiu <span data-sensitive>${formatCurrency(monthInvSummary.compras)}</span> • <span data-sensitive>${formatCurrency(totalDividends)}</span> proventos`)
+                                : `<span data-sensitive>${formatCurrency(totalDividends)}</span> proventos • <span data-sensitive>${formatCurrency(0)}</span> no mês (Custódia <span data-sensitive>${formatCurrency(totalAportes)}</span>)`}</span>
                         </div>
                     </div>
                     <span class="insight-metric-badge badge badge-primary" style="font-size:10px;">
@@ -3005,7 +3009,7 @@ async function generateDashboardInsights() {
                         </div>
                         <div class="insight-metric-text">
                             <span class="label">Bicos & Renda Extra</span>
-                            <span class="val">${formatCurrency(totalExtraIncome)} (${extraIncomeTxs.length} lançamento${extraIncomeTxs.length === 1 ? '' : 's'})</span>
+                            <span class="val"><span data-sensitive>${formatCurrency(totalExtraIncome)}</span> (${extraIncomeTxs.length} lançamento${extraIncomeTxs.length === 1 ? '' : 's'})</span>
                         </div>
                     </div>
                     <span class="insight-metric-badge badge ${totalExtraIncome > 0 ? 'badge-success' : 'badge-neutral'}">
@@ -3385,7 +3389,7 @@ async function loadCategoryChart() {
                                     <span class="expense-legend-item-name" title="${stripHTML(label)}">${stripHTML(label)}</span>
                                 </div>
                                 <div class="expense-legend-item-nums">
-                                    <span class="expense-legend-item-val">${formatCurrency(val)}</span>
+                                    <span class="expense-legend-item-val" data-sensitive>${formatCurrency(val)}</span>
                                     <span class="expense-legend-item-pct">${pct}%</span>
                                 </div>
                             </div>
@@ -3433,7 +3437,8 @@ async function loadCategoryChart() {
 
                         ctx.font = "800 18px 'Inter', sans-serif";
                         ctx.fillStyle = isDarkTheme ? '#F8FAFC' : '#0F172A';
-                        ctx.fillText(typeof formatCurrency === 'function' ? formatCurrency(0) : 'R$ 0,00', centerX, centerY - 8);
+                        const emptyDonutVal = typeof formatCurrency === 'function' ? formatCurrency(0) : 'R$ 0,00';
+                        ctx.fillText(typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(emptyDonutVal) : emptyDonutVal, centerX, centerY - 8);
 
                         ctx.font = "500 11px 'Inter', sans-serif";
                         ctx.fillStyle = isDarkTheme ? '#94A3B8' : '#64748B';
@@ -3469,7 +3474,8 @@ async function loadCategoryChart() {
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
 
-                const totalFormatted = formatCurrency(total);
+                const totalFormattedRaw = formatCurrency(total);
+                const totalFormatted = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(totalFormattedRaw) : totalFormattedRaw;
                 const maxInnerWidth = Math.max(48, innerRadius * 2 - 16);
                 let valueFontSize = Math.min(20, Math.max(11, Math.floor(innerRadius * 0.34)));
                 ctx.font = "800 " + valueFontSize + "px 'Plus Jakarta Sans', 'Inter', sans-serif";
@@ -3518,7 +3524,8 @@ async function loadCategoryChart() {
                         ctx.fillText(Math.round(pct) + '%', textX, textY - valFontSize * 0.72);
 
                         ctx.font = "600 " + valFontSize + "px 'Plus Jakarta Sans', 'Inter', sans-serif";
-                        ctx.fillText(formatCurrency(val), textX, textY + pctFontSize * 0.72);
+                        const sliceValText = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatCurrency(val)) : formatCurrency(val);
+                        ctx.fillText(sliceValText, textX, textY + pctFontSize * 0.72);
                     } else {
                         ctx.font = "700 " + pctFontSize + "px 'Plus Jakarta Sans', 'Inter', sans-serif";
                         ctx.fillText(Math.round(pct) + '%', textX, textY);
@@ -3573,8 +3580,8 @@ async function loadCategoryChart() {
                                 const percentage = totalVal > 0 ? ((context.parsed / totalVal) * 100)
                                     .toFixed(1) : 0;
                                 const label = context.label || 'Outros';
-                                return label + ': ' + formatCurrency(context.parsed) + ' (' + percentage +
-                                    '%)';
+                                const parsedVal = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatCurrency(context.parsed)) : formatCurrency(context.parsed);
+                                return label + ': ' + parsedVal + ' (' + percentage + '%)';
                             }
                         }
                     }
@@ -3785,7 +3792,8 @@ async function loadMonthlyChart() {
                             },
                             label: function (context) {
                                 const val = context.parsed.y !== undefined ? context.parsed.y : context.parsed;
-                                return ' ' + context.dataset.label + ': ' + formatCurrency(val);
+                                const formatted = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatCurrency(val)) : formatCurrency(val);
+                                return ' ' + context.dataset.label + ': ' + formatted;
                             }
                         }
                     }
@@ -3801,7 +3809,8 @@ async function loadMonthlyChart() {
                             color: textColor,
                             font: { size: 11 },
                             callback: function (value) {
-                                return formatCurrency(value);
+                                const formatted = formatCurrency(value);
+                                return typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatted) : formatted;
                             }
                         }
                     },
@@ -4468,7 +4477,9 @@ function _formatDesktopInsightRichHtml(rawText) {
     const escaped = _escapeAiInsightHtml(normalizedText);
     return escaped.replace(
         /-?(?:R\$|US\$|\$|€)\s*\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?|-?(?:R\$|US\$|\$|€)\s*\d+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?%/g,
-        (match) => `<strong class="ai-insight-num">${match}</strong>`
+        (match) => (/%$/.test(match)
+            ? `<strong class="ai-insight-num">${match}</strong>`
+            : `<strong class="ai-insight-num" data-sensitive>${match}</strong>`)
     );
 }
 
@@ -5288,5 +5299,15 @@ window.addEventListener('tonu_currency_changed', function () {
         loadDashboard();
     } else if (typeof loadDashboardData === 'function') {
         loadDashboardData();
+    }
+});
+
+window.addEventListener('tonu:privacyChanged', function () {
+    updateBalanceVisibilityUI();
+    if (typeof loadCategoryChart === 'function' && document.getElementById('categoryChart')) {
+        loadCategoryChart();
+    }
+    if (typeof loadMonthlyChart === 'function' && document.getElementById('monthlyChart')) {
+        loadMonthlyChart();
     }
 });

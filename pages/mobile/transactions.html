@@ -81,20 +81,20 @@
         <div class="hero-top">
             <span class="hero-label">Saldo Operacional do Mês</span>
         </div>
-        <div class="hero-value" id="sumBalance" data-sensitive>R$ 0,00</div>
+        <div class="hero-value" id="sumBalance" data-sensitive data-currency-zero>R$ 0,00</div>
         <div class="hero-footer">
             <div class="hero-stat">
                 <span class="mob-tx-stat-icon income" aria-hidden="true"><i class="fas fa-arrow-up"></i></span>
                 <div class="mob-tx-stat-copy">
                     <span class="hero-stat-label">Entradas</span>
-                    <span class="hero-stat-val income" id="sumIncome" data-sensitive>R$ 0,00</span>
+                    <span class="hero-stat-val income" id="sumIncome" data-sensitive data-currency-zero>R$ 0,00</span>
                 </div>
             </div>
             <div class="hero-stat">
                 <span class="mob-tx-stat-icon expense" aria-hidden="true"><i class="fas fa-arrow-down"></i></span>
                 <div class="mob-tx-stat-copy">
                     <span class="hero-stat-label">Saídas</span>
-                    <span class="hero-stat-val expense" id="sumExpense" data-sensitive>R$ 0,00</span>
+                    <span class="hero-stat-val expense" id="sumExpense" data-sensitive data-currency-zero>R$ 0,00</span>
                 </div>
             </div>
         </div>
@@ -220,7 +220,7 @@
             </div>
 
             <div class="sheet-form-group">
-                <label>Valor (R$)</label>
+                <label>Valor (<span data-currency-symbol>R$</span>)</label>
                 <div class="sheet-input-wrapper">
                     <i class="fas fa-dollar-sign"></i>
                     <input type="number" step="0.01" min="0.01" id="quickAmount" class="sheet-input" placeholder="0,00" required>
@@ -817,7 +817,7 @@ function renderTransactions() {
         html += `
             <div class="ios-section-header">
                 <span>${g.dateHeader}</span>
-                <span class="subtotal-pill" style="font-feature-settings:'tnum';">${dayTotalFormatted}</span>
+                <span class="subtotal-pill" data-sensitive style="font-feature-settings:'tnum';">${dayTotalFormatted}</span>
             </div>
         `;
 
@@ -1426,6 +1426,17 @@ document.addEventListener("DOMContentLoaded", () => {
             }, 350);
         }
     } catch (_) {}
+});
+
+window.addEventListener("tonu_currency_changed", () => {
+    if (typeof applyCurrencyToDOM === 'function') applyCurrencyToDOM();
+    if (typeof renderTransactions === 'function') renderTransactions();
+});
+
+window.addEventListener("tonu:privacyChanged", () => {
+    if (window.TonuMobileUI && typeof window.TonuMobileUI.applyPrivacyState === 'function') {
+        window.TonuMobileUI.applyPrivacyState();
+    }
 });
 </script>
 

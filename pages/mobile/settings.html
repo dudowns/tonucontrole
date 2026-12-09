@@ -192,7 +192,7 @@
                     </div>
                 </div>
                 <div class="settings-row-right">
-                    <span class="settings-row-value accent" id="budgetDisplayVal" data-currency-zero>R$ 0,00</span>
+                    <span class="settings-row-value accent" id="budgetDisplayVal" data-sensitive data-currency-zero>R$ 0,00</span>
                     <i class="fas fa-chevron-right" aria-hidden="true"></i>
                 </div>
             </button>
@@ -1185,6 +1185,9 @@ function toggleHideBalancePref() {
     if (window.TonuMobileUI && window.TonuMobileUI.applyPrivacyState) {
         window.TonuMobileUI.applyPrivacyState();
     }
+    try {
+        window.dispatchEvent(new CustomEvent('tonu:privacyChanged', { detail: { hidden: next, source: 'mobile-settings' } }));
+    } catch (_) {}
     showMobileToast(`Ocultar saldos: ${next ? 'Ativado' : 'Desativado'}`, "info");
 }
 window.addEventListener('tonu:privacyChanged', function (e) {

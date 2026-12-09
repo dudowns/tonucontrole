@@ -472,7 +472,7 @@
                 else countEl.textContent = activeCount;
             }
             if (detailsEl) {
-                detailsEl.textContent = `Total de parcelas restantes a vencer: ${totalRemainingInstallments} • Saldo restante a quitar: ${formatCurrency(totalRemainingDebt)}`;
+                detailsEl.innerHTML = `Total de parcelas restantes a vencer: ${totalRemainingInstallments} • Saldo restante a quitar: <span data-sensitive>${formatCurrency(totalRemainingDebt)}</span>`;
             }
         } else {
             banner.classList.add('hidden');
@@ -866,7 +866,7 @@
                 <section class="bills-day-group" aria-label="${sanitize(g.dateHeader)}">
                     <div class="ios-section-header">
                         <span>${sanitize(g.dateHeader)}</span>
-                        <span class="subtotal-pill">${formatCurrency(g.dayTotal)}</span>
+                        <span class="subtotal-pill" data-sensitive>${formatCurrency(g.dayTotal)}</span>
                     </div>
                     <div class="bills-day-items">
             `;
@@ -940,7 +940,7 @@
                                 <div class="clean-card-top">
                                     <span class="clean-card-title">${sanitize(b.description)}</span>
                                     <div class="clean-card-amount-wrap">
-                                        <span class="clean-card-amount ${isPaid ? 'income' : (isOverdue ? 'expense' : 'warning')}">
+                                        <span class="clean-card-amount ${isPaid ? 'income' : (isOverdue ? 'expense' : 'warning')}" data-sensitive>
                                             ${formatCurrency(b.amount)}
                                         </span>
                                         ${isPaid ? `
@@ -1825,5 +1825,17 @@
     window.cancelBillSelection = cancelBillSelection;
     window.toggleSelectBill = toggleSelectBill;
     window.openAnticipationModal = openAnticipationModal;
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('tonu_currency_changed', () => {
+            if (typeof window.applyCurrencyToDOM === 'function') window.applyCurrencyToDOM();
+            updateSummaryCards(allBills);
+            applyFiltersAndRender();
+            updateSelectionFooter();
+        });
+        window.addEventListener('tonu:privacyChanged', () => {
+            if (typeof window.applyGlobalPrivacyState === 'function') window.applyGlobalPrivacyState();
+        });
+    }
 
 })();

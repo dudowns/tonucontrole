@@ -4772,7 +4772,10 @@ function renderChart() {
                         ticks: {
                             color: textColor,
                             font: { size: 10 },
-                            callback: function (value) { return formatCurrency(value); }
+                            callback: function (value) {
+                                const fmt = formatCurrency(value);
+                                return typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(fmt) : fmt;
+                            }
                         }
                     },
                     x: {
@@ -5060,22 +5063,22 @@ function renderChart() {
                     <span class="tooltip-indicator tooltip-indicator-applied"></span>
                     <span>Valor aplicado</span>
                 </div>
-                <div class="tooltip-value">${formatCurrency(inv)}</div>
+                <div class="tooltip-value" data-sensitive>${typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatCurrency(inv)) : formatCurrency(inv)}</div>
             </div>
             <div class="tooltip-row">
                 <div class="tooltip-label">
                     <span class="tooltip-indicator ${gnIndicatorClass}"></span>
                     <span>Ganho de Capital</span>
                 </div>
-                <div class="tooltip-value tooltip-value-gain ${gnToneClass}">
-                    ${gnSign}${formatCurrency(Math.abs(gn))} (${gnSign}${gnPct}%)
+                <div class="tooltip-value tooltip-value-gain ${gnToneClass}" data-sensitive>
+                    ${typeof window.maskSensitiveChartValue === 'function' && window.isPrivacyHidden?.() ? '••••••' : `${gnSign}${formatCurrency(Math.abs(gn))}`} (${gnSign}${gnPct}%)
                 </div>
             </div>
             <div class="tooltip-row tooltip-row-total">
                 <div class="tooltip-label">
                     <span class="tooltip-total-label">Patrimônio Total</span>
                 </div>
-                <div class="tooltip-value tooltip-total-value">${formatCurrency(tot)}</div>
+                <div class="tooltip-value tooltip-total-value" data-sensitive>${typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatCurrency(tot)) : formatCurrency(tot)}</div>
             </div>
             <div class="tooltip-arrow"></div>
         `;
@@ -5273,7 +5276,10 @@ function renderChart() {
                     ticks: {
                         color: textColor,
                         font: { size: 10 },
-                        callback: function (value) { return formatCurrency(value); }
+                        callback: function (value) {
+                            const fmt = formatCurrency(value);
+                            return typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(fmt) : fmt;
+                        }
                     }
                 }
             },
@@ -5466,7 +5472,8 @@ function renderPieChart() {
                         label: function (context) {
                             const total = context.dataset.data.reduce((a, b) => a + b, 0);
                             const percentage = total > 0 ? ((context.parsed / total) * 100).toFixed(1) : 0;
-                            return `${context.label}: ${formatCurrency(context.parsed)} (${percentage}%)`;
+                            const valTxt = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatCurrency(context.parsed)) : formatCurrency(context.parsed);
+                            return `${context.label}: ${valTxt} (${percentage}%)`;
                         }
                     }
                 }
@@ -5680,14 +5687,16 @@ function renderDividendsChart() {
                     padding: 10,
                     callbacks: {
                         label: function (context) {
-                            return `${context.dataset.label}: ${formatCurrency(context.parsed.y)}`;
+                            const valTxt = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatCurrency(context.parsed.y)) : formatCurrency(context.parsed.y);
+                            return `${context.dataset.label}: ${valTxt}`;
                         },
                         footer: function (tooltipItems) {
                             let sum = 0;
                             tooltipItems.forEach(item => {
                                 sum += item.parsed.y;
                             });
-                            return `Total: ${formatCurrency(sum)}`;
+                            const sumTxt = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatCurrency(sum)) : formatCurrency(sum);
+                            return `Total: ${sumTxt}`;
                         }
                     }
                 }
@@ -5701,7 +5710,8 @@ function renderDividendsChart() {
                         color: textColor,
                         font: { size: 10 },
                         callback: function (value) {
-                            return formatCurrency(value);
+                            const fmt = formatCurrency(value);
+                            return typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(fmt) : fmt;
                         }
                     }
                 },
@@ -5859,7 +5869,8 @@ function renderDividendsPieChart() {
                         label: function (context) {
                             const val = context.parsed;
                             const pct = total12M > 0 ? ((val / total12M) * 100).toFixed(2) : 0;
-                            return `${context.label}: ${formatCurrency(val)} (${pct}%)`;
+                            const valTxt = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(formatCurrency(val)) : formatCurrency(val);
+                            return `${context.label}: ${valTxt} (${pct}%)`;
                         }
                     }
                 }
@@ -6661,6 +6672,19 @@ function initInvestmentsDesktopBindings() {
         if (typeof window.applyCurrencyToDOM === 'function') window.applyCurrencyToDOM();
         if (typeof refreshDashboard === 'function') {
             refreshDashboard();
+        }
+    });
+
+    window.addEventListener('tonu:privacyChanged', () => {
+        if (typeof window.applyGlobalPrivacyState === 'function') window.applyGlobalPrivacyState();
+        const carteiraTab = document.getElementById('tab-carteira');
+        const provTab = document.getElementById('tab-proventos');
+        if (currentTab === 'proventos' || (provTab && provTab.classList.contains('active'))) {
+            renderDividendsChart();
+            renderDividendsPieChart();
+        } else if (currentTab === 'carteira' || (carteiraTab && carteiraTab.classList.contains('active'))) {
+            renderChart();
+            renderPieChart();
         }
     });
 }

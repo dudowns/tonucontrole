@@ -918,11 +918,11 @@
             <span class="hero-label"><i class="fas fa-bullseye" aria-hidden="true"></i> Total Poupado em Metas</span>
             <span class="goals-hero-pill" id="heroCyclePill">METAS</span>
         </div>
-        <div class="hero-value tabular-num" id="heroTotalAcumulado" data-sensitive>R$ 0,00</div>
+        <div class="hero-value tabular-num" id="heroTotalAcumulado" data-sensitive data-currency-zero>R$ 0,00</div>
         <div class="hero-footer">
             <div class="hero-stat">
                 <span class="hero-stat-label"><i class="fas fa-flag-checkered" style="color: #c7d2fe;" aria-hidden="true"></i> Objetivo Global</span>
-                <span class="hero-stat-val tabular-num" id="heroTotalAlvo" data-sensitive>R$ 0,00</span>
+                <span class="hero-stat-val tabular-num" id="heroTotalAlvo" data-sensitive data-currency-zero>R$ 0,00</span>
             </div>
             <div class="hero-stat">
                 <span class="hero-stat-label"><i class="fas fa-trophy" style="color: #6ee7b7;" aria-hidden="true"></i> Concluídas</span>
@@ -938,7 +938,7 @@
                 <div class="hero-progress-fill" id="heroProgressFill" style="width: 0%;"></div>
             </div>
             <div class="hero-progress-foot">
-                <span id="heroRemainingText" class="tabular-num" data-sensitive>Faltam R$ 0,00 para atingir o objetivo</span>
+                <span id="heroRemainingText" class="tabular-num" data-sensitive data-currency-template="Faltam {zero} para atingir o objetivo">Faltam R$ 0,00 para atingir o objetivo</span>
                 <span id="heroBreakdownHint" class="hero-breakdown-hint hidden"></span>
             </div>
         </div>
@@ -1015,23 +1015,23 @@
             <div class="cdi-card-grid">
                 <div class="cdi-sub-box">
                     <span class="cdi-sub-label">Aportado</span>
-                    <strong class="cdi-sub-val" id="mobileCdiAportado" data-sensitive>R$ 0,00</strong>
+                    <strong class="cdi-sub-val" id="mobileCdiAportado" data-sensitive data-currency-zero>R$ 0,00</strong>
                 </div>
                 <div class="cdi-sub-box">
                     <span class="cdi-sub-label">Rend. Bruto</span>
-                    <strong class="cdi-sub-val pos" id="mobileCdiBruto" data-sensitive>+ R$ 0,00</strong>
+                    <strong class="cdi-sub-val pos" id="mobileCdiBruto" data-sensitive data-currency-zero="+">+ R$ 0,00</strong>
                 </div>
                 <div class="cdi-sub-box">
                     <span class="cdi-sub-label">IOF Estimado</span>
-                    <strong class="cdi-sub-val neg" id="mobileCdiIOF" data-sensitive>- R$ 0,00</strong>
+                    <strong class="cdi-sub-val neg" id="mobileCdiIOF" data-sensitive data-currency-zero="-">- R$ 0,00</strong>
                 </div>
                 <div class="cdi-sub-box">
                     <span class="cdi-sub-label">IR Estimado</span>
-                    <strong class="cdi-sub-val warn" id="mobileCdiIR" data-sensitive>- R$ 0,00</strong>
+                    <strong class="cdi-sub-val warn" id="mobileCdiIR" data-sensitive data-currency-zero="-">- R$ 0,00</strong>
                 </div>
                 <div class="cdi-net-row">
                     <span>Saldo Líquido</span>
-                    <strong id="mobileCdiLiquido" data-sensitive>R$ 0,00</strong>
+                    <strong id="mobileCdiLiquido" data-sensitive data-currency-zero>R$ 0,00</strong>
                 </div>
             </div>
         </div>
@@ -1186,7 +1186,7 @@
 
             <div class="mob-modal-grid-2" id="mobileGoalAmountRow">
                 <div class="sheet-form-group" id="mobileGoalTargetGroup">
-                    <label id="lblMobileGoalTarget">Valor Alvo (R$)</label>
+                    <label id="lblMobileGoalTarget">Valor Alvo (<span data-currency-symbol>R$</span>)</label>
                     <div class="sheet-input-wrapper">
                         <i class="fas fa-flag-checkered"></i>
                         <input type="number" step="0.01" min="1" id="goalTarget" class="sheet-input" placeholder="10.000,00" required>
@@ -1241,12 +1241,12 @@
         </div>
         <div class="mob-modal-context-card">
             <strong id="depositGoalTitle" class="mob-modal-context-title">Nome da Meta</strong>
-            <small class="mob-modal-context-sub">Saldo atual: <span id="depositCurrentVal" data-sensitive class="mob-val-accent">R$ 0,00</span></small>
+            <small class="mob-modal-context-sub">Saldo atual: <span id="depositCurrentVal" data-sensitive data-currency-zero class="mob-val-accent">R$ 0,00</span></small>
         </div>
         <form id="depositForm" onsubmit="handleDepositSubmit(event)">
             <input type="hidden" id="depositGoalId" value="">
             <div class="sheet-form-group">
-                <label>Valor do Aporte (R$)</label>
+                <label>Valor do Aporte (<span data-currency-symbol>R$</span>)</label>
                 <div class="sheet-input-wrapper">
                     <i class="fas fa-dollar-sign"></i>
                     <input type="number" step="0.01" min="0.01" id="depositAmount" class="sheet-input" placeholder="0,00" required autofocus>
@@ -1267,12 +1267,12 @@
         </div>
         <div class="mob-modal-context-card">
             <strong id="withdrawGoalTitle" class="mob-modal-context-title">Nome da Meta</strong>
-            <small class="mob-modal-context-sub">Disponível para resgate: <span id="withdrawCurrentVal" class="mob-val-danger-warm">R$ 0,00</span></small>
+            <small class="mob-modal-context-sub">Disponível para resgate: <span id="withdrawCurrentVal" class="mob-val-danger-warm" data-sensitive data-currency-zero>R$ 0,00</span></small>
         </div>
         <form id="withdrawForm" onsubmit="handleWithdrawSubmit(event)">
             <input type="hidden" id="withdrawGoalId" value="">
             <div class="sheet-form-group">
-                <label>Valor do Resgate (R$)</label>
+                <label>Valor do Resgate (<span data-currency-symbol>R$</span>)</label>
                 <div class="sheet-input-wrapper">
                     <i class="fas fa-dollar-sign"></i>
                     <input type="number" step="0.01" min="0.01" id="withdrawAmount" class="sheet-input" placeholder="0,00" required autofocus>
@@ -1370,7 +1370,7 @@
             <span id="celebrationGoalTitle">Reserva de Emergência</span>
         </div>
         <p class="celebration-message">
-            Você alcançou seu objetivo de <strong id="celebrationGoalAmount" class="mob-celebration-amount">R$ 0,00</strong>! Mais um passo rumo à sua independência financeira.
+            Você alcançou seu objetivo de <strong id="celebrationGoalAmount" class="mob-celebration-amount" data-sensitive data-currency-zero>R$ 0,00</strong>! Mais um passo rumo à sua independência financeira.
         </p>
         <div>
             <span class="celebration-badge-pill">
@@ -1414,27 +1414,27 @@
             <div class="mob-yield-stats-grid">
                 <div class="mob-yield-stat-box">
                     <span class="mob-yield-stat-label">Aportado</span>
-                    <strong class="mob-yield-stat-value" id="mobileYieldStatAportado">R$ 0,00</strong>
+                    <strong class="mob-yield-stat-value" id="mobileYieldStatAportado" data-sensitive data-currency-zero>R$ 0,00</strong>
                 </div>
                 <div class="mob-yield-stat-box">
                     <span class="mob-yield-stat-label is-success">Rend. Bruto</span>
-                    <strong class="mob-yield-stat-value is-success" id="mobileYieldStatBruto">+ R$ 0,00</strong>
+                    <strong class="mob-yield-stat-value is-success" id="mobileYieldStatBruto" data-sensitive data-currency-zero="+">+ R$ 0,00</strong>
                 </div>
                 <div class="mob-yield-stat-box">
                     <span class="mob-yield-stat-label">Saldo Bruto</span>
-                    <strong class="mob-yield-stat-value" id="mobileYieldStatSaldoBruto">R$ 0,00</strong>
+                    <strong class="mob-yield-stat-value" id="mobileYieldStatSaldoBruto" data-sensitive data-currency-zero>R$ 0,00</strong>
                 </div>
                 <div class="mob-yield-stat-box">
                     <span class="mob-yield-stat-label is-danger">IOF Estimado</span>
-                    <strong class="mob-yield-stat-value is-danger" id="mobileYieldStatIOF">- R$ 0,00</strong>
+                    <strong class="mob-yield-stat-value is-danger" id="mobileYieldStatIOF" data-sensitive data-currency-zero="-">- R$ 0,00</strong>
                 </div>
                 <div class="mob-yield-stat-box">
                     <span class="mob-yield-stat-label is-warning">IR Estimado</span>
-                    <strong class="mob-yield-stat-value is-warning" id="mobileYieldStatIR">- R$ 0,00</strong>
+                    <strong class="mob-yield-stat-value is-warning" id="mobileYieldStatIR" data-sensitive data-currency-zero="-">- R$ 0,00</strong>
                 </div>
                 <div class="mob-yield-stat-box mob-yield-stat-box--net">
                     <span class="mob-yield-stat-label is-success mob-yield-stat-label--net">Saldo Líquido</span>
-                    <strong class="mob-yield-stat-value is-success mob-yield-stat-value--net" id="mobileYieldStatLiquido">R$ 0,00</strong>
+                    <strong class="mob-yield-stat-value is-success mob-yield-stat-value--net" id="mobileYieldStatLiquido" data-sensitive data-currency-zero>R$ 0,00</strong>
                 </div>
             </div>
 
@@ -1444,7 +1444,7 @@
                     <i class="fas fa-plus-circle"></i> Novo Aporte
                 </span>
                 <div class="mob-yield-deposit-row">
-                    <input type="number" step="0.01" min="1" id="mobileQuickDepositAmt" placeholder="Valor (R$)" required class="sheet-input mob-yield-amt-input">
+                    <input type="number" step="0.01" min="1" id="mobileQuickDepositAmt" placeholder="Valor (R$)" data-currency-template="Valor ({symbol})" data-currency-attr="placeholder" required class="sheet-input mob-yield-amt-input">
                     <input type="date" id="mobileQuickDepositDate" class="sheet-input mob-yield-date-input" required>
                     <button type="submit" class="btn-goal-act deposit mob-yield-deposit-btn">Aportar</button>
                 </div>
@@ -1488,14 +1488,14 @@
 
         <div class="mob-sim-form-grid">
             <div class="sheet-form-group">
-                <label for="mobSimInitial">Valor inicial (R$)</label>
+                <label for="mobSimInitial">Valor inicial (<span data-currency-symbol>R$</span>)</label>
                 <div class="sheet-input-wrapper">
                     <i class="fas fa-wallet" aria-hidden="true"></i>
                     <input type="text" id="mobSimInitial" inputmode="decimal" class="sheet-input" value="1.000,00" placeholder="1.000,00">
                 </div>
             </div>
             <div class="sheet-form-group">
-                <label for="mobSimMonthly">Aporte mensal (R$)</label>
+                <label for="mobSimMonthly">Aporte mensal (<span data-currency-symbol>R$</span>)</label>
                 <div class="sheet-input-wrapper">
                     <i class="fas fa-plus-circle" aria-hidden="true"></i>
                     <input type="text" id="mobSimMonthly" inputmode="decimal" class="sheet-input" value="300,00" placeholder="300,00">
@@ -1527,25 +1527,25 @@
         <div class="mob-sim-results-grid">
             <div class="mob-sim-res-box">
                 <span>Total Investido</span>
-                <strong class="tabular-num" id="mobSimOutInvested">R$ 0,00</strong>
+                <strong class="tabular-num" id="mobSimOutInvested" data-sensitive data-currency-zero>R$ 0,00</strong>
             </div>
             <div class="mob-sim-res-box is-yield">
                 <span>Rendimento Bruto</span>
-                <strong class="tabular-num" id="mobSimOutGross">+ R$ 0,00</strong>
+                <strong class="tabular-num" id="mobSimOutGross" data-sensitive data-currency-zero="+">+ R$ 0,00</strong>
             </div>
             <div class="mob-sim-res-box is-tax">
                 <span id="mobSimOutTaxLabel">IR Estimado</span>
-                <strong class="tabular-num" id="mobSimOutTax">- R$ 0,00</strong>
+                <strong class="tabular-num" id="mobSimOutTax" data-sensitive data-currency-zero="-">- R$ 0,00</strong>
             </div>
             <div class="mob-sim-res-box is-net">
                 <span>Saldo Líquido Final</span>
-                <strong class="tabular-num" id="mobSimOutNetTotal">R$ 0,00</strong>
+                <strong class="tabular-num" id="mobSimOutNetTotal" data-sensitive data-currency-zero>R$ 0,00</strong>
             </div>
         </div>
 
         <div class="mob-sim-breakdown">
             <div class="mob-sim-breakdown-top">
-                <span>Rendimento líquido: <strong class="tabular-num" id="mobSimOutNetYield">+ R$ 0,00</strong></span>
+                <span>Rendimento líquido: <strong class="tabular-num" id="mobSimOutNetYield" data-sensitive data-currency-zero="+">+ R$ 0,00</strong></span>
                 <span class="mob-sim-gain-badge tabular-num" id="mobSimOutGainPct">+0,00%</span>
             </div>
             <div class="mob-sim-bar-track" aria-hidden="true">
@@ -1959,7 +1959,7 @@ let cachedDividendsUpdatedAtMobile = null;
 function parseBrazilianNumberMobile(value) {
     if (value === null || value === undefined || value === '') return 0;
     if (typeof value === 'number') return isNaN(value) ? 0 : value;
-    let str = String(value).trim().replace(/[R$\s]/gi, '');
+    let str = String(value).trim().replace(/(?:US\$|R\$|[€$\s])/gi, '');
     if (str.includes('.') && str.includes(',')) {
         str = str.replace(/\./g, '').replace(',', '.');
     } else if (str.includes(',')) {
@@ -3155,9 +3155,9 @@ function _renderDividendsCard(g, idx) {
 
     let consistencyText = '';
     if (analysis.monthsOnTarget > 0) {
-        consistencyText = `🎯 <strong>${analysis.monthsOnTarget} ${analysis.monthsOnTarget === 1 ? 'mês bateu' : 'meses bateram'}</strong> o alvo de ${formatCurrency(tgt)}`;
+        consistencyText = `🎯 <strong>${analysis.monthsOnTarget} ${analysis.monthsOnTarget === 1 ? 'mês bateu' : 'meses bateram'}</strong> o alvo de <span data-sensitive>${formatCurrency(tgt)}</span>`;
     } else if (analysis.totalYear > 0) {
-        consistencyText = `📊 Acumulado no ano: <strong>${formatCurrency(analysis.totalYear)}</strong>`;
+        consistencyText = `📊 Acumulado no ano: <strong data-sensitive>${formatCurrency(analysis.totalYear)}</strong>`;
     } else {
         consistencyText = `Aguardando primeiros proventos registrados`;
     }
@@ -3188,7 +3188,7 @@ function _renderDividendsCard(g, idx) {
                 <div style="text-align:right;">
                     <span class="goal-target-val" data-sensitive>Alvo Mensal: <strong>${formatCurrency(tgt)}</strong></span>
                     <span style="font-size:10px; color:#94a3b8; display:block;">
-                        ${isMonthlyTargetMet ? 'Meta batida! 🎉' : `Falta: ${formatCurrency(Math.max(0, tgt - monthlyDivs))}`}
+                        ${isMonthlyTargetMet ? 'Meta batida! 🎉' : `<span data-sensitive>Falta: ${formatCurrency(Math.max(0, tgt - monthlyDivs))}</span>`}
                     </span>
                 </div>
             </div>
@@ -3238,7 +3238,7 @@ function _renderWealthCard(g, idx) {
     let detailsReturn = '';
     if (inv > 0 && Math.abs(diffReturn) > 0.01) {
         const colorRet = diffReturn >= 0 ? '#10B981' : '#F59E0B';
-        detailsReturn = `<span style="font-size:10px; color:${colorRet}; font-weight:600;">Aplicado: ${formatCurrency(inv)} (${sign}${returnPct.toFixed(2)}%)</span>`;
+        detailsReturn = `<span style="font-size:10px; color:${colorRet}; font-weight:600;">Aplicado: <span data-sensitive>${formatCurrency(inv)}</span> (${sign}${returnPct.toFixed(2)}%)</span>`;
     }
 
     return `
@@ -3268,7 +3268,7 @@ function _renderWealthCard(g, idx) {
                 <div style="text-align:right;">
                     <span class="goal-target-val" data-sensitive>Alvo: <strong>${formatCurrency(tgt)}</strong></span>
                     <span style="font-size:10px; color:#94a3b8; display:block;">
-                        ${isCompleted ? 'Meta atingida! 🏆' : (isEquityLoadedMobile ? `Faltam: ${formatCurrency(Math.max(0, tgt - cur))}` : 'Carregando custódia...')}
+                        ${isCompleted ? 'Meta atingida! 🏆' : (isEquityLoadedMobile ? `<span data-sensitive>Faltam: ${formatCurrency(Math.max(0, tgt - cur))}</span>` : 'Carregando custódia...')}
                     </span>
                 </div>
             </div>
@@ -3316,7 +3316,7 @@ function _renderFinancialCard(g, idx) {
         const failedItem = g._failedOps[0];
         syncStatusHtml = `
             <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); font-size:10.5px; color:#b91c1c; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                <span>⚠️ Sync bloqueado (confirmado: ${formatCurrency(confirmedCur)})</span>
+                <span>⚠️ Sync bloqueado (confirmado: <span data-sensitive>${formatCurrency(confirmedCur)}</span>)</span>
                 <span style="display:flex; gap:4px; flex-shrink:0;">
                     <button type="button" class="btn-goal-act" style="padding:2px 6px; font-size:10px; background:#fee2e2; color:#991b1b;" onclick="retryMobileFailedGoalSync(${failedItem.id})">Tentar</button>
                     <button type="button" class="btn-goal-act" style="padding:2px 6px; font-size:10px; background:#f1f5f9; color:#475569;" onclick="discardMobileFailedGoalSync(${failedItem.id})">Descartar</button>
@@ -3325,7 +3325,7 @@ function _renderFinancialCard(g, idx) {
     } else if (g._hasPendingOps) {
         syncStatusHtml = `
             <div style="margin-top:6px; padding:5px 8px; border-radius:8px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.25); font-size:10.5px; color:#b45309;">
-                ⏳ Pendente sync • Confirmado: <strong>${formatCurrency(confirmedCur)}</strong>
+                ⏳ Pendente sync • Confirmado: <strong data-sensitive>${formatCurrency(confirmedCur)}</strong>
             </div>`;
     }
 
@@ -3355,7 +3355,7 @@ function _renderFinancialCard(g, idx) {
                 <div style="text-align:right;">
                     <span class="goal-target-val" data-sensitive>Alvo: <strong>${formatCurrency(tgt)}</strong></span>
                     <span style="font-size:10px; color:#94a3b8; display:block;">
-                        ${isCompleted ? 'Meta atingida! 🎉' : `Falta: ${formatCurrency(remaining)}`}
+                        ${isCompleted ? 'Meta atingida! 🎉' : `<span data-sensitive>Falta: ${formatCurrency(remaining)}</span>`}
                     </span>
                 </div>
             </div>
@@ -3390,7 +3390,7 @@ function _renderFinancialCard(g, idx) {
                 <div style="display:flex; gap:5px; align-items:center;">
                     ${!isCompleted ? `
                         <button type="button" class="btn-goal-act" style="flex:1; background:rgba(245,158,11,0.15); color:#D97706; font-weight:700;" onclick="quickAddMobileAmount('${g.id}', 500)">
-                            <i class="fas fa-bolt"></i> + R$ 500
+                            <i class="fas fa-bolt"></i> + ${typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$'} 500
                         </button>
                     ` : ''}
                     <button type="button" class="btn-goal-act" style="flex:1; background:rgba(67,56,202,0.12); color:#4338CA; font-weight:700;" onclick="openMobileYieldModal('${g.id}')">
@@ -3460,6 +3460,7 @@ function toggleMobileGoalTypeFields() {
     const targetInput = document.getElementById('goalTarget');
     const currentInput = document.getElementById('goalCurrent');
 
+    const sym = typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$';
     if (type === 'project' || type === 'habit') {
         if (amountRow) amountRow.style.display = 'none';
         if (cdiGroup) cdiGroup.style.display = 'none';
@@ -3473,7 +3474,7 @@ function toggleMobileGoalTypeFields() {
         if (targetGroup) targetGroup.style.display = 'block';
         if (currentGroup) currentGroup.style.display = 'none';
         if (cdiGroup) cdiGroup.style.display = 'none';
-        if (lblTarget) lblTarget.textContent = 'Alvo Mensal de Proventos (R$/mês)';
+        if (lblTarget) lblTarget.innerHTML = `Alvo Mensal de Proventos (<span data-currency-symbol>${sym}</span>/mês)`;
         if (targetInput) { targetInput.required = true; targetInput.placeholder = '50,00'; }
         if (currentInput) currentInput.value = '0';
     } else if (type === 'wealth') {
@@ -3484,7 +3485,7 @@ function toggleMobileGoalTypeFields() {
         if (targetGroup) targetGroup.style.display = 'block';
         if (currentGroup) currentGroup.style.display = 'none';
         if (cdiGroup) cdiGroup.style.display = 'none';
-        if (lblTarget) lblTarget.textContent = 'Alvo de Patrimônio Total (R$)';
+        if (lblTarget) lblTarget.innerHTML = `Alvo de Patrimônio Total (<span data-currency-symbol>${sym}</span>)`;
         if (targetInput) { targetInput.required = true; targetInput.placeholder = '10.000,00'; }
         if (currentInput) currentInput.value = '0';
     } else { // 'financial'
@@ -3495,7 +3496,7 @@ function toggleMobileGoalTypeFields() {
         if (targetGroup) targetGroup.style.display = 'block';
         if (currentGroup) currentGroup.style.display = 'block';
         if (cdiGroup) cdiGroup.style.display = 'block';
-        if (lblTarget) lblTarget.textContent = 'Valor Alvo (R$)';
+        if (lblTarget) lblTarget.innerHTML = `Valor Alvo (<span data-currency-symbol>${sym}</span>)`;
         if (targetInput) { targetInput.required = true; targetInput.placeholder = '10.000,00'; }
     }
 }
@@ -4652,13 +4653,13 @@ async function renderMobileYieldDetails(goal) {
         return `
             <div class="mob-yield-deposit-item">
                 <div>
-                    <strong class="mob-yield-deposit-amt">${formatCurrency(amt)} ${dep.is_initial ? '<span class="mob-yield-initial-tag">(Inicial)</span>' : ''}</strong>
+                    <strong class="mob-yield-deposit-amt" data-sensitive>${formatCurrency(amt)} ${dep.is_initial ? '<span class="mob-yield-initial-tag">(Inicial)</span>' : ''}</strong>
                     <span class="mob-yield-deposit-meta">${dateFormatted} • ${diffDays} dia(s)</span>
                 </div>
                 <div class="mob-yield-deposit-right">
                     <div>
-                        <strong class="mob-yield-net-gain">+${formatCurrency(netYield)}</strong>
-                        <span class="mob-yield-tax">IOF/IR: -${formatCurrency(iof + ir)}</span>
+                        <strong class="mob-yield-net-gain" data-sensitive>+${formatCurrency(netYield)}</strong>
+                        <span class="mob-yield-tax" data-sensitive>IOF/IR: -${formatCurrency(iof + ir)}</span>
                     </div>
                     ${!dep.is_initial ? `
                         <button type="button" onclick="deleteMobileGoalDeposit('${dep.id}', ${amt})" class="mob-yield-del-btn" title="Remover Aporte">
@@ -5184,7 +5185,7 @@ function updateMobileContextualTip(accOverride, tgtOverride) {
     if (tgt > 0 && rem === 0) {
         tipEl.textContent = 'Você atingiu 100% do objetivo global! Que tal simular seu rendimento para o próximo passo?';
     } else if (rem > 0) {
-        tipEl.textContent = `Faltam ${formatCurrency(rem)} para seu objetivo global. Aportes mensais no CDI aceleram o prazo.`;
+        tipEl.innerHTML = `Faltam <span data-sensitive>${escMobHtml(formatCurrency(rem))}</span> para seu objetivo global. Aportes mensais no CDI aceleram o prazo.`;
     } else {
         tipEl.textContent = 'Mantenha aportes mensais regulares para acelerar suas metas com rendimento em CDI.';
     }
@@ -5541,13 +5542,14 @@ function renderMobileEvolutionChart() {
         ? periodSelectEl.value
         : selectedMobileChartMonthPeriod;
 
+    const chartSym = typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$';
     if (effectiveMode === 'patrimony') {
         const patrimony = buildMobilePatrimonySeries(sortedSnaps, effectiveGranularity, effectiveYearPeriod, effectiveMonthPeriod);
         if (patrimony.data.length >= 1) {
             labels = patrimony.labels;
             mobileChartTooltipTitles = patrimony.tooltipTitles;
             datasets = [{
-                label: 'Patrimônio (R$)',
+                label: `Patrimônio (${chartSym})`,
                 data: patrimony.data,
                 borderColor: '#2563EB',
                 backgroundColor: isDark ? 'rgba(37, 99, 235, 0.24)' : 'rgba(37, 99, 235, 0.12)',
@@ -5571,7 +5573,7 @@ function renderMobileEvolutionChart() {
                 labels = goalYearly.labels;
                 mobileChartTooltipTitles = goalYearly.tooltipTitles;
                 datasets = [{
-                    label: 'Metas (R$)',
+                    label: `Metas (${chartSym})`,
                     data: goalYearly.series,
                     borderColor: '#10B981',
                     backgroundColor: isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.12)',
@@ -5594,7 +5596,7 @@ function renderMobileEvolutionChart() {
                 labels = goalSeries.labels;
                 mobileChartTooltipTitles = goalSeries.labels;
                 datasets = [{
-                    label: 'Metas (R$)',
+                    label: `Metas (${chartSym})`,
                     data: goalSeries.series,
                     borderColor: '#10B981',
                     backgroundColor: isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.12)',
@@ -5618,7 +5620,7 @@ function renderMobileEvolutionChart() {
             labels = ['Aportado', 'Com Bruto', 'Líquido Est.'];
             mobileChartTooltipTitles = labels;
             datasets = [{
-                label: 'Comparativo CDI (R$)',
+                label: `Comparativo CDI (${chartSym})`,
                 data: [aportado, aportado + bruto, liquido],
                 borderColor: '#2563EB',
                 backgroundColor: ['rgba(59, 130, 246, 0.78)', 'rgba(16, 185, 129, 0.82)', 'rgba(37, 99, 235, 0.94)'],
@@ -5666,7 +5668,11 @@ function renderMobileEvolutionChart() {
                                 const idx = items[0].dataIndex;
                                 return mobileChartTooltipTitles[idx] || items[0].label || '';
                             },
-                            label: ctx => `${ctx.dataset.label || ''}: ${formatCurrency(ctx.parsed.y)}`
+                            label: ctx => {
+                                const valFmt = formatCurrency(ctx.parsed.y);
+                                const safeVal = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(valFmt) : valFmt;
+                                return `${ctx.dataset.label || ''}: ${safeVal}`;
+                            }
                         }
                     }
                 },
@@ -5681,7 +5687,12 @@ function renderMobileEvolutionChart() {
                         ticks: {
                             color: tickColor,
                             font: { family: 'Plus Jakarta Sans', size: 10, weight: '600' },
-                            callback: val => val >= 1000 ? `R$ ${Math.round(val / 1000)} mil` : `R$ ${val}`
+                            callback: val => {
+                                const compact = typeof formatCompactCurrency === 'function'
+                                    ? formatCompactCurrency(val)
+                                    : `${chartSym} ${val}`;
+                                return typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(compact) : compact;
+                            }
                         }
                     }
                 }
@@ -5854,7 +5865,8 @@ function parseMobSimMoney(rawVal) {
 }
 
 function formatMobSimMoney(val) {
-    return Math.max(0, Number(val) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const loc = typeof getCurrencyConfig === 'function' ? getCurrencyConfig().locale : 'pt-BR';
+    return Math.max(0, Number(val) || 0).toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function recalculateMobileCdiSim() {
@@ -6054,6 +6066,23 @@ window.filterGoals = filterGoals;
 window.toggleMobileHabitStatus = toggleMobileHabitStatus;
 window.postponeMobileGoal = postponeMobileGoal;
 window.quickAddMobileAmount = quickAddMobileAmount;
+
+window.addEventListener("tonu_currency_changed", () => {
+    if (typeof applyCurrencyToDOM === 'function') applyCurrencyToDOM();
+    if (typeof updateHeroStats === 'function') updateHeroStats();
+    if (typeof renderGoals === 'function') renderGoals();
+    if (typeof updateMobileCdiGlobalCard === 'function') updateMobileCdiGlobalCard();
+    if (typeof toggleMobileGoalTypeFields === 'function') toggleMobileGoalTypeFields();
+    if (typeof recalculateMobileCdiSim === 'function') recalculateMobileCdiSim();
+    if (typeof renderMobileEvolutionChart === 'function') renderMobileEvolutionChart();
+});
+
+window.addEventListener("tonu:privacyChanged", () => {
+    if (window.TonuMobileUI && typeof window.TonuMobileUI.applyPrivacyState === 'function') {
+        window.TonuMobileUI.applyPrivacyState();
+    }
+    if (typeof renderMobileEvolutionChart === 'function') renderMobileEvolutionChart();
+});
 </script>
 
 </body>

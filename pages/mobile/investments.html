@@ -691,15 +691,15 @@
                     CARTEIRA
                 </span>
             </div>
-            <div class="hero-value" id="cardPatrimonioTotal" data-sensitive>R$ 0,00</div>
+            <div class="hero-value" id="cardPatrimonioTotal" data-sensitive data-currency-zero>R$ 0,00</div>
             <div class="hero-footer">
                 <div class="hero-stat">
                     <span class="hero-stat-label"><i class="fas fa-coins" style="color: #e0e7ff;"></i> Investido</span>
-                    <span class="hero-stat-val" id="cardTotalInvestido" data-sensitive>R$ 0,00</span>
+                    <span class="hero-stat-val" id="cardTotalInvestido" data-sensitive data-currency-zero>R$ 0,00</span>
                 </div>
                 <div class="hero-stat">
                     <span class="hero-stat-label"><i class="fas fa-hand-holding-usd" style="color: #a7f3d0;"></i> Proventos</span>
-                    <span class="hero-stat-val income" id="cardProventosTotal" data-sensitive>R$ 0,00</span>
+                    <span class="hero-stat-val income" id="cardProventosTotal" data-sensitive data-currency-zero>R$ 0,00</span>
                 </div>
                 <div class="hero-stat">
                     <span class="hero-stat-label"><i class="fas fa-chart-line" style="color: #fde68a;"></i> Rentab.</span>
@@ -707,7 +707,7 @@
                 </div>
             </div>
             <div class="hero-sub" id="cardProventosTotalSub" style="font-size:10.5px; color:rgba(255,255,255,0.86); margin-top:6px; display:none;"></div>
-            <span id="cardGanhoTotal" style="display:none;">R$ 0,00</span>
+            <span id="cardGanhoTotal" data-sensitive data-currency-zero style="display:none;">R$ 0,00</span>
         </div>
 
         <!-- CONQUISTA DA CARTEIRA COMPACTA (SEM DUPLICAR PATRIMÔNIO) -->
@@ -720,7 +720,7 @@
                     <span class="achievement-card-label">Conquista da Carteira</span>
                 </div>
                 <span class="achievement-card-date" id="achievementDateLabelMobile">Até --/--/----</span>
-                <strong class="achievement-card-val" id="achievementTotalValueMobile" data-sensitive style="display:none;">R$ 0,00</strong>
+                <strong class="achievement-card-val" id="achievementTotalValueMobile" data-sensitive data-currency-zero style="display:none;">R$ 0,00</strong>
             </div>
             <div class="achievement-card-growth" id="achievementGrowthTextMobile">
                 Calculando evolução dos últimos 30 dias...
@@ -751,7 +751,7 @@
                     <canvas id="mobileInvestAllocationChart"></canvas>
                     <div class="chart-center-total" id="mobileChartCenterTotal" style="display:none;">
                         <span class="center-label">Patrimônio</span>
-                        <span class="center-value" id="mobileChartCenterVal" data-sensitive>R$ 0,00</span>
+                        <span class="center-value" id="mobileChartCenterVal" data-sensitive data-currency-zero>R$ 0,00</span>
                     </div>
                     <div class="chart-empty-state" id="mobileChartEmptyNotice" style="display:none;">
                         Sem ativos na carteira
@@ -818,12 +818,12 @@
         <div class="invest-hero-grid">
             <div class="invest-hero-card">
                 <div class="hero-label"><i class="fas fa-receipt" style="color:#E0E7FF;"></i> Total Recebido</div>
-                <div class="hero-value" id="cardDivHistorico" data-sensitive>R$ 0,00</div>
+                <div class="hero-value" id="cardDivHistorico" data-sensitive data-currency-zero>R$ 0,00</div>
                 <div class="hero-sub-note" id="cardDivHistoricoSub">0 pagos</div>
             </div>
             <div class="invest-hero-card">
                 <div class="hero-label"><i class="fas fa-calendar-alt" style="color:#A7F3D0;"></i> Recebido Mês</div>
-                <div class="hero-value" id="cardDivMes" data-sensitive>R$ 0,00</div>
+                <div class="hero-value" id="cardDivMes" data-sensitive data-currency-zero>R$ 0,00</div>
                 <div class="hero-sub-note" id="cardDivMesSub">recebido no mês</div>
             </div>
             <div class="invest-hero-card full-width">
@@ -831,7 +831,7 @@
                     <div class="hero-label" style="margin-bottom:0;"><i class="far fa-clock" style="color:#BAE6FD;"></i> Proventos a Receber</div>
                     <span class="hero-pill"><i class="far fa-calendar-check"></i> Previsto</span>
                 </div>
-                <div class="hero-value" id="cardDivAReceber" data-sensitive>R$ 0,00</div>
+                <div class="hero-value" id="cardDivAReceber" data-sensitive data-currency-zero>R$ 0,00</div>
                 <div class="hero-sub-note" id="cardDivAReceberSub">0 proventos previstos</div>
             </div>
         </div>
@@ -974,7 +974,7 @@
                     </div>
                 </div>
                 <div class="sheet-form-group">
-                    <label>Preço Unitário (R$) *</label>
+                    <label>Preço Unitário (<span data-currency-symbol>R$</span>) *</label>
                     <div class="sheet-input-wrapper">
                         <i class="fas fa-dollar-sign"></i>
                         <input type="number" step="0.01" min="0.01" id="opPrice" class="sheet-input" placeholder="10,50" oninput="calcOpTotal()" required>
@@ -1055,7 +1055,7 @@
                     </div>
                 </div>
                 <div class="sheet-form-group">
-                    <label>Valor Unitário (R$) *</label>
+                    <label>Valor Unitário (<span data-currency-symbol>R$</span>) *</label>
                     <div class="sheet-input-wrapper">
                         <i class="fas fa-dollar-sign"></i>
                         <input type="number" step="0.0001" min="0.0001" id="divUnitValue" class="sheet-input" placeholder="0,50" oninput="calcDivTotal()" required>
@@ -1166,7 +1166,7 @@
                     </div>
                 </div>
                 <div class="sheet-form-group">
-                    <label>Custo Unitário (R$)</label>
+                    <label>Custo Unitário (<span data-currency-symbol>R$</span>)</label>
                     <div class="sheet-input-wrapper">
                         <i class="fas fa-dollar-sign"></i>
                         <input type="number" step="0.0001" min="0" id="corpBonusUnitCost" class="sheet-input" placeholder="Ex: 15,20">
@@ -1177,7 +1177,7 @@
             <!-- Amortização -->
             <div id="mobileCorpAmortizationFields" class="mob-is-hidden">
                 <div class="sheet-form-group">
-                    <label>Amortização por Cota (R$) *</label>
+                    <label>Amortização por Cota (<span data-currency-symbol>R$</span>) *</label>
                     <div class="sheet-input-wrapper">
                         <i class="fas fa-dollar-sign"></i>
                         <input type="number" step="0.0001" min="0" id="corpAmortizationPerShare" class="sheet-input" placeholder="Ex: 2,50">
@@ -2333,8 +2333,8 @@ function updateSummaryHero() {
     const divAReceberSub = document.getElementById("cardDivAReceberSub");
     if (divAReceberSub) {
         if (countAReceber > 0) {
-            const extra = totalDivsMesAReceber > 0 ? ` • ${formatCurrency(totalDivsMesAReceber)} este mês` : '';
-            divAReceberSub.textContent = `${countAReceber} provento${countAReceber !== 1 ? 's' : ''} previsto${countAReceber !== 1 ? 's' : ''}${extra}`;
+            const extra = totalDivsMesAReceber > 0 ? ` • <span data-sensitive>${formatCurrency(totalDivsMesAReceber)}</span> este mês` : '';
+            divAReceberSub.innerHTML = `${countAReceber} provento${countAReceber !== 1 ? 's' : ''} previsto${countAReceber !== 1 ? 's' : ''}${extra}`;
         } else {
             divAReceberSub.textContent = `Nenhum provento futuro pendente`;
         }
@@ -2398,7 +2398,8 @@ async function updateMobileAchievementCard(totalCurrentEquity, totalInvested) {
         const growthElMob = document.getElementById('achievementGrowthTextMobile');
         const divsElMob = document.getElementById('achievementDividendsTextMobile');
 
-        const totalFormatted = typeof formatCurrency === 'function' ? formatCurrency(totalCurrentEquity) : `R$ ${Number(totalCurrentEquity || 0).toFixed(2)}`;
+        const sym = typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$';
+        const totalFormatted = typeof formatCurrency === 'function' ? formatCurrency(totalCurrentEquity) : `${sym} ${Number(totalCurrentEquity || 0).toFixed(2)}`;
 
         if (dateElMob) dateElMob.textContent = `Até ${formattedToday}`;
         if (valElMob) {
@@ -2476,10 +2477,11 @@ async function updateMobileAchievementCard(totalCurrentEquity, totalInvested) {
                 const diff = totalCurrentEquity - baseSnapshot.total_equity;
                 const pct = (diff / baseSnapshot.total_equity) * 100;
                 const sign = diff >= 0 ? '+' : '';
-                const diffFmt = typeof formatCurrency === 'function' ? formatCurrency(Math.abs(diff)) : `R$ ${Math.abs(diff).toFixed(2)}`;
+                const sym = typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$';
+                const diffFmt = typeof formatCurrency === 'function' ? formatCurrency(Math.abs(diff)) : `${sym} ${Math.abs(diff).toFixed(2)}`;
                 const word = diff >= 0 ? 'cresceu' : 'variou';
                 const color = diff >= 0 ? '#00b894' : '#ef4444';
-                growthHtml = `Seu patrimônio ${word} <strong style="color:${color};">${sign}${diffFmt} (${sign}${pct.toFixed(2)}%)</strong> nos últimos 30 dias`;
+                growthHtml = `Seu patrimônio ${word} <strong style="color:${color};"><span data-sensitive>${sign}${diffFmt}</span> (${sign}${pct.toFixed(2)}%)</strong> nos últimos 30 dias`;
             } else {
                 const firstDate = pastSnapshots[0]?.date ? (typeof formatDate === 'function' ? formatDate(pastSnapshots[0].date) : pastSnapshots[0].date) : formattedToday;
                 growthHtml = `Histórico iniciado em ${firstDate}`;
@@ -2488,8 +2490,9 @@ async function updateMobileAchievementCard(totalCurrentEquity, totalInvested) {
             growthHtml = `Histórico iniciado em ${formattedToday}`;
         }
 
-        const provFmt = typeof formatCurrency === 'function' ? formatCurrency(proventos90Dias) : `R$ ${proventos90Dias.toFixed(2)}`;
-        const provHtml = `Você recebeu <strong>${provFmt}</strong> em proventos nos últimos 90 dias`;
+        const symProv = typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$';
+        const provFmt = typeof formatCurrency === 'function' ? formatCurrency(proventos90Dias) : `${symProv} ${proventos90Dias.toFixed(2)}`;
+        const provHtml = `Você recebeu <strong data-sensitive>${provFmt}</strong> em proventos nos últimos 90 dias`;
 
         if (growthElMob) growthElMob.innerHTML = growthHtml;
         if (divsElMob) divsElMob.innerHTML = provHtml;
@@ -2984,13 +2987,14 @@ function renderMobileEvolutionChart() {
                         label: function(context) {
                             const val = context.parsed.y || 0;
                             const isGain = context.datasetIndex === 1;
+                            const maskFn = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue : (v => v);
                             if (isGain) {
                                 const inv = evoData.invested[context.dataIndex] || 0;
                                 const pct = inv > 0 ? ((Math.abs(val) / inv) * 100).toFixed(2).replace('.', ',') : '0,00';
                                 const sign = val < -0.001 ? '-' : (val > 0.001 ? '+' : '');
-                                return ` ${context.dataset.label}: ${sign}${formatCurrency(Math.abs(val))} (${sign}${pct}%)`;
+                                return ` ${context.dataset.label}: ${maskFn(`${sign}${formatCurrency(Math.abs(val))}`)} (${sign}${pct}%)`;
                             }
-                            return ` ${context.dataset.label}: ${formatCurrency(val)}`;
+                            return ` ${context.dataset.label}: ${maskFn(formatCurrency(val))}`;
                         },
                         labelTextColor: function(context) {
                             if (context.datasetIndex === 1) {
@@ -3037,7 +3041,9 @@ function renderMobileEvolutionChart() {
                         footer: function(items) {
                             let total = 0;
                             items.forEach(it => { total += (it.parsed.y || 0); });
-                            return `Patrimônio Total: ${formatCurrency(total)}`;
+                            const totalFmt = formatCurrency(total);
+                            const safeTotal = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(totalFmt) : totalFmt;
+                            return `Patrimônio Total: ${safeTotal}`;
                         }
                     }
                 }
@@ -3071,9 +3077,10 @@ function renderMobileEvolutionChart() {
                         font: { size: 9 },
                         color: textColor,
                         callback: function(val) {
-                            if (val >= 1000000) return 'R$ ' + (val / 1000000).toFixed(1) + 'M';
-                            if (val >= 1000) return 'R$ ' + (val / 1000).toFixed(0) + 'k';
-                            return 'R$ ' + val;
+                            const compact = typeof formatCompactCurrency === 'function'
+                                ? formatCompactCurrency(val)
+                                : `${typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$'} ${val}`;
+                            return typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(compact) : compact;
                         }
                     }
                 }
@@ -3140,8 +3147,9 @@ function renderMobileAllocationChart() {
     if (centerTotalEl && centerValEl) {
         centerTotalEl.style.display = "flex";
         const compactCenterFmt = (val) => {
-            if (val >= 1000000) return `R$ ${(val / 1000000).toFixed(1).replace('.', ',')}M`;
-            if (val >= 10000) return `R$ ${(val / 1000).toFixed(1).replace('.', ',')}k`;
+            if (val >= 10000 && typeof formatCompactCurrency === 'function') {
+                return formatCompactCurrency(val, { decimalUnder10k: true, thousandDecimals: 1 });
+            }
             return formatCurrency(val);
         };
         if (window.TonuMobileUI && typeof window.TonuMobileUI.animateValue === 'function') {
@@ -3231,7 +3239,9 @@ function renderMobileAllocationChart() {
                         label: function(context) {
                             const val = context.raw || 0;
                             const pct = grandTotal > 0 ? ((val / grandTotal) * 100).toFixed(1) : 0;
-                            return ` ${context.label}: ${formatCurrency(val)} (${pct}%)`;
+                            const valFmt = formatCurrency(val);
+                            const safeVal = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(valFmt) : valFmt;
+                            return ` ${context.label}: ${safeVal} (${pct}%)`;
                         }
                     }
                 }
@@ -3352,11 +3362,15 @@ function renderMobileDividendsEvolutionChart() {
                         label: function(context) {
                             const val = context.parsed.y || 0;
                             if (val <= 0) return null;
-                            return ` ${context.dataset.label}: ${formatCurrency(val)}`;
+                            const valFmt = formatCurrency(val);
+                            const safeVal = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(valFmt) : valFmt;
+                            return ` ${context.dataset.label}: ${safeVal}`;
                         },
                         footer: function(items) {
                             const total = items.reduce((acc, it) => acc + (it.parsed.y || 0), 0);
-                            return `Total: ${formatCurrency(total)}`;
+                            const totalFmt = formatCurrency(total);
+                            const safeTotal = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(totalFmt) : totalFmt;
+                            return `Total: ${safeTotal}`;
                         }
                     }
                 }
@@ -3375,8 +3389,10 @@ function renderMobileDividendsEvolutionChart() {
                         font: { size: 9 },
                         color: textColor,
                         callback: function(v) {
-                            if (v >= 1000) return 'R$ ' + (v / 1000).toFixed(0) + 'k';
-                            return 'R$ ' + v;
+                            const compact = typeof formatCompactCurrency === 'function'
+                                ? formatCompactCurrency(v)
+                                : `${typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$'} ${v}`;
+                            return typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(compact) : compact;
                         }
                     }
                 }
@@ -3465,14 +3481,17 @@ function renderMobileProventosMatrix() {
                     const colorStyle = isAReceber ? 'color:var(--mob-info, #0284c7); font-weight:700;' : 'color:var(--mob-accent, #10b981); font-weight:600;';
                     const titleText = isAReceber ? `Provento a receber: ${formatCurrency(v)}` : `Provento recebido: ${formatCurrency(v)}`;
                     const tag = isAReceber ? '<span style="font-size:8.5px; vertical-align:top; color:var(--mob-info, #0284c7);">*</span>' : '';
+                    const cellVal = typeof formatNumber === 'function'
+                        ? formatNumber(v, 2)
+                        : formatCurrency(v).replace(/^(?:R\$|US\$|\$|€)\s*/, '').trim();
                     return `
-                        <td style="padding:6px 6px; font-size:10px; ${colorStyle}" title="${titleText}">
-                            ${formatCurrency(v).replace('R$', '').trim()}${tag}
+                        <td data-sensitive style="padding:6px 6px; font-size:10px; ${colorStyle}" title="${titleText}">
+                            ${cellVal}${tag}
                         </td>
                     `;
                 }).join('')}
-                <td style="padding:6px 8px; font-weight:600; color:#0984E3; font-size:10px;">${formatCurrency(media)}</td>
-                <td style="padding:6px 8px; font-weight:700; color:var(--mob-primary, #4338ca); font-size:10.5px; background:var(--mob-primary-soft, rgba(67,56,202,0.08));">${formatCurrency(total)}</td>
+                <td data-sensitive style="padding:6px 8px; font-weight:600; color:#0984E3; font-size:10px;">${formatCurrency(media)}</td>
+                <td data-sensitive style="padding:6px 8px; font-weight:700; color:var(--mob-primary, #4338ca); font-size:10.5px; background:var(--mob-primary-soft, rgba(67,56,202,0.08));">${formatCurrency(total)}</td>
             </tr>
         `;
     });
@@ -3592,7 +3611,7 @@ function renderPositions() {
                                 <span class="asset-class-badge">${pos.asset_class}</span>
                             </div>
                             <div class="asset-date-sub">
-                                <span>${formattedQty} un. · PM ${formatCurrency(pos.averageCost)}</span>
+                                <span>${formattedQty} un. · PM <span data-sensitive>${formatCurrency(pos.averageCost)}</span></span>
                                 ${dateLabel ? `<span>· ${dateLabel}</span>` : ''}
                             </div>
                         </div>
@@ -3613,7 +3632,7 @@ function renderPositions() {
                     </div>
                     <div class="asset-details-item">
                         <span class="lbl">Atual</span>
-                        <span class="val" style="color:var(--mob-primary, #2563EB);">${formatCurrency(currentPrice)}${quoteDot}</span>
+                        <span class="val" data-sensitive style="color:var(--mob-primary, #2563EB);">${formatCurrency(currentPrice)}${quoteDot}</span>
                     </div>
                 </div>
             </div>
@@ -3781,7 +3800,7 @@ function renderOperations() {
                                 </div>
                                 <div class="clean-card-meta-line">
                                     <span class="clean-card-tag-inline ${badgeClass}">${badgeText}</span>
-                                    <span class="clean-card-cat-text">${qtyFmt} un. @ ${formatCurrency(unitPrice)}</span>
+                                    <span class="clean-card-cat-text">${qtyFmt} un. @ <span data-sensitive>${formatCurrency(unitPrice)}</span></span>
                                     <span class="clean-card-meta-sep" aria-hidden="true">·</span>
                                     <span class="clean-card-date-text">${opDateDisplay}</span>
                                 </div>
@@ -4760,12 +4779,12 @@ function renderCorporateEventsList() {
             impact = `PM ajustado em ${(rf / rt).toFixed(4)}x`;
         } else if (evType === 'Bonificação') {
             detail = `+${ev.bonus_shares || 0} cotas`;
-            impact = ev.bonus_unit_cost ? `Custo R$ ${parseFloat(ev.bonus_unit_cost).toFixed(2)}/un` : 'Gratuito';
+            impact = ev.bonus_unit_cost ? `Custo <span data-sensitive>${formatCurrency(parseFloat(ev.bonus_unit_cost))}</span>/un` : 'Gratuito';
         } else if (evType === 'Subscrição') {
             detail = `+${ev.bonus_shares || 0} cotas`;
-            impact = ev.bonus_unit_cost ? `Exercício R$ ${parseFloat(ev.bonus_unit_cost).toFixed(2)}/un` : 'Subscrição';
+            impact = ev.bonus_unit_cost ? `Exercício <span data-sensitive>${formatCurrency(parseFloat(ev.bonus_unit_cost))}</span>/un` : 'Subscrição';
         } else if (evType === 'Amortização') {
-            detail = `- R$ ${parseFloat(ev.amortization_per_share || 0).toFixed(2)}/cota`;
+            detail = `- <span data-sensitive>${formatCurrency(parseFloat(ev.amortization_per_share || 0))}</span>/cota`;
             impact = 'Amortização de Capital';
         }
 
@@ -4868,6 +4887,24 @@ window.renderOperations = renderOperations;
 window.renderDividends = renderDividends;
 window.renderCorporateEventsList = renderCorporateEventsList;
 window.updateSummaryHero = updateSummaryHero;
+
+window.addEventListener("tonu_currency_changed", () => {
+    if (typeof applyCurrencyToDOM === 'function') applyCurrencyToDOM();
+    if (typeof updateSummaryHero === 'function') updateSummaryHero();
+    if (typeof renderPositions === 'function') renderPositions();
+    if (typeof renderOperations === 'function') renderOperations();
+    if (typeof renderDividends === 'function') renderDividends();
+    if (typeof renderCorporateEventsList === 'function') renderCorporateEventsList();
+    if (typeof renderMobileInvestChart === 'function') renderMobileInvestChart();
+});
+
+window.addEventListener("tonu:privacyChanged", () => {
+    if (window.TonuMobileUI && typeof window.TonuMobileUI.applyPrivacyState === 'function') {
+        window.TonuMobileUI.applyPrivacyState();
+    }
+    if (typeof renderMobileInvestChart === 'function') renderMobileInvestChart();
+    if (typeof renderMobileDividendsEvolutionChart === 'function') renderMobileDividendsEvolutionChart();
+});
 </script>
 
 </body>

@@ -1953,7 +1953,8 @@ function _bindSettingsBudgetSliderEvents(container) {
             const inputEl = row.querySelector('.budget-input-field');
 
             if (inputEl) {
-                inputEl.value = num > 0 ? num.toFixed(2).replace('.', ',') : '';
+                const decSep = (typeof window.getCurrencyConfig === 'function' && window.getCurrencyConfig().code !== 'BRL') ? '.' : ',';
+                inputEl.value = num > 0 ? num.toFixed(2).replace('.', decSep) : '';
             }
 
             _applySliderVisualState(row, num, currentMax);

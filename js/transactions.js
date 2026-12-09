@@ -570,7 +570,7 @@
                 <section class="tx-day-group" aria-label="${sanitize(g.dateHeader)}">
                     <div class="ios-section-header">
                         <span>${sanitize(g.dateHeader)}</span>
-                        <span class="subtotal-pill">${dayTotalFormatted}</span>
+                        <span class="subtotal-pill" data-sensitive>${dayTotalFormatted}</span>
                     </div>
                     <div class="tx-day-items">
             `;
@@ -622,7 +622,7 @@
                                 <div class="clean-card-top">
                                     <span class="clean-card-title">${sanitize(displayDesc)}</span>
                                     <div class="clean-card-amount-wrap">
-                                        <span class="clean-card-amount ${isIncome ? 'income' : 'expense'}">
+                                        <span class="clean-card-amount ${isIncome ? 'income' : 'expense'}" data-sensitive>
                                             ${amountPrefix}${formatBRL(t.amount)}
                                         </span>
                                         <button type="button" class="clean-card-delete-btn" data-tx-action="delete" data-tx-id="${safeId}" title="Excluir" aria-label="Excluir transação">
@@ -1649,6 +1649,15 @@
                     }, 400);
                 }
             } catch (_) {}
+        });
+
+        window.addEventListener('tonu_currency_changed', () => {
+            if (typeof window.applyCurrencyToDOM === 'function') window.applyCurrencyToDOM();
+            if (typeof filterTransactions === 'function') filterTransactions();
+        });
+
+        window.addEventListener('tonu:privacyChanged', () => {
+            if (typeof window.applyGlobalPrivacyState === 'function') window.applyGlobalPrivacyState();
         });
     }
 

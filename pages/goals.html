@@ -925,7 +925,7 @@
 
                 <div class="cdi-sim-breakdown">
                     <div class="cdi-sim-breakdown-top">
-                        <span>Rendimento líquido estimado: <strong class="tabular-num" id="simOutNetYield" data-currency-zero="+">+ R$ 0,00</strong></span>
+                        <span>Rendimento líquido estimado: <strong class="tabular-num" id="simOutNetYield" data-currency-zero="+" data-sensitive>+ R$ 0,00</strong></span>
                         <span class="cdi-sim-gain-badge tabular-num" id="simOutGainPct">+0,00%</span>
                     </div>
                     <div class="cdi-sim-bar-track" aria-hidden="true">
@@ -1219,7 +1219,7 @@
                             return '<li class="recent-deposit-item ' + (isW ? 'is-withdrawal' : '') + '">' +
                                 '<div class="recent-deposit-top">' +
                                     '<span>' + esc(fmtDate(m.date)) + '</span>' +
-                                    '<span class="recent-deposit-amt tabular-num">' + sign + esc(fmtMoney(m.amount)) + '</span>' +
+                                    '<span class="recent-deposit-amt tabular-num" data-sensitive>' + sign + esc(fmtMoney(m.amount)) + '</span>' +
                                 '</div>' +
                                 '<div class="recent-deposit-meta">' +
                                     '<span class="recent-deposit-goal" title="' + esc(m.goalTitle) + '">' + esc(m.goalTitle) + '</span>' +
@@ -1705,7 +1705,10 @@
                                         return currentTooltipTitles[idx] || items[0].label || '';
                                     },
                                     label: function (ctx) {
-                                        return (ctx.dataset.label || '') + ': ' + fmtMoney(ctx.parsed.y);
+                                        const valFormatted = typeof window.maskSensitiveChartValue === 'function'
+                                            ? window.maskSensitiveChartValue(fmtMoney(ctx.parsed.y))
+                                            : fmtMoney(ctx.parsed.y);
+                                        return (ctx.dataset.label || '') + ': ' + valFormatted;
                                     }
                                 }
                             }
@@ -1722,11 +1725,13 @@
                                     color: tickColor,
                                     font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' },
                                     callback: function (value) {
-                                        if (typeof window.formatCompactCurrency === 'function') {
-                                            return window.formatCompactCurrency(value);
-                                        }
-                                        if (value >= 1000) return 'R$ ' + Math.round(value / 1000) + ' mil';
-                                        return 'R$ ' + value;
+                                        const sym = typeof window.getCurrencySymbol === 'function' ? window.getCurrencySymbol() : 'R$';
+                                        const raw = typeof window.formatCompactCurrency === 'function'
+                                            ? window.formatCompactCurrency(value)
+                                            : (value >= 1000 ? (sym + ' ' + Math.round(value / 1000) + 'k') : (sym + ' ' + value));
+                                        return typeof window.maskSensitiveChartValue === 'function'
+                                            ? window.maskSensitiveChartValue(raw)
+                                            : raw;
                                     }
                                 }
                             }
@@ -1744,7 +1749,7 @@
                 if (tgt > 0 && rem === 0) {
                     tipEl.textContent = 'Você atingiu 100% do objetivo global das suas metas! Considere revisar o próximo ciclo ou criar uma nova meta.';
                 } else if (rem > 0) {
-                    tipEl.textContent = 'Faltam ' + fmtMoney(rem) + ' para concluir seu objetivo global. Aportes mensais regulares aceleram o rendimento composto no CDI.';
+                    tipEl.innerHTML = 'Faltam <span data-sensitive>' + esc(fmtMoney(rem)) + '</span> para concluir seu objetivo global. Aportes mensais regulares aceleram o rendimento composto no CDI.';
                 } else {
                     tipEl.textContent = 'Mantenha a disciplina nos aportes. Contribuições constantes em metas com rendimento CDI potencializam seus objetivos no longo prazo.';
                 }
@@ -1983,7 +1988,7 @@
                                 '</span>' +
                                 '<div class="companion-row-text">' +
                                     '<strong>' + esc(g.title) + '</strong>' +
-                                    '<span class="tabular-num">' + esc(subText) + '</span>' +
+                                    '<span class="tabular-num"' + (isProj ? '' : ' data-sensitive') + '>' + esc(subText) + '</span>' +
                                 '</div>' +
                             '</div>' +
                             '<span class="companion-status-pill ' + (done ? 'is-done' : 'is-pending') + ' tabular-num">' + (done ? 'Concluída' : (pct + '%')) + '</span>' +
@@ -2035,8 +2040,8 @@
 
                 if (summaryEl) {
                     summaryEl.innerHTML =
-                        '<span class="tabular-num">Aportes: <strong class="is-pos">+ ' + esc(fmtMoney(totalDeposits)) + '</strong></span>' +
-                        '<span class="tabular-num">Resgates: <strong class="is-neg">- ' + esc(fmtMoney(totalWithdrawals)) + '</strong></span>';
+                        '<span class="tabular-num">Aportes: <strong class="is-pos" data-sensitive>+ ' + esc(fmtMoney(totalDeposits)) + '</strong></span>' +
+                        '<span class="tabular-num">Resgates: <strong class="is-neg" data-sensitive>- ' + esc(fmtMoney(totalWithdrawals)) + '</strong></span>';
                 }
 
                 if (movements.length === 0) {
@@ -2253,6 +2258,18 @@
 
             window.addEventListener('tonu:goals-reconciled', function () {
                 fetchCompanionAuxData(true);
+            });
+
+            window.addEventListener('tonu_currency_changed', function () {
+                if (typeof window.applyCurrencyToDOM === 'function') window.applyCurrencyToDOM();
+                renderSidePanels();
+                renderEvolutionChart();
+                updateContextualTip();
+            });
+
+            window.addEventListener('tonu:privacyChanged', function () {
+                if (typeof window.applyGlobalPrivacyState === 'function') window.applyGlobalPrivacyState();
+                renderEvolutionChart();
             });
         })();
     </script>

@@ -1922,14 +1922,22 @@ async function loadGlobalUserProfile() {
 // ============================================
 // MODO PRIVACIDADE GLOBAL NA APP BAR DESKTOP
 // ============================================
+function isPrivacyHidden() {
+    try {
+        return typeof localStorage !== 'undefined' && localStorage.getItem('tonu_hide_balance') === 'true';
+    } catch (_) {
+        return false;
+    }
+}
+
+function maskSensitiveChartValue(formattedVal) {
+    return isPrivacyHidden() ? '••••••' : formattedVal;
+}
+
 function applyGlobalPrivacyState(hidden) {
     if (typeof document === 'undefined') return;
     if (typeof hidden === 'undefined') {
-        try {
-            hidden = localStorage.getItem('tonu_hide_balance') === 'true';
-        } catch (_) {
-            hidden = false;
-        }
+        hidden = isPrivacyHidden();
     }
     hidden = !!hidden;
     if (document.documentElement && document.documentElement.classList) {
@@ -1939,45 +1947,74 @@ function applyGlobalPrivacyState(hidden) {
         document.body.classList.toggle('tonu-privacy-hidden', hidden);
     }
 
-    var topbarBtn = document.getElementById('toggleBalanceBtn');
-    var topbarIcon = document.getElementById('toggleBalanceIcon');
-    if (topbarIcon) {
-        topbarIcon.className = hidden ? 'fas fa-eye-slash' : 'fas fa-eye';
+    var iconNodes = document.querySelectorAll('#toggleBalanceIcon, #cardBalanceIcon, [data-privacy-icon], #privacyToggleIcon, #balanceEyeIcon, .eye-toggle-btn i');
+    iconNodes.forEach(function (ic) {
+        if (!ic) return;
+        if (ic.classList) {
+            ic.classList.remove('fa-eye', 'fa-eye-slash');
+            ic.classList.add('fas', hidden ? 'fa-eye-slash' : 'fa-eye');
+        } else {
+            ic.className = hidden ? 'fas fa-eye-slash' : 'fas fa-eye';
+        }
+    });
+
+    var toggleBtns = document.querySelectorAll('#toggleBalanceBtn, [data-privacy-toggle], .eye-toggle-btn');
+    toggleBtns.forEach(function (btn) {
+        if (!btn || typeof btn.setAttribute !== 'function') return;
+        btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+        btn.setAttribute('title', hidden ? 'Mostrar valores' : 'Ocultar valores');
+    });
+
+    var mobileToggle = document.getElementById('mobileHideBalanceToggle');
+    if (mobileToggle) {
+        mobileToggle.checked = hidden;
     }
-    if (topbarBtn) {
-        topbarBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
-        topbarBtn.setAttribute('title', hidden ? 'Mostrar valores' : 'Ocultar valores');
+    var hideStatus = document.getElementById('hideBalanceStatus');
+    if (hideStatus) {
+        hideStatus.textContent = hidden ? 'Ativado' : 'Desativado';
     }
+}
+
+function toggleGlobalPrivacyState() {
+    if (typeof window !== 'undefined' && typeof window.toggleBalanceVisibility === 'function') {
+        window.toggleBalanceVisibility();
+        return;
+    }
+    var cur = isPrivacyHidden();
+    var next = !cur;
+    try {
+        if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('tonu_hide_balance', next ? 'true' : 'false');
+        }
+    } catch (_) {}
+    applyGlobalPrivacyState(next);
+    try {
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('tonu:privacyChanged', { detail: { hidden: next } }));
+        }
+    } catch (_) {}
 }
 
 function initGlobalPrivacyToggle() {
     if (typeof document === 'undefined') return;
     applyGlobalPrivacyState();
 
-    var topbarBtn = document.getElementById('toggleBalanceBtn');
-    if (topbarBtn && !topbarBtn.dataset.cspBound && !topbarBtn.dataset.tonuPrivacyBound && typeof topbarBtn.addEventListener === 'function') {
-        topbarBtn.dataset.tonuPrivacyBound = 'true';
-        topbarBtn.addEventListener('click', function () {
-            if (typeof window.toggleBalanceVisibility === 'function') {
-                window.toggleBalanceVisibility();
-                return;
-            }
-            var cur = false;
-            try {
-                cur = localStorage.getItem('tonu_hide_balance') === 'true';
-                localStorage.setItem('tonu_hide_balance', cur ? 'false' : 'true');
-            } catch (_) {}
-            var next = !cur;
-            applyGlobalPrivacyState(next);
-            try {
-                window.dispatchEvent(new CustomEvent('tonu:privacyChanged', { detail: { hidden: next } }));
-            } catch (_) {}
+    var targets = document.querySelectorAll('#toggleBalanceBtn, [data-privacy-toggle]');
+    targets.forEach(function (btn) {
+        if (!btn || btn.getAttribute('onclick')) return;
+        if ((btn.dataset && (btn.dataset.cspBound || btn.dataset.tonuPrivacyBound)) || typeof btn.addEventListener !== 'function') return;
+        if (btn.dataset) btn.dataset.tonuPrivacyBound = 'true';
+        btn.addEventListener('click', function () {
+            toggleGlobalPrivacyState();
         });
-    }
+    });
 }
 
 if (typeof window !== 'undefined') {
+    window.isPrivacyHidden = isPrivacyHidden;
+    window.maskSensitiveChartValue = maskSensitiveChartValue;
     window.applyGlobalPrivacyState = applyGlobalPrivacyState;
+    window.toggleGlobalPrivacyState = toggleGlobalPrivacyState;
     if (typeof window.addEventListener === 'function') {
         window.addEventListener('tonu:privacyChanged', function (e) {
             var hidden = e && e.detail && typeof e.detail.hidden === 'boolean' ? e.detail.hidden : undefined;
@@ -1985,7 +2022,14 @@ if (typeof window !== 'undefined') {
         });
         window.addEventListener('storage', function (e) {
             if (e && e.key === 'tonu_hide_balance') {
-                applyGlobalPrivacyState(e.newValue === 'true');
+                var nextHidden = e.newValue === 'true';
+                applyGlobalPrivacyState(nextHidden);
+                if (typeof window.updateBalanceVisibilityUI === 'function') {
+                    try { window.updateBalanceVisibilityUI(); } catch (_) {}
+                }
+                try {
+                    window.dispatchEvent(new CustomEvent('tonu:privacyChanged', { detail: { hidden: nextHidden, source: 'storage' } }));
+                } catch (_) {}
             }
         });
     }
@@ -5453,9 +5497,9 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
         var statsEl = modal.querySelector('#tonuReserveModalMonthStats');
         if (statsEl) {
             var parts = [];
-            if (monthStats.monthDeposited > 0) parts.push('Guardado no mês: +' + fmtCur(monthStats.monthDeposited));
-            if (monthStats.monthUsed > 0) parts.push('Utilizado no mês: -' + fmtCur(monthStats.monthUsed));
-            statsEl.textContent = parts.length > 0 ? parts.join(' · ') : 'Sem movimentações na reserva neste mês';
+            if (monthStats.monthDeposited > 0) parts.push('Guardado no mês: <span data-sensitive>+' + escHtml(hidden ? '••••••' : fmtCur(monthStats.monthDeposited)) + '</span>');
+            if (monthStats.monthUsed > 0) parts.push('Utilizado no mês: <span data-sensitive>-' + escHtml(hidden ? '••••••' : fmtCur(monthStats.monthUsed)) + '</span>');
+            statsEl.innerHTML = parts.length > 0 ? parts.join(' · ') : 'Sem movimentações na reserva neste mês';
         }
 
         var ctxBox = modal.querySelector('#tonuReserveOperationalBox');
@@ -5468,7 +5512,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                     var canCover = Math.min(st.balance, deficit);
                     html += '<div class="tonu-reserve-ctx is-deficit">';
                     html += '<div class="tonu-reserve-ctx-text">';
-                    html += '<strong>Saldo operacional negativo (' + escHtml(fmtCur(opBal)) + ')</strong>';
+                    html += '<strong>Saldo operacional negativo (<span data-sensitive>' + escHtml(hidden ? '••••••' : fmtCur(opBal)) + '</span>)</strong>';
                     if (_operationalCtx.consecutiveNegativeMonths >= 2) {
                         html += '<span>' + _operationalCtx.consecutiveNegativeMonths + ' meses seguidos no negativo.</span>';
                     } else {
@@ -5476,13 +5520,13 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
                     }
                     html += '</div>';
                     if (st.balance > 0) {
-                        html += '<button type="button" class="tonu-reserve-quick-btn is-withdraw" data-quick-reserve="withdraw" data-quick-amount="' + canCover.toFixed(2) + '">Usar ' + escHtml(fmtCur(canCover)) + '</button>';
+                        html += '<button type="button" class="tonu-reserve-quick-btn is-withdraw" data-quick-reserve="withdraw" data-quick-amount="' + canCover.toFixed(2) + '">Usar <span data-sensitive>' + escHtml(hidden ? '••••••' : fmtCur(canCover)) + '</span></button>';
                     }
                     html += '</div>';
                 } else if (opBal > 0) {
                     html += '<div class="tonu-reserve-ctx is-surplus">';
                     html += '<div class="tonu-reserve-ctx-text">';
-                    html += '<strong>Sobra operacional de ' + escHtml(fmtCur(opBal)) + '</strong>';
+                    html += '<strong>Sobra operacional de <span data-sensitive>' + escHtml(hidden ? '••••••' : fmtCur(opBal)) + '</span></strong>';
                     html += '<span>Disponível em ' + escHtml(_operationalCtx.monthLabel || mKey) + ' para reforçar sua reserva.</span>';
                     html += '</div>';
                     html += '<button type="button" class="tonu-reserve-quick-btn is-deposit" data-quick-reserve="deposit" data-quick-amount="' + opBal.toFixed(2) + '">Guardar sobra</button>';
@@ -5736,8 +5780,9 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             var formattedSel = String(selParsed.day).padStart(2, '0') + ' ' + (CAL_MONTH_SHORT[selParsed.month] || '') + ' ' + selParsed.year;
             if (info) {
                 var sumParts = [];
-                if (info.deposit > 0) sumParts.push('+' + fmtCur(info.deposit));
-                if (info.withdraw > 0) sumParts.push('-' + fmtCur(info.withdraw));
+                var calHidden = isPrivacyHidden();
+                if (info.deposit > 0) sumParts.push('+' + (calHidden ? '••••••' : fmtCur(info.deposit)));
+                if (info.withdraw > 0) sumParts.push('-' + (calHidden ? '••••••' : fmtCur(info.withdraw)));
                 if (sumParts.length === 0 && info.adjust > 0) sumParts.push(info.adjust + ' ajuste');
                 daySummaryEl.textContent = formattedSel + ' · ' + sumParts.join(' / ');
             } else {

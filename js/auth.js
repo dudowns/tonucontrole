@@ -672,7 +672,7 @@ async function ensureProfile(userId, fullName) {
             .insert([{
                 id: userId,
                 full_name: sanitizeString(fullName) || 'Usuário',
-                currency: 'BRL',
+                currency: (typeof window !== 'undefined' && typeof window.getActiveCurrency === 'function') ? window.getActiveCurrency() : 'BRL',
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString()
             }]);

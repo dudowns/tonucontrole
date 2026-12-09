@@ -193,7 +193,19 @@ button, input, select, textarea {
 }
 
 /* Privacy Mode Masking */
-.tonu-privacy-hidden [data-sensitive] {
+.tonu-privacy-hidden [data-sensitive]:not([data-privacy-exclude]),
+.tonu-privacy-hidden .clean-card-amount,
+.tonu-privacy-hidden .subtotal-pill,
+.tonu-privacy-hidden .goal-current-val,
+.tonu-privacy-hidden .goal-target-val,
+.tonu-privacy-hidden .asset-total,
+.tonu-privacy-hidden .achievement-card-val,
+.tonu-privacy-hidden .center-value,
+.tonu-privacy-hidden .mob-yield-stat-value,
+.tonu-privacy-hidden .mob-companion-amt,
+.tonu-privacy-hidden .cdi-sub-val,
+.tonu-privacy-hidden .cdi-net-row strong,
+.tonu-privacy-hidden #budgetDisplayVal {
     filter: blur(7px);
     user-select: none;
     transition: filter 0.2s ease;

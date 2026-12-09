@@ -1285,14 +1285,14 @@ function updateGoalsStats(goals) {
     }
     if (elBar) elBar.style.width = `${globalPct}%`;
     if (elRem) {
-        const baseText = remainingGlobal > 0
-            ? `Faltam ${formatCurrency(remainingGlobal)} para alcançar todos os sonhos`
+        const baseHtml = remainingGlobal > 0
+            ? `Faltam <span data-sensitive>${formatCurrency(remainingGlobal)}</span> para alcançar todos os sonhos`
             : 'Todos os objetivos globais foram atingidos!';
         if (hasPendingQueue) {
             const deltaLabel = totalPendingDelta >= 0 ? `+${formatCurrency(totalPendingDelta)}` : formatCurrency(totalPendingDelta);
-            elRem.textContent = `${baseText} • Pendente de sincronização: ${deltaLabel} (saldo acima é o confirmado)`;
+            elRem.innerHTML = `${baseHtml} • Pendente de sincronização: <span data-sensitive>${deltaLabel}</span> (saldo acima é o confirmado)`;
         } else {
-            elRem.textContent = baseText;
+            elRem.innerHTML = baseHtml;
         }
     }
 
@@ -1300,7 +1300,7 @@ function updateGoalsStats(goals) {
     if (elSavedSub) {
         if (hasPendingQueue) {
             const deltaLabel = totalPendingDelta >= 0 ? `+${formatCurrency(totalPendingDelta)}` : formatCurrency(totalPendingDelta);
-            elSavedSub.textContent = `Pendente sync: ${deltaLabel}`;
+            elSavedSub.innerHTML = `Pendente sync: <span data-sensitive>${deltaLabel}</span>`;
         } else if (currentTemporalMode === 'continuous') {
             elSavedSub.textContent = `${cycleTotal} ${cycleTotal === 1 ? 'meta de longo prazo' : 'metas de longo prazo'}`;
         } else {
@@ -1623,9 +1623,9 @@ function _renderDividendsCard(g, isComplete, goalYear) {
     const displayYear = goalYear === 'continuous' ? currentCycleYear : goalYear;
     let consistencyText = '';
     if (analysis.monthsOnTarget > 0) {
-        consistencyText = `<span><i class="fas fa-bullseye" aria-hidden="true"></i> <strong>${analysis.monthsOnTarget} ${analysis.monthsOnTarget === 1 ? 'mês atingiu' : 'meses atingiram'}</strong> o alvo de ${formatCurrency(targetAmount)}</span>`;
+        consistencyText = `<span><i class="fas fa-bullseye" aria-hidden="true"></i> <strong>${analysis.monthsOnTarget} ${analysis.monthsOnTarget === 1 ? 'mês atingiu' : 'meses atingiram'}</strong> o alvo de <span data-sensitive>${formatCurrency(targetAmount)}</span></span>`;
     } else if (analysis.totalYear > 0) {
-        consistencyText = `<span><i class="fas fa-chart-bar" aria-hidden="true"></i> Acumulado em ${displayYear}: <strong>${formatCurrency(analysis.totalYear)}</strong> (Média: ${formatCurrency(analysis.avgYear)}/mês)</span>`;
+        consistencyText = `<span><i class="fas fa-chart-bar" aria-hidden="true"></i> Acumulado em ${displayYear}: <strong data-sensitive>${formatCurrency(analysis.totalYear)}</strong> (Média: <span data-sensitive>${formatCurrency(analysis.avgYear)}</span>/mês)</span>`;
     } else {
         consistencyText = `<span><i class="fas fa-clock" aria-hidden="true"></i> Aguardando primeiros proventos registrados em ${displayYear}</span>`;
     }
@@ -1663,7 +1663,7 @@ function _renderDividendsCard(g, isComplete, goalYear) {
 
                 <div class="goal-progress-box">
                     <div class="goal-progress-meta">
-                        <span>Progresso: <strong class="tabular-num">${formatCurrency(monthlyDivs)} de ${formatCurrency(targetAmount)}</strong></span>
+                        <span>Progresso: <strong class="tabular-num" data-sensitive>${formatCurrency(monthlyDivs)} de ${formatCurrency(targetAmount)}</strong></span>
                         <span class="goal-progress-pct tabular-num is-emerald">${analysis.rawPercentMonth}%</span>
                     </div>
                     <div class="goal-progress-track">
@@ -1751,7 +1751,7 @@ function _renderWealthCard(g, isComplete) {
 
                 <div class="goal-progress-box">
                     <div class="goal-progress-meta">
-                        <span>${isComplete ? '<i class="fas fa-check-circle" aria-hidden="true"></i> Conquista de Patrimônio Batida!' : (isEquityLoaded ? `Progresso: <strong class="tabular-num">${formatCurrency(currentEquity)} de ${formatCurrency(targetAmount)}</strong>` : 'Carregando custódia...')}</span>
+                        <span>${isComplete ? '<i class="fas fa-check-circle" aria-hidden="true"></i> Conquista de Patrimônio Batida!' : (isEquityLoaded ? `Progresso: <strong class="tabular-num" data-sensitive>${formatCurrency(currentEquity)} de ${formatCurrency(targetAmount)}</strong>` : 'Carregando custódia...')}</span>
                         <span class="goal-progress-pct tabular-num is-royal">${isEquityLoaded ? percent + '%' : '—'}</span>
                     </div>
                     <div class="goal-progress-track">
@@ -1829,7 +1829,7 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
         const deltaStr = pendingDelta >= 0 ? `+${formatCurrency(pendingDelta)}` : formatCurrency(pendingDelta);
         syncStatusHtml = `
             <div class="goal-sync-alert is-pending">
-                <i class="fas fa-clock" aria-hidden="true"></i> Pendente sync (${g._pendingOps.length}): <strong class="tabular-num">${deltaStr}</strong> • Projeção: <strong class="tabular-num">${formatCurrency(projectedAmount)}</strong> (não confirmado)
+                <i class="fas fa-clock" aria-hidden="true"></i> Pendente sync (${g._pendingOps.length}): <strong class="tabular-num" data-sensitive>${deltaStr}</strong> • Projeção: <strong class="tabular-num" data-sensitive>${formatCurrency(projectedAmount)}</strong> (não confirmado)
             </div>
         `;
     }
@@ -1867,7 +1867,7 @@ function _renderFinancialCard(g, isComplete, goalYear, catInfo, color) {
 
                 <div class="goal-progress-box">
                     <div class="goal-progress-meta">
-                        <span>${isComplete ? '<i class="fas fa-check-circle" aria-hidden="true"></i> 100% atingido!' : `Faltam <strong class="tabular-num">${formatCurrency(remaining)}</strong>`}</span>
+                        <span>${isComplete ? '<i class="fas fa-check-circle" aria-hidden="true"></i> 100% atingido!' : `Faltam <strong class="tabular-num" data-sensitive>${formatCurrency(remaining)}</strong>`}</span>
                         <span class="goal-progress-pct tabular-num">${pctDisplay}%</span>
                     </div>
                     <div class="goal-progress-track">
@@ -3866,11 +3866,11 @@ async function renderGoalYieldDetails(goal) {
         return `
             <tr class="yield-deposit-row">
                 <td class="yield-td-date">${dateFormatted} ${dep.is_initial ? '<span class="yield-badge-initial">(Inicial)</span>' : ''}</td>
-                <td class="yield-td-amount">${formatCurrency(amt)}</td>
+                <td class="yield-td-amount" data-sensitive>${formatCurrency(amt)}</td>
                 <td class="yield-td-days">${diffDays} dia(s)</td>
-                <td class="yield-td-gross">+${formatCurrency(grossYield)}</td>
-                <td class="yield-td-tax">-${formatCurrency(iof + ir)}</td>
-                <td class="yield-td-net">+${formatCurrency(netYield)}</td>
+                <td class="yield-td-gross" data-sensitive>+${formatCurrency(grossYield)}</td>
+                <td class="yield-td-tax" data-sensitive>-${formatCurrency(iof + ir)}</td>
+                <td class="yield-td-net" data-sensitive>+${formatCurrency(netYield)}</td>
                 <td class="yield-td-actions">
                     ${!dep.is_initial ? `<button type="button" class="btn btn-sm btn-delete-deposit" data-action="delete-deposit" data-deposit-id="${safeDepId}" data-deposit-amount="${amt}" title="Remover Aporte" aria-label="Remover Aporte"><i class="fas fa-trash" aria-hidden="true"></i></button>` : '-'}
                 </td>

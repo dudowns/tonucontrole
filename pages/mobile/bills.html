@@ -176,19 +176,19 @@
                 Carregando...
             </span>
         </div>
-        <div class="hero-value" id="statTotal" data-sensitive>R$ 0,00</div>
+        <div class="hero-value" id="statTotal" data-sensitive data-currency-zero>R$ 0,00</div>
         <div class="hero-footer">
             <div class="hero-stat">
                 <span class="hero-stat-label"><i class="fas fa-clock" style="color: #fde68a;"></i> A Vencer</span>
-                <span class="hero-stat-val" id="statPending" data-sensitive style="color: #fef08a;">R$ 0,00</span>
+                <span class="hero-stat-val" id="statPending" data-sensitive data-currency-zero style="color: #fef08a;">R$ 0,00</span>
             </div>
             <div class="hero-stat">
                 <span class="hero-stat-label"><i class="fas fa-check-circle" style="color: #6ee7b7;"></i> Pagas</span>
-                <span class="hero-stat-val income" id="statPaid" data-sensitive>R$ 0,00</span>
+                <span class="hero-stat-val income" id="statPaid" data-sensitive data-currency-zero>R$ 0,00</span>
             </div>
             <div class="hero-stat">
                 <span class="hero-stat-label"><i class="fas fa-exclamation-triangle" style="color: #fca5a5;"></i> Atrasadas</span>
-                <span class="hero-stat-val expense" id="statOverdue" data-sensitive>R$ 0,00</span>
+                <span class="hero-stat-val expense" id="statOverdue" data-sensitive data-currency-zero>R$ 0,00</span>
             </div>
         </div>
     </div>
@@ -223,8 +223,8 @@
                 <div class="mob-bills-installment-title">
                     <span id="bannerInstallmentActiveCountMobile">0</span> Parceladas em aberto
                 </div>
-                <div class="mob-bills-installment-sub" id="bannerInstallmentDetailsMobile">
-                    A vencer: 0 · Saldo: R$ 0,00
+                <div class="mob-bills-installment-sub" id="bannerInstallmentDetailsMobile" data-sensitive>
+                    A vencer: 0 · Saldo: <span data-currency-zero>R$ 0,00</span>
                 </div>
             </div>
         </div>
@@ -244,7 +244,7 @@
     <div id="billsSelectionFooterMobile" style="display:none; position:fixed; bottom:84px; left:14px; right:14px; z-index:1050; background:var(--mob-surface,#ffffff); border:1px solid var(--mob-border,#e2e8f0); box-shadow:0 12px 28px rgba(15,23,42,0.18); border-radius:16px; padding:12px 16px; align-items:center; justify-content:space-between; gap:12px;">
         <div style="display:flex; flex-direction:column; gap:2px;">
             <span id="selectedBillsCountTextMobile" style="font-size:12px; font-weight:700; color:var(--mob-primary, #4338CA);">0 selecionada(s)</span>
-            <span style="font-size:13px; color:var(--mob-text,#0F172A);">Total: <strong id="selectedBillsTotalTextMobile" data-sensitive style="color:var(--mob-primary, #4338CA); font-size:15px;">R$ 0,00</strong></span>
+            <span style="font-size:13px; color:var(--mob-text,#0F172A);">Total: <strong id="selectedBillsTotalTextMobile" data-sensitive data-currency-zero style="color:var(--mob-primary, #4338CA); font-size:15px;">R$ 0,00</strong></span>
         </div>
         <button type="button" class="chip" onclick="cancelBillSelectionMobile()" style="border-radius:10px; padding:6px 12px; font-size:12px; font-weight:600; min-height:36px;">
             <i class="fas fa-times" aria-hidden="true"></i> Cancelar
@@ -270,7 +270,7 @@
 
                 <div class="mob-modal-grid-2 mob-modal-grid-2--gap10">
                     <div>
-                        <label class="mob-bill-label">Valor (R$) *</label>
+                        <label class="mob-bill-label">Valor (<span data-currency-symbol>R$</span>) *</label>
                         <input type="number" id="inputAmount" class="form-control mob-bill-input-full" placeholder="0,00" step="0.01" min="0.01" required>
                     </div>
                     <div>
@@ -320,7 +320,7 @@
                     </div>
                     <div id="billInstallmentSummaryBox" class="mob-installment-summary">
                         <div class="mob-installment-summary-main" id="billInstallmentRemainingText">Faltam 1 parcelas</div>
-                        <div class="mob-installment-summary-sub" id="billInstallmentTotalRemainingText">Restam R$ 0,00 a pagar</div>
+                        <div class="mob-installment-summary-sub" id="billInstallmentTotalRemainingText" data-currency-template="Restam {zero} a pagar">Restam R$ 0,00 a pagar</div>
                     </div>
                     <div id="billGenerateFutureGroup" class="mob-installment-future-row">
                         <input type="checkbox" id="billGenerateFuture" checked class="mob-checkbox-accent">
@@ -1871,6 +1871,19 @@ async function processAnticipationMobile(target, selectedBills, typedAmount, pay
 }
 
 // formatCurrency, formatDate e toggleTheme providos globalmente por js/core.js
+window.addEventListener("tonu_currency_changed", () => {
+    if (typeof applyCurrencyToDOM === 'function') applyCurrencyToDOM();
+    if (typeof renderBills === 'function') renderBills();
+    if (typeof updateStats === 'function') updateStats();
+    if (typeof updateInstallmentsBannerMobile === 'function') updateInstallmentsBannerMobile();
+    if (typeof updateSelectionFooterMobile === 'function') updateSelectionFooterMobile();
+});
+
+window.addEventListener("tonu:privacyChanged", () => {
+    if (window.TonuMobileUI && typeof window.TonuMobileUI.applyPrivacyState === 'function') {
+        window.TonuMobileUI.applyPrivacyState();
+    }
+});
 </script>
 
 </body>

@@ -180,7 +180,7 @@ async function ensureMobileProfileAndDefaults(user) {
             await window.supabaseClient.from('profiles').insert([{
                 id: user.id,
                 full_name: safeName || 'Usuário',
-                currency: 'BRL',
+                currency: (typeof window.getActiveCurrency === 'function' ? window.getActiveCurrency() : 'BRL'),
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString()
             }]);
@@ -1136,13 +1136,22 @@ function toggleBalanceVisibility() {
         window.TonuMobileUI.applyPrivacyState(isBalanceHidden);
         window.TonuMobileUI.haptic('light');
     }
+    try {
+        window.dispatchEvent(new CustomEvent('tonu:privacyChanged', { detail: { hidden: isBalanceHidden, source: 'mobile-dashboard' } }));
+    } catch (_) {}
     renderSummary();
+    renderMobileChart();
+    renderMobileInsights();
+    renderMobileGoals();
 }
 window.addEventListener('tonu:privacyChanged', (e) => {
     const nextHidden = Boolean(e?.detail?.hidden);
     if (isBalanceHidden !== nextHidden) {
         isBalanceHidden = nextHidden;
         renderSummary();
+        renderMobileChart();
+        renderMobileInsights();
+        renderMobileGoals();
     }
 });
 
@@ -1398,7 +1407,7 @@ function renderMobileChart() {
                                     ${safeName}
                                 </span>
                                 <span class="cat-row-amount">
-                                    <strong>${formatCurrency(item.amount)}</strong>
+                                    <strong data-sensitive>${formatCurrency(item.amount)}</strong>
                                     <small>(${pct}%)</small>
                                 </span>
                             </div>
@@ -1487,7 +1496,9 @@ function renderMobileChart() {
                     tooltip: {
                         callbacks: {
                             label: function(context) {
-                                return ` ${context.label}: ${formatCurrency(context.parsed)}`;
+                                const valFmt = formatCurrency(context.parsed);
+                                const safeVal = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(valFmt) : valFmt;
+                                return ` ${context.label}: ${safeVal}`;
                             }
                         }
                     }
@@ -1529,7 +1540,9 @@ function renderMobileChart() {
                     tooltip: {
                         callbacks: {
                             label: function(context) {
-                                return ` ${formatCurrency(context.parsed.y)}`;
+                                const valFmt = formatCurrency(context.parsed.y);
+                                const safeVal = typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(valFmt) : valFmt;
+                                return ` ${safeVal}`;
                             }
                         }
                     }
@@ -1540,7 +1553,10 @@ function renderMobileChart() {
                         ticks: {
                             font: { size: 9 },
                             callback: function(v) {
-                                return 'R$ ' + v;
+                                const compact = typeof formatCompactCurrency === 'function'
+                                    ? formatCompactCurrency(v)
+                                    : `${typeof getCurrencySymbol === 'function' ? getCurrencySymbol() : 'R$'} ${v}`;
+                                return typeof window.maskSensitiveChartValue === 'function' ? window.maskSensitiveChartValue(compact) : compact;
                             }
                         }
                     },
@@ -1826,7 +1842,7 @@ function renderMobileInsights() {
                 <span class="mob-action-icon tone-danger"><i class="fas ${isOverdue ? 'fa-exclamation-triangle' : 'fa-clock'}"></i></span>
                 <div class="mob-action-desc">
                     <strong>Pagar: ${typeof sanitizeString === 'function' ? sanitizeString(urgentMobBill.description || 'Conta') : (urgentMobBill.description || 'Conta')}</strong>
-                    <small>${isOverdue ? 'Conta atrasada' : 'Vence em até 48h'} · ${formatCurrency(urgentMobBill.amount)}</small>
+                    <small>${isOverdue ? 'Conta atrasada' : 'Vence em até 48h'} · <span data-sensitive>${formatCurrency(urgentMobBill.amount)}</span></small>
                 </div>
                 <span class="mob-action-tag tone-danger">Pagar</span>
             </div>
@@ -1929,7 +1945,7 @@ function renderMobileInsights() {
                     </div>
                     <div class="mobile-insight-text">
                         <span class="title">Caixa Reserva</span>
-                        <span class="detail">${mobReserveUsed > 0 && mobReserveDep > 0
+                        <span class="detail" data-sensitive>${mobReserveUsed > 0 && mobReserveDep > 0
                             ? `Guardou ${formatCurrency(mobReserveDep)} · Usou ${formatCurrency(mobReserveUsed)} da reserva`
                             : (mobReserveUsed > 0
                                 ? `Você precisou utilizar ${formatCurrency(mobReserveUsed)} da reserva`
@@ -1983,11 +1999,11 @@ function renderMobileInsights() {
                     </div>
                     <div class="mobile-insight-text">
                         <span class="title">Investimentos & Proventos</span>
-                        <span class="detail">${mobInvMonth.opsCount > 0
+                        <span class="detail" data-sensitive>${mobInvMonth.opsCount > 0
                             ? (mobInvMonth.vendas > 0
                                 ? `Investido no mês: ${formatCurrency(mobInvMonth.net)} (C: ${formatCurrency(mobInvMonth.compras)} · V: ${formatCurrency(mobInvMonth.vendas)})`
                                 : `Neste mês você investiu ${formatCurrency(mobInvMonth.compras)} · ${formatCurrency(totalDividends)} proventos`)
-                            : `${formatCurrency(totalDividends)} proventos · R$ 0,00 no mês (Custódia ${formatCurrency(totalAportes)})`}</span>
+                            : `${formatCurrency(totalDividends)} proventos · ${formatCurrency(0)} no mês (Custódia ${formatCurrency(totalAportes)})`}</span>
                     </div>
                 </div>
                 <span class="mobile-insight-badge tone-purple" id="mobInsightInvestTotalVal" data-sensitive>
@@ -2017,18 +2033,18 @@ function renderMobileInsights() {
                 <div>
                     <strong>Dica Estratégica:</strong> 
                     ${mobReserveUsed > 0
-                        ? `Neste mês você precisou utilizar <strong>${formatCurrency(mobReserveUsed)}</strong> do Caixa Reserva (saldo atual: <strong>${formatCurrency(mobReserveBal)}</strong>). Quando houver sobra operacional, priorize recompor sua reserva.`
+                        ? `Neste mês você precisou utilizar <strong data-sensitive>${formatCurrency(mobReserveUsed)}</strong> do Caixa Reserva (saldo atual: <strong data-sensitive>${formatCurrency(mobReserveBal)}</strong>). Quando houver sobra operacional, priorize recompor sua reserva.`
                         : (mobReserveDep > 0
-                            ? `Você guardou <strong>${formatCurrency(mobReserveDep)}</strong> no Caixa Reserva neste mês, somando <strong>${formatCurrency(mobReserveBal)}</strong> para cobrir eventuais meses negativos.`
+                            ? `Você guardou <strong data-sensitive>${formatCurrency(mobReserveDep)}</strong> no Caixa Reserva neste mês, somando <strong data-sensitive>${formatCurrency(mobReserveBal)}</strong> para cobrir eventuais meses negativos.`
                             : (consecutiveNegMob >= 2
-                                ? `Atenção: <strong>${consecutiveNegMob} meses seguidos no negativo</strong>. ${mobReserveBal > 0 ? `Você tem <strong>${formatCurrency(mobReserveBal)}</strong> no Caixa Reserva para cobrir parte desse déficit.` : `Nos meses positivos, separe uma sobra para formar seu Caixa Reserva.`}`
+                                ? `Atenção: <strong>${consecutiveNegMob} meses seguidos no negativo</strong>. ${mobReserveBal > 0 ? `Você tem <strong data-sensitive>${formatCurrency(mobReserveBal)}</strong> no Caixa Reserva para cobrir parte desse déficit.` : `Nos meses positivos, separe uma sobra para formar seu Caixa Reserva.`}`
                                 : (extraIncome > 0 
-                                    ? `Você recebeu <strong>${formatCurrency(extraIncome)}</strong> em bicos e extras! Sugestão 40/30/30: adiantar <strong>${formatCurrency(extraIncome * 0.4)}</strong> em empréstimos ou dívidas, reservar <strong>${formatCurrency(extraIncome * 0.3)}</strong> para fazer algo importante/lazer consciente, e guardar/investir <strong>${formatCurrency(extraIncome * 0.3)}</strong> para sua liberdade financeira.`
+                                    ? `Você recebeu <strong data-sensitive>${formatCurrency(extraIncome)}</strong> em bicos e extras! Sugestão 40/30/30: adiantar <strong data-sensitive>${formatCurrency(extraIncome * 0.4)}</strong> em empréstimos ou dívidas, reservar <strong data-sensitive>${formatCurrency(extraIncome * 0.3)}</strong> para fazer algo importante/lazer consciente, e guardar/investir <strong data-sensitive>${formatCurrency(extraIncome * 0.3)}</strong> para sua liberdade financeira.`
                                     : (topCatPercent > 35 
-                                        ? `A categoria <strong>${typeof sanitizeString === 'function' ? sanitizeString(topCatName || '') : (topCatName || '')}</strong> consome ${topCatPercent}% do seu orçamento. Reduzir 15% nela liberará cerca de <strong>${formatCurrency(topCatAmount * 0.15)}</strong> para seus aportes!`
+                                        ? `A categoria <strong>${typeof sanitizeString === 'function' ? sanitizeString(topCatName || '') : (topCatName || '')}</strong> consome ${topCatPercent}% do seu orçamento. Reduzir 15% nela liberará cerca de <strong data-sensitive>${formatCurrency(topCatAmount * 0.15)}</strong> para seus aportes!`
                                         : (savings > 0
-                                            ? `Este mês tem sobra operacional de <strong>${formatCurrency(savings)}</strong>. Guarde parte no Caixa Reserva (atual: <strong>${formatCurrency(mobReserveBal)}</strong>) ou reforce seus aportes!`
-                                            : `Mantenha seu Caixa Reserva (<strong>${formatCurrency(mobReserveBal)}</strong>) e invista continuamente os proventos recebidos para acelerar sua liberdade financeira!`)))))}
+                                            ? `Este mês tem sobra operacional de <strong data-sensitive>${formatCurrency(savings)}</strong>. Guarde parte no Caixa Reserva (atual: <strong data-sensitive>${formatCurrency(mobReserveBal)}</strong>) ou reforce seus aportes!`
+                                            : `Mantenha seu Caixa Reserva (<strong data-sensitive>${formatCurrency(mobReserveBal)}</strong>) e invista continuamente os proventos recebidos para acelerar sua liberdade financeira!`)))))}
                 </div>
             </div>
         </div>
@@ -2550,7 +2566,7 @@ function renderTransactions() {
                         <small>${formatDate(t.date)}</small>
                     </div>
                 </div>
-                <span class="tx-amount ${isIncome ? 'income' : 'expense'}">
+                <span class="tx-amount ${isIncome ? 'income' : 'expense'}" data-sensitive>
                     ${isIncome ? '+' : '-'} ${formatCurrency(t.amount)}
                 </span>
             </div>
@@ -2826,6 +2842,7 @@ function _formatMobileInsightRichHtml(rawText) {
         (full, numStr) => {
             const parsed = Number(String(numStr).replace(/\./g, '').replace(',', '.'));
             if (!Number.isFinite(parsed) || parsed < 0) return full;
+            if (typeof formatCurrency === 'function') return formatCurrency(parsed);
             const fixed = parsed.toFixed(2).split('.');
             const intPart = fixed[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
             return `R$ ${intPart},${fixed[1]}`;
@@ -2834,8 +2851,11 @@ function _formatMobileInsightRichHtml(rawText) {
 
     const escaped = _escapeMobileAiInsightHtml(normalizedText);
     return escaped.replace(
-        /-?R\$\s*\d+(?:\.\d{3})*(?:,\d{1,2})?|-?R\$\s*\d+(?:,\d{1,2})?|\d+(?:[.,]\d+)?%/g,
-        (match) => `<strong class="mobile-ai-num">${match}</strong>`
+        /-?(?:R\$|US\$|\$|€)\s*\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?%/g,
+        (match) => {
+            const isPct = /%$/.test(match);
+            return `<strong class="mobile-ai-num"${isPct ? '' : ' data-sensitive'}>${match}</strong>`;
+        }
     );
 }
 
@@ -3420,6 +3440,15 @@ window.addEventListener("storage", (e) => {
 
 window.addEventListener("tonu_portfolio_updated", () => {
     refreshDashboardGoalsSync().catch(() => {});
+});
+
+window.addEventListener("tonu_currency_changed", () => {
+    if (typeof applyCurrencyToDOM === 'function') applyCurrencyToDOM();
+    renderSummary();
+    renderMobileChart();
+    renderMobileInsights();
+    renderMobileGoals();
+    renderTransactions();
 });
 
 console.log("✅ Mobile Dashboard pronto!");

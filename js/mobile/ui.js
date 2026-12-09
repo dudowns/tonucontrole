@@ -76,17 +76,22 @@
         document.documentElement.classList.toggle('tonu-privacy-hidden', !!hidden);
         document.body.classList.toggle('tonu-privacy-hidden', !!hidden);
 
-        var icons = document.querySelectorAll('[data-privacy-icon], #privacyToggleIcon, #balanceEyeIcon');
+        var icons = document.querySelectorAll('[data-privacy-icon], #privacyToggleIcon, #balanceEyeIcon, .eye-toggle-btn i');
         icons.forEach(function (ic) {
             ic.classList.toggle('fa-eye', !hidden);
             ic.classList.toggle('fa-eye-slash', !!hidden);
         });
 
-        var btns = document.querySelectorAll('[data-privacy-toggle]');
+        var btns = document.querySelectorAll('[data-privacy-toggle], .eye-toggle-btn');
         btns.forEach(function (btn) {
             btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
             btn.setAttribute('title', hidden ? 'Mostrar valores' : 'Ocultar valores');
         });
+
+        var mobileToggle = document.getElementById('mobileHideBalanceToggle');
+        if (mobileToggle) mobileToggle.checked = !!hidden;
+        var hideStatus = document.getElementById('hideBalanceStatus');
+        if (hideStatus) hideStatus.textContent = hidden ? 'Ativado' : 'Desativado';
 
         var sensitive = document.querySelectorAll('[data-sensitive]');
         sensitive.forEach(function (el) {
@@ -958,9 +963,17 @@
         setupSwipeToDelete();
 
         window.addEventListener('themeChanged', syncThemeMeta);
+        window.addEventListener('tonu:privacyChanged', function (e) {
+            var hidden = e && e.detail && typeof e.detail.hidden === 'boolean' ? e.detail.hidden : isPrivacyHidden();
+            applyPrivacyState(hidden);
+        });
         window.addEventListener('storage', function (e) {
             if (e && e.key === STORAGE_PRIVACY_KEY) {
-                applyPrivacyState(isPrivacyHidden());
+                var nextHidden = isPrivacyHidden();
+                applyPrivacyState(nextHidden);
+                try {
+                    window.dispatchEvent(new CustomEvent('tonu:privacyChanged', { detail: { hidden: nextHidden, source: 'storage' } }));
+                } catch (_) {}
             }
             if (e && e.key === 'tonu_theme') {
                 syncThemeMeta();
@@ -980,6 +993,7 @@
         isPrivacyHidden: isPrivacyHidden,
         applyPrivacyState: applyPrivacyState,
         togglePrivacyMode: togglePrivacyMode,
+        maskSensitiveValue: function (v) { return isPrivacyHidden() ? '••••••' : v; },
         animateValue: animateValue,
         celebrate: celebrate,
         openCommandPalette: openCommandPalette,
